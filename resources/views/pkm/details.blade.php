@@ -36,7 +36,7 @@
                     <p>Kategori KM: {{ $application->pkm->permission_category ?: '—' }}{{ $application->pkm->amendment_scope ? ' · '.$application->pkm->amendment_scope->label() : '' }}</p>
                 </div>
             </div>
-            @php $addons = (array) old('pkm.additional_applications', $application->pkm->additional_applications ?? []); @endphp
+            @php $addons = (array) (old('directors_present') !== null ? old('pkm.additional_applications', []) : ($application->pkm->additional_applications ?? [])); @endphp
             <fieldset class="addon-choices">
                 <legend>Pilih semua yang dipohon bersama</legend>
                 @foreach (\App\Services\Perancang\PkmDetailFields::ADDITIONAL_APPLICATIONS as $code => $label)

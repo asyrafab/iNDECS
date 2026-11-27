@@ -21,7 +21,7 @@ class PkmDetailService
             $before = array_map(fn (string $name) => $this->comparable($pkm->getAttribute($name)), array_combine($tracked, $tracked));
 
             $details = array_intersect_key($data['details'] ?? [], array_flip($this->fields->fieldNames()));
-            $pkm->fill(array_map(fn ($value) => is_string($value) && trim($value) === '' ? null : $value, $details));
+            $pkm->fill(array_map(fn ($value) => is_string($value) ? (trim($value) === '' ? null : $this->lines($value)) : $value, $details));
             $pkm->additional_applications = array_values(array_unique($data['pkm']['additional_applications'] ?? [])) ?: null;
             if (array_key_exists('directors', $data)) {
                 $directors = array_values(array_filter(array_map(fn (array $row) => [
@@ -69,10 +69,9 @@ class PkmDetailService
                 'phase' => $row['phase'] ?? null,
                 'units_required' => $row['units_required'] ?? null,
                 'units_provided' => $row['units_provided'] ?? null,
-                'area_text' => $row['area_text'] ?? null,
-                'notes' => $row['notes'] ?? null,
+                'area_text' => isset($row['area_text']) ? $this->lines($row['area_text']) : null,
                 'sort_order' => $order,
-            ];
+            ]; // notes are not on the form and are left as imported
             $id = $row['id'] ?? null;
             if ($id !== null && $existing->has($id)) {
                 $facility = $existing[$id];
@@ -92,6 +91,12 @@ class PkmDetailService
         }
 
         return $changed;
+    }
+
+    /** Browsers post textarea newlines as CRLF; store LF so an unchanged form changes nothing. */
+    private function lines(string $value): string
+    {
+        return str_replace("\r\n", "\n", $value);
     }
 
     private function comparable(mixed $value): mixed

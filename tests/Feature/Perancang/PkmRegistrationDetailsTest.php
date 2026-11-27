@@ -130,7 +130,7 @@ class PkmRegistrationDetailsTest extends TestCase
         $this->get(route('perancang.details.edit', $application))
             ->assertOk()
             ->assertSee('Kemaskini butiran permohonan')
-            ->assertSee('value="Pertanian"', false)
+            ->assertSee('>Pertanian</textarea>', false)
             ->assertSee('Imported TLK');
 
         $this->put(route('perancang.details.update', $application), [
@@ -197,6 +197,58 @@ class PkmRegistrationDetailsTest extends TestCase
         $this->actingAs($officer)->put(route('perancang.details.update', $application), ['details' => ['land_category' => 'X']])->assertForbidden();
         $this->actingAs($officer)->get(route('perancang.show', $application))->assertOk()
             ->assertDontSee('href="'.route('perancang.details.edit', $application).'"', false);
+    }
+
+    public function test_values_longer_than_their_column_are_rejected_not_crashed(): void
+    {
+        $this->post(route('perancang.store'), $this->pkmPayload([], ['details' => [
+            'developer_ssm_number' => str_repeat('1', 120),
+            'density_allowed_without_charge' => str_repeat('a', 90),
+            'plot_ratio_allowed_with_charge' => str_repeat('b', 70),
+            'declared_dun' => str_repeat('c', 110),
+        ], 'facilities' => [['name' => 'Surau', 'units_provided' => '3000000000']]]))
+            ->assertSessionHasErrors(['details.developer_ssm_number', 'details.density_allowed_without_charge',
+                'details.plot_ratio_allowed_with_charge', 'details.declared_dun', 'facilities.0.units_provided']);
+        $this->assertDatabaseCount('applications', 0);
+    }
+
+    public function test_a_blank_added_facility_row_is_ignored(): void
+    {
+        $this->post(route('perancang.store'), $this->pkmPayload([], [
+            'facilities' => [['name' => '', 'facility_type' => 'kemudahan_awam', 'units_required' => '', 'area_text' => '']],
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(0, Application::query()->firstOrFail()->pkm->facilities()->count());
+    }
+
+    public function test_saving_imported_details_unchanged_changes_nothing(): void
+    {
+        $this->post(route('perancang.store'), $this->pkmPayload());
+        $application = Application::query()->firstOrFail();
+        $application->pkm->update(['site_condition' => "Baris1\nBaris2", 'land_category' => str_repeat('Bangunan', 40)]);
+        $facility = $application->pkm->facilities()->create(['facility_type' => 'tlk', 'name' => 'TLK', 'notes' => str_repeat('n', 2500)]);
+
+        // What the browser posts back for the unchanged form (textareas use CRLF).
+        $this->put(route('perancang.details.update', $application), [
+            'details' => ['site_condition' => "Baris1\r\nBaris2", 'land_category' => str_repeat('Bangunan', 40)],
+            'facilities' => [['id' => $facility->id, 'name' => 'TLK', 'facility_type' => 'tlk']],
+            'facilities_present' => '1', 'directors_present' => '1',
+        ])->assertRedirect(route('perancang.show', $application))->assertSessionHasNoErrors();
+
+        $this->assertSame("Baris1\nBaris2", $application->pkm->fresh()->site_condition);
+        $this->assertSame(str_repeat('n', 2500), $facility->fresh()->notes, 'notes not on the form are kept');
+        $this->assertFalse(AuditLog::query()->where('event', 'pkm_details_updated')->exists());
+    }
+
+    public function test_rows_removed_before_a_validation_error_stay_removed_on_redisplay(): void
+    {
+        $this->post(route('perancang.store'), $this->pkmPayload([], ['directors' => [['name' => 'Dibuang', 'address' => '']]]));
+        $application = Application::query()->firstOrFail();
+
+        $this->from(route('perancang.details.edit', $application))
+            ->put(route('perancang.details.update', $application), ['details' => ['gdv_amount' => '-1'], 'directors_present' => '1', 'facilities_present' => '1'])
+            ->assertSessionHasErrors('details.gdv_amount');
+        $this->get(route('perancang.details.edit', $application))->assertOk()->assertDontSee('value="Dibuang"', false);
     }
 
     public function test_supporting_documents_are_offered_as_optional_pkm_documents(): void

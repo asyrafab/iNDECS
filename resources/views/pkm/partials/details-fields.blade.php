@@ -2,8 +2,10 @@
      $fields: PkmDetailFields, $pkm: ?PkmApplication, $groups: section definitions to show. --}}
 @php
     $value = fn (string $name) => old('details.'.$name, $pkm?->getAttribute($name) instanceof \BackedEnum ? $pkm->getAttribute($name)->value : $pkm?->getAttribute($name));
-    $directors = old('directors', $pkm?->developer_director_list ?? []);
-    $facilities = old('facilities', $pkm ? $pkm->facilities->map(fn ($f) => $f->only(['id', 'name', 'facility_type', 'phase', 'units_required', 'units_provided', 'area_text', 'notes']))->all() : []);
+    // After a validation error the posted rows win, even when the officer removed them all.
+    $posted = old('directors_present') !== null;
+    $directors = $posted ? old('directors', []) : ($pkm?->developer_director_list ?? []);
+    $facilities = $posted ? old('facilities', []) : ($pkm ? $pkm->facilities->map(fn ($f) => $f->only(['id', 'name', 'facility_type', 'phase', 'units_required', 'units_provided', 'area_text']))->all() : []);
     $facilityTypes = \App\Services\Perancang\PkmDetailFields::FACILITY_TYPES;
 @endphp
 
@@ -90,8 +92,7 @@
                         <div class="repeater-row facility-row" data-repeater-item>
                             <span class="row-number">{{ $loop->iteration }}</span>
                             @if (filled($facility['id'] ?? null))<input type="hidden" name="facilities[{{ $index }}][id]" value="{{ $facility['id'] }}">@endif
-                            <input type="hidden" name="facilities[{{ $index }}][phase]" value="{{ $facility['phase'] ?? '' }}">
-                            <input type="hidden" name="facilities[{{ $index }}][notes]" value="{{ $facility['notes'] ?? '' }}">
+                            @if (filled($facility['phase'] ?? null))<input type="hidden" name="facilities[{{ $index }}][phase]" value="{{ $facility['phase'] }}">@endif
                             <label class="field"><span>Nama kemudahan</span><input name="facilities[{{ $index }}][name]" value="{{ $facility['name'] ?? '' }}"></label>
                             <label class="field"><span>Jenis</span>
                                 <select name="facilities[{{ $index }}][facility_type]">

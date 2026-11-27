@@ -29,7 +29,7 @@ class ExternalPlanningRecordController extends Controller
                 $query->where(fn ($inner) => $inner->where('reference', 'ilike', $like)->orWhere('title', 'ilike', $like)
                     ->orWhere('issuing_body', 'ilike', $like)->orWhere('location', 'ilike', $like));
             })
-            ->orderByDesc('decision_date')->orderByDesc('created_at')
+            ->orderByRaw('decision_date desc nulls last')->orderByDesc('created_at')
             ->paginate(25)->withQueryString();
 
         return view('perancang.external.index', [
@@ -64,7 +64,7 @@ class ExternalPlanningRecordController extends Controller
         $letter = $request->file('letter');
         $path = null;
         if ($letter !== null) {
-            $path = sprintf('perancang/rekod-luar/%s.%s', Str::ulid(), strtolower($letter->getClientOriginalExtension()));
+            $path = sprintf('perancang/rekod-luar/%s.%s', Str::ulid(), $letter->extension() ?: 'bin');
             abort_unless(Storage::disk('local')->put($path, $letter->getContent()), 500, 'Surat tidak dapat disimpan.');
         }
 
