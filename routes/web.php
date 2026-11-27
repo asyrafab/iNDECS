@@ -20,6 +20,7 @@ use App\Http\Controllers\Osc\GisRefreshController;
 use App\Http\Controllers\Osc\LayoutImageController;
 use App\Http\Controllers\Osc\MeetingController;
 use App\Http\Controllers\Osc\MeetingMapController;
+use App\Http\Controllers\Perancang\ExternalPlanningRecordController;
 use App\Http\Controllers\PkmApplicationController;
 use App\Services\ApplicationLauncher;
 use Illuminate\Http\Request;
@@ -88,6 +89,16 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/', [PkmApplicationController::class, 'store'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('store');
+        // Workshop PRC-006: records outside MBSP; registered before /{application} so the path is not taken as an id.
+        Route::prefix('rekod-luar')->name('external.')->group(function (): void {
+            Route::get('/', [ExternalPlanningRecordController::class, 'index'])->name('index');
+            Route::get('/daftar', [ExternalPlanningRecordController::class, 'create'])
+                ->middleware('perancang.permission:perancang.pkm.register')->name('create');
+            Route::post('/', [ExternalPlanningRecordController::class, 'store'])
+                ->middleware(['perancang.permission:perancang.pkm.register', 'throttle:30,1'])->name('store');
+            Route::get('/{record}', [ExternalPlanningRecordController::class, 'show'])->whereUlid('record')->name('show');
+            Route::get('/{record}/surat', [ExternalPlanningRecordController::class, 'letter'])->whereUlid('record')->name('letter');
+        });
         Route::get('/{application}', [PkmApplicationController::class, 'show'])->name('show');
         Route::post('/{application}/start-review', [PkmApplicationController::class, 'startReview'])
             ->middleware('perancang.permission:perancang.pkm.review')

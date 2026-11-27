@@ -39,6 +39,9 @@ final class DepartmentWorkspace
             $item('Daftar permohonan', 'file-plus-2', $register ? route($department.'.create') : null, [$department.'.create'],
                 'Tiada kebenaran akses'),
         ];
+        if ($department === 'perancang' && $native) {
+            $work[] = $item('Rekod luar MBSP', 'archive', route('perancang.external.index'), ['perancang.external.*']);
+        }
         if ($native && $legacy) {
             $work[] = $item('Carian Rekod Warisan', 'archive', route('bangunan.legacy.index'), ['bangunan.legacy.*']);
         }

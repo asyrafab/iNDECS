@@ -164,6 +164,13 @@ indicator uses one square = standalone application, two = linked pair, three = d
 
 ## Working rules
 
+- ADR-432 (workshop Wave 1): `PkmDetailFields` is the one definition of the optional
+  PKM detail sections, add-ons and Penyerahan Hak rules; extend it rather than adding
+  fields to individual views. Details stay optional and are completed on
+  `perancang.details.*` (audited). Pindaan KM/Pelan needs `amendment_scope`. Rundingan
+  20A and Pengecualian PKM live in `perancang.external_planning_records`, never as
+  applications. "Rekod luar MBSP" is a Perancang-only menu extra.
+
 - ADR-413 enables scoped PKT/PKP officer registration through the shared core
   `ApplicationRegistrationService` and Engineering's validated adapter. Preserve
   atomic references, parties/sites/lots, typed extensions, stage history and audit.
