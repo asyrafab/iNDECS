@@ -84,6 +84,17 @@
                     <div><dt>Keutamaan</dt><dd class="capitalize">{{ $application->priority }}</dd></div>
                     <div><dt>Kategori KM</dt><dd>{{ $application->pkm->permission_category }}</dd></div>
                     <div><dt>Jenis KM</dt><dd>{{ $application->pkm->permission_type }}</dd></div>
+                    @if ($application->pkm->additional_applications)
+                        <div class="detail-span-2"><dt>Tambahan permohonan</dt><dd class="lot-chips addon-tags">@foreach ($application->pkm->additional_applications as $code)<span class="phase-tag">{{ \App\Services\Perancang\PkmDetailFields::ADDITIONAL_APPLICATIONS[$code] ?? $code }}</span>@endforeach</dd></div>
+                    @endif
+                    @if ($application->pkm->related_km_reference || $application->pkm->related_km_status)
+                        <div><dt>KM berkaitan / asal</dt><dd>{{ $application->pkm->related_km_reference ?: '—' }}</dd></div>
+                        <div><dt>Status KM berkaitan</dt><dd>{{ $application->pkm->related_km_status ?: '—' }}</dd></div>
+                    @endif
+                    @if ($application->pkm->permission_category === \App\Services\Perancang\PkmDetailFields::PENYERAHAN_CATEGORY)
+                        <div><dt>Penyerahan hak: penyerah</dt><dd>{{ $application->pkm->assignor_name ?: '—' }}</dd></div>
+                        <div><dt>Penyerahan hak: penerima</dt><dd>{{ $application->pkm->assignee_name ?: '—' }}</dd></div>
+                    @endif
                     @if ($application->pkm->amendment_scope)
                         <div class="detail-span-2"><dt>Skop pindaan</dt><dd>{{ $application->pkm->amendment_scope->label() }}</dd></div>
                     @endif
@@ -113,6 +124,21 @@
                         <div><dt>Anggaran GDV</dt><dd>RM {{ number_format((float) $application->pkm->gdv_amount, 2) }}</dd></div>
                     @endif
                 </dl>
+                @php
+                    $missingDetails = app(\App\Services\Perancang\PkmDetailFields::class)->missingGroups($application->pkm);
+                    $canEditDetails = auth()->user()->canPerformPkm('perancang.pkm.register');
+                @endphp
+                @if ($missingDetails !== [] || $canEditDetails)
+                    <div class="note-panel detail-missing">
+                        @if ($missingDetails !== [])
+                            <span>Butiran belum diisi</span>
+                            <p>{{ implode(' · ', $missingDetails) }}</p>
+                        @endif
+                        @if ($canEditDetails)
+                            <a class="button button-small button-secondary" href="{{ route('perancang.details.edit', $application) }}"><x-icon name="pencil" /> Kemaskini butiran</a>
+                        @endif
+                    </div>
+                @endif
             </section>
 
             @if ($activeReview)
@@ -266,7 +292,7 @@
                     <div><span>Jumlah luas lantai</span><strong>{{ $application->pkm->total_floor_area_sqft !== null ? number_format((float) $application->pkm->total_floor_area_sqft, 0) : ($application->pkm->building_height ?? '—') }}</strong><small>{{ $application->pkm->total_floor_area_sqft !== null ? 'kaki persegi (kp)' : 'meter' }}</small></div>
                 </div>
 
-                @if ($application->pkm->density_allowed_without_charge || $application->pkm->plot_ratio_allowed_without_charge || $application->pkm->open_space_required_sqm !== null || $application->pkm->car_parking_provided !== null || $application->pkm->infra_charge_density_amount !== null || $application->pkm->infra_charge_floor_area_amount !== null)
+                @if ($application->pkm->density_allowed_without_charge || $application->pkm->plot_ratio_allowed_without_charge || $application->pkm->open_space_required_sqm !== null || $application->pkm->car_parking_provided !== null || $application->pkm->infra_charge_density_amount !== null || $application->pkm->infra_charge_floor_area_amount !== null || $application->pkm->development_charge_amount !== null)
                     <dl class="detail-grid">
                         @if ($application->pkm->density_allowed_without_charge)
                             <div><dt>Kepadatan tanpa caj</dt><dd>{{ $application->pkm->density_allowed_without_charge }}</dd></div>
@@ -292,6 +318,9 @@
                         @endif
                         @if ($application->pkm->infra_charge_density_amount !== null)
                             <div><dt>Caj infrastruktur (kepadatan)</dt><dd>RM {{ number_format((float) $application->pkm->infra_charge_density_amount, 2) }}</dd></div>
+                        @endif
+                        @if ($application->pkm->development_charge_amount !== null)
+                            <div><dt>Caj pemajuan</dt><dd>RM {{ number_format((float) $application->pkm->development_charge_amount, 2) }}{{ $application->pkm->development_charge_basis ? ' ('.$application->pkm->development_charge_basis.')' : '' }}</dd></div>
                         @endif
                         @if ($application->pkm->infra_charge_floor_area_amount !== null)
                             <div><dt>Caj infrastruktur (ruang lantai setara)</dt><dd>RM {{ number_format((float) $application->pkm->infra_charge_floor_area_amount, 2) }}</dd></div>
@@ -378,7 +407,7 @@
                 @endif
             </section>
 
-            @if ($application->pkm->land_category || $application->pkm->structure_plan_zoning || $application->pkm->road_access || $application->pkm->developer_company_name)
+            @if ($application->pkm->land_category || $application->pkm->structure_plan_zoning || $application->pkm->local_plan_zoning || $application->pkm->road_access || $application->pkm->developer_company_name || $application->pkm->developer_director_list || $application->pkm->land_owners_text || $application->pkm->land_owner_type || $application->pkm->declared_dun)
                 <section class="content-card detail-card" id="perihal-tanah">
                     <div class="card-heading">
                         <div>
@@ -397,8 +426,17 @@
                         @if ($application->pkm->developer_operating_address)
                             <div class="detail-span-2"><dt>Alamat operasi syarikat</dt><dd>{{ $application->pkm->developer_operating_address }}</dd></div>
                         @endif
+                        @if ($application->pkm->developer_form49_ref)
+                            <div><dt>Rujukan Borang 49</dt><dd>{{ $application->pkm->developer_form49_ref }}</dd></div>
+                        @endif
+                        @if ($application->pkm->developer_director_list)
+                            <div class="detail-span-2"><dt>Pengarah syarikat (Borang 49)</dt><dd>@foreach ($application->pkm->developer_director_list as $director){{ $director['name'] ?: '—' }}{{ $director['address'] ? ' — '.$director['address'] : '' }}@unless ($loop->last)<br>@endunless @endforeach</dd></div>
+                        @endif
                         @if ($application->pkm->developer_directors)
-                            <div class="detail-span-2"><dt>Pengarah syarikat (Form 49)</dt><dd>{{ $application->pkm->developer_directors }}</dd></div>
+                            <div class="detail-span-2"><dt>Pengarah syarikat (brif)</dt><dd>{{ $application->pkm->developer_directors }}</dd></div>
+                        @endif
+                        @if ($application->pkm->land_owner_type)
+                            <div><dt>Jenis pemilik tanah</dt><dd>{{ \App\Services\Perancang\PkmDetailFields::LAND_OWNER_TYPES[$application->pkm->land_owner_type] ?? $application->pkm->land_owner_type }}</dd></div>
                         @endif
                         @if ($application->pkm->land_owners_text)
                             <div class="detail-span-2"><dt>Pemilik tanah &amp; surat kuasa (P.A.)</dt><dd>{{ $application->pkm->land_owners_text }}</dd></div>

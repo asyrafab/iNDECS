@@ -7,6 +7,7 @@ use App\Models\Department;
 use App\Models\DocumentRequirement;
 use App\Models\DocumentType;
 use App\Models\User;
+use App\Services\Perancang\PkmDetailFields;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +106,7 @@ class DatabaseSeeder extends Seeder
             ['code' => 'development_plan', 'name' => 'Pelan Cadangan Pembangunan', 'description' => 'Pelan susun atur atau pelan cadangan pembangunan baharu.'],
             ['code' => 'prior_approval', 'name' => 'Surat Kelulusan Terdahulu', 'description' => 'Surat dan pelan kelulusan terdahulu bagi permohonan pindaan.'],
             ['code' => 'owner_consent', 'name' => 'Kebenaran Pemilik Tanah', 'description' => 'Surat kebenaran pemilik tanah jika pemohon bukan pemilik.'],
+            ...array_map(fn (array $type) => array_intersect_key($type, array_flip(['code', 'name', 'description'])), PkmDetailFields::SUPPORTING_DOCUMENTS),
         ])->mapWithKeys(function (array $attributes): array {
             $documentType = DocumentType::query()->updateOrCreate(
                 ['code' => $attributes['code']],
@@ -122,6 +124,7 @@ class DatabaseSeeder extends Seeder
             ['code' => 'development_plan', 'category' => 'Pembangunan Baharu', 'required' => true, 'order' => 50],
             ['code' => 'prior_approval', 'category' => 'Pindaan', 'required' => true, 'order' => 50],
             ['code' => 'owner_consent', 'category' => null, 'required' => false, 'order' => 60],
+            ...array_map(fn (array $type) => ['code' => $type['code'], 'category' => null, 'required' => false, 'order' => $type['order']], PkmDetailFields::SUPPORTING_DOCUMENTS),
         ];
 
         foreach ($requirements as $requirement) {

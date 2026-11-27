@@ -58,6 +58,11 @@ final class ApplicationExportColumns
         if ($department === 'perancang') {
             $groups['Borang Perancang'] = $this->fields('pkm.', [
                 'permission_category' => 'Kategori KM', 'permission_type' => 'Jenis KM', 'amendment_scope' => 'Skop pindaan KM',
+                'additional_applications_text' => 'Tambahan permohonan', 'related_km_reference' => 'Rujukan KM berkaitan / asal',
+                'related_km_status' => 'Status KM berkaitan', 'assignor_name' => 'Penyerahan hak: penyerah', 'assignee_name' => 'Penyerahan hak: penerima',
+                'developer_form49_ref' => 'Rujukan Borang 49', 'directors_text' => 'Pengarah syarikat (Borang 49)',
+                'land_owner_type_text' => 'Jenis pemilik tanah', 'development_charge_amount' => 'Caj pemajuan (RM)',
+                'development_charge_basis' => 'Asas pengiraan caj pemajuan',
                 'existing_land_use' => 'Guna tanah sedia ada', 'proposed_land_use' => 'Guna tanah dicadangkan',
                 'density' => 'Kepadatan', 'plot_ratio' => 'Nisbah plot', 'number_of_units' => 'Bilangan unit',
                 'number_of_storeys' => 'Bilangan tingkat', 'building_height' => 'Ketinggian bangunan',

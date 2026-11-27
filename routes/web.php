@@ -108,6 +108,13 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/{application}/resubmit', [PkmApplicationController::class, 'resubmit'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('resubmit');
+        // Workshop PRC-002: complete the optional registration details later.
+        Route::get('/{application}/butiran', [PkmApplicationController::class, 'editDetails'])
+            ->middleware('perancang.permission:perancang.pkm.register')
+            ->name('details.edit');
+        Route::put('/{application}/butiran', [PkmApplicationController::class, 'updateDetails'])
+            ->middleware('perancang.permission:perancang.pkm.register')
+            ->name('details.update');
     });
 });
 

@@ -553,6 +553,11 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
 .repeater-heading .subsection-title { margin-bottom: 2px; }
 .repeater-row { display: grid; grid-template-columns: 32px 1.2fr 1fr 1fr 1fr .6fr 32px; gap: var(--space-3); align-items: end; margin-top: var(--rule-strong); padding: var(--space-3); border: var(--rule-hair) solid var(--color-rule-soft); background: var(--color-neutral-100); }
 .component-row { grid-template-columns: 32px 1.4fr 1fr .7fr 1fr 32px; }
+.director-row { grid-template-columns: 32px 1fr 1.6fr 32px; }
+.facility-row { grid-template-columns: 32px 1.4fr 1fr .6fr .6fr 1fr 32px; }
+.addon-choices { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; border: 0; }
+.addon-choices legend { width: 100%; margin-bottom: var(--space-2); }
+.detail-missing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .row-number { display: grid; width: 28px; height: 28px; place-items: center; align-self: center; background: var(--color-text); color: var(--color-bg); font-size: 12px; font-weight: 700; }
 .repeater-row .field > span { font-size: var(--font-size-xs); }
 .repeater-row input, .repeater-row select { min-height: 38px; padding: var(--space-1) var(--space-2); font-size: 13px; }
@@ -738,7 +743,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
 @media (max-width: 1180px) {
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .repeater-row, .component-row { grid-template-columns: 32px repeat(2, minmax(0, 1fr)) 32px; }
+  .repeater-row, .component-row, .director-row, .facility-row { grid-template-columns: 32px repeat(2, minmax(0, 1fr)) 32px; }
   .repeater-row .row-number { grid-row: span 2; }
   .planning-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -772,7 +777,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
   .filter-bar { align-items: stretch; flex-direction: column; }
   .filter-bar select { min-width: 0; }
   .repeater-heading { align-items: stretch; flex-direction: column; }
-  .repeater-row, .component-row { grid-template-columns: 28px 1fr 30px; }
+  .repeater-row, .component-row, .director-row, .facility-row { grid-template-columns: 28px 1fr 30px; }
   .repeater-row .field { grid-column: 2; }
   .repeater-row .row-number { grid-row: 1; grid-column: 1; }
   .repeater-row .remove-row { grid-row: 1; grid-column: 3; }

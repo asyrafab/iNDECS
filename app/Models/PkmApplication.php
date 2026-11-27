@@ -104,6 +104,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'brief_extracted_at',
     'brief_extraction_status',
     'brief_payload',
+    'additional_applications',
+    'developer_form49_ref',
+    'developer_director_list',
+    'land_owner_type',
+    'related_km_reference',
+    'related_km_status',
+    'assignor_name',
+    'assignee_name',
+    'development_charge_amount',
+    'development_charge_basis',
 ])]
 class PkmApplication extends Model
 {
@@ -162,6 +172,24 @@ class PkmApplication extends Model
             ->orderBy('id');
     }
 
+    /** Export/display text for the workshop PRC-002 add-ons, e.g. "Pecah Sempadan; Tukarguna". */
+    public function getAdditionalApplicationsTextAttribute(): string
+    {
+        return collect($this->additional_applications ?? [])
+            ->map(fn (string $code) => \App\Services\Perancang\PkmDetailFields::ADDITIONAL_APPLICATIONS[$code] ?? $code)->implode('; ');
+    }
+
+    public function getDirectorsTextAttribute(): string
+    {
+        return collect($this->developer_director_list ?? [])
+            ->map(fn (array $row) => trim(($row['name'] ?? '').(filled($row['address'] ?? null) ? ' — '.$row['address'] : '')))->implode("\n");
+    }
+
+    public function getLandOwnerTypeTextAttribute(): string
+    {
+        return \App\Services\Perancang\PkmDetailFields::LAND_OWNER_TYPES[$this->land_owner_type] ?? (string) $this->land_owner_type;
+    }
+
     protected function casts(): array
     {
         return [
@@ -200,6 +228,9 @@ class PkmApplication extends Model
             'objection_hearing_date' => 'date',
             'brief_extracted_at' => 'datetime',
             'brief_payload' => 'array',
+            'additional_applications' => 'array',
+            'developer_director_list' => 'array',
+            'development_charge_amount' => 'decimal:2',
         ];
     }
 }

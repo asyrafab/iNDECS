@@ -243,7 +243,7 @@
                     <span>Kategori KM <b>*</b></span>
                     <select name="pkm[permission_category]" required>
                         <option value="">Pilih kategori</option>
-                        @foreach (['Pembangunan Baharu', 'Perubahan Material Penggunaan', 'Pindaan Pelan', 'Pelanjutan Tempoh', 'Lain-lain'] as $category)
+                        @foreach (\App\Services\Perancang\PkmDetailFields::CATEGORIES as $category)
                             <option value="{{ $category }}" @selected(old('pkm.permission_category') === $category)>{{ $category }}</option>
                         @endforeach
                     </select>
@@ -257,6 +257,12 @@
                         @endforeach
                     </select>
                 </label>
+                <fieldset class="field field-span-2 addon-choices">
+                    <legend>Tambahan permohonan <small>(pilih semua yang dipohon bersama)</small></legend>
+                    @foreach (\App\Services\Perancang\PkmDetailFields::ADDITIONAL_APPLICATIONS as $code => $label)
+                        <label class="checkbox-field"><input type="checkbox" name="pkm[additional_applications][]" value="{{ $code }}" @checked(in_array($code, (array) old('pkm.additional_applications', []), true))><span>{{ $label }}</span></label>
+                    @endforeach
+                </fieldset>
                 <label class="field field-span-2">
                     <span>Skop pindaan <small>(wajib bagi Pindaan Kebenaran Merancang atau Pindaan Pelan sahaja)</small></span>
                     <select name="pkm[amendment_scope]">
@@ -332,6 +338,18 @@
                     </div>
                 </template>
             </div>
+        </section>
+
+        <section class="form-card">
+            <div class="section-number">05</div>
+            <div class="form-section-heading">
+                <div>
+                    <h2>Butiran tambahan</h2>
+                    <p>Pilihan. Boleh diisi sekarang atau kemudian melalui Kemaskini butiran pada rekod permohonan.</p>
+                </div>
+            </div>
+            @include('pkm.partials.details-fields', ['fields' => app(\App\Services\Perancang\PkmDetailFields::class), 'pkm' => null,
+                'groups' => app(\App\Services\Perancang\PkmDetailFields::class)->groups()])
         </section>
 
         <div class="form-actions">

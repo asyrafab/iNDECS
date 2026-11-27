@@ -11,13 +11,15 @@ use App\Models\Party;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\Gis\BoundaryService;
+use App\Services\Perancang\PkmDetailService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class PkmRegistrationService
 {
-    public function __construct(private readonly PkmReferenceGenerator $referenceGenerator, private readonly BoundaryService $boundaries) {}
+    public function __construct(private readonly PkmReferenceGenerator $referenceGenerator, private readonly BoundaryService $boundaries,
+        private readonly PkmDetailService $details) {}
 
     public function register(array $data, User $actor): Application
     {
@@ -53,6 +55,8 @@ class PkmRegistrationService
                 'building_height',
                 'planning_standards',
             ]));
+
+            $this->details->save($application->pkm, $data);
 
             $this->storeParty($application, $data['applicant'], 'applicant', true);
 

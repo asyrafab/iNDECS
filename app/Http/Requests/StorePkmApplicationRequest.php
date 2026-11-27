@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Perancang\AmendmentScope;
+use App\Services\Perancang\PkmDetailFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -72,7 +73,7 @@ class StorePkmApplicationRequest extends FormRequest
             'components.*.number_of_units' => ['nullable', 'integer', 'min:0'],
             'components.*.floor_area' => ['nullable', 'numeric', 'min:0'],
             'components.*.notes' => ['nullable', 'string', 'max:2000'],
-        ];
+        ] + app(PkmDetailFields::class)->rules($this->input('pkm.permission_category'));
     }
 
     public function messages(): array
@@ -101,7 +102,7 @@ class StorePkmApplicationRequest extends FormRequest
             'pkm.existing_land_use' => 'guna tanah sedia ada',
             'pkm.proposed_land_use' => 'guna tanah dicadangkan',
             'components.*.name' => 'nama komponen pembangunan',
-        ];
+        ] + app(PkmDetailFields::class)->attributes();
     }
 
     protected function prepareForValidation(): void

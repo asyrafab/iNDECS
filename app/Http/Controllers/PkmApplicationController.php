@@ -7,6 +7,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\CompletenessItemStatus;
 use App\Http\Requests\StorePkmApplicationRequest;
 use App\Http\Requests\StorePkmDocumentRequest;
+use App\Http\Requests\UpdatePkmDetailsRequest;
 use App\Http\Requests\UpdateCompletenessItemRequest;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
@@ -16,6 +17,8 @@ use App\Models\PkmCompletenessItem;
 use App\Models\Site;
 use App\Services\ApplicationExcelExport;
 use App\Services\Osc\ApplicationSiteRelations;
+use App\Services\Perancang\PkmDetailFields;
+use App\Services\Perancang\PkmDetailService;
 use App\Services\PkmDocumentService;
 use App\Services\PkmRegistrationService;
 use App\Services\PkmWorkflowService;
@@ -191,6 +194,30 @@ class PkmApplicationController extends Controller
         $application->load(['canonicalApplication.sites', 'canonicalApplication.lots', 'duplicateRepresentations.sites', 'duplicateRepresentations.lots']);
 
         return view('pkm.show', compact('siteSiblings', 'dossierSiblings', 'application', 'activeReview', 'currentDocuments'));
+    }
+
+    public function editDetails(Request $request, Application $application, PkmDetailFields $fields): View
+    {
+        abort_unless($application->application_type_id === 'PKM' && $application->pkm !== null, 404);
+        abort_unless($request->user()->canAccessApplication($application), 403);
+        $application->load('pkm.facilities');
+
+        return view('pkm.details', ['application' => $application, 'fields' => $fields]);
+    }
+
+    public function updateDetails(UpdatePkmDetailsRequest $request, Application $application, PkmDetailService $details): RedirectResponse
+    {
+        abort_unless($application->application_type_id === 'PKM' && $application->pkm !== null, 404);
+        abort_unless($request->user()->canAccessApplication($application), 403);
+        $data = $request->validated();
+        foreach (['directors', 'facilities'] as $list) {
+            if ($request->boolean($list.'_present')) {
+                $data[$list] ??= []; // every row removed on the form
+            }
+        }
+        $details->save($application->pkm, $data, $request->user());
+
+        return redirect()->route('perancang.show', $application)->with('success', 'Butiran permohonan dikemas kini.');
     }
 
     public function startReview(

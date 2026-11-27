@@ -43,7 +43,8 @@ class PkmCompletenessTest extends TestCase
         $this->assertSame($this->officer->id, $application->assigned_to);
         $this->assertNotNull($application->due_date);
         $this->assertDatabaseCount('core.completeness_reviews', 1);
-        $this->assertDatabaseCount('core.completeness_items', 6);
+        // 6 base requirements + 4 optional supporting documents (workshop PRC-002).
+        $this->assertDatabaseCount('core.completeness_items', 10);
     }
 
     public function test_private_document_uploads_are_versioned(): void
