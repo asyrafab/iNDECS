@@ -84,6 +84,9 @@
                     <div><dt>Keutamaan</dt><dd class="capitalize">{{ $application->priority }}</dd></div>
                     <div><dt>Kategori KM</dt><dd>{{ $application->pkm->permission_category }}</dd></div>
                     <div><dt>Jenis KM</dt><dd>{{ $application->pkm->permission_type }}</dd></div>
+                    @if ($application->pkm->amendment_scope)
+                        <div class="detail-span-2"><dt>Skop pindaan</dt><dd>{{ $application->pkm->amendment_scope->label() }}</dd></div>
+                    @endif
                     <div><dt>Guna tanah sedia ada</dt><dd>{{ $application->pkm->existing_land_use }}</dd></div>
                     <div><dt>Guna tanah dicadangkan</dt><dd>{{ $application->pkm->proposed_land_use }}</dd></div>
                     @if ($application->pkm->legacy_mjkp_id)

@@ -57,7 +57,7 @@ final class ApplicationExportColumns
         ];
         if ($department === 'perancang') {
             $groups['Borang Perancang'] = $this->fields('pkm.', [
-                'permission_category' => 'Kategori KM', 'permission_type' => 'Jenis KM',
+                'permission_category' => 'Kategori KM', 'permission_type' => 'Jenis KM', 'amendment_scope' => 'Skop pindaan KM',
                 'existing_land_use' => 'Guna tanah sedia ada', 'proposed_land_use' => 'Guna tanah dicadangkan',
                 'density' => 'Kepadatan', 'plot_ratio' => 'Nisbah plot', 'number_of_units' => 'Bilangan unit',
                 'number_of_storeys' => 'Bilangan tingkat', 'building_height' => 'Ketinggian bangunan',

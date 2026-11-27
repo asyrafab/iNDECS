@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'application_id',
     'permission_category',
     'permission_type',
+    'amendment_scope',
     'existing_land_use',
     'proposed_land_use',
     'density',
@@ -164,6 +165,7 @@ class PkmApplication extends Model
     protected function casts(): array
     {
         return [
+            'amendment_scope' => \App\Enums\Perancang\AmendmentScope::class,
             'density' => 'decimal:2',
             'plot_ratio' => 'decimal:3',
             'building_height' => 'decimal:2',

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Perancang\AmendmentScope;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePkmApplicationRequest extends FormRequest
 {
@@ -52,6 +54,9 @@ class StorePkmApplicationRequest extends FormRequest
 
             'pkm.permission_category' => ['required', 'string', 'max:100'],
             'pkm.permission_type' => ['required', 'string', 'max:100'],
+            'pkm.amendment_scope' => AmendmentScope::appliesTo($this->input('pkm.permission_category'), $this->input('pkm.permission_type'))
+                ? ['required', Rule::enum(AmendmentScope::class)]
+                : ['prohibited'],
             'pkm.existing_land_use' => ['required', 'string', 'max:255'],
             'pkm.proposed_land_use' => ['required', 'string', 'max:255'],
             'pkm.density' => ['nullable', 'numeric', 'min:0'],
@@ -70,6 +75,15 @@ class StorePkmApplicationRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'pkm.amendment_scope.required' => 'Pilih skop pindaan bagi Pindaan Kebenaran Merancang atau Pindaan Pelan.',
+            'pkm.amendment_scope.prohibited' => 'Skop pindaan hanya diisi bagi Pindaan Kebenaran Merancang atau Pindaan Pelan.',
+            'pkm.amendment_scope.enum' => 'Skop pindaan yang dipilih tidak sah.',
+        ];
+    }
+
     public function attributes(): array
     {
         return [
@@ -83,6 +97,7 @@ class StorePkmApplicationRequest extends FormRequest
             'lots.*.lot_number' => 'nombor lot',
             'pkm.permission_category' => 'kategori kebenaran merancang',
             'pkm.permission_type' => 'jenis kebenaran merancang',
+            'pkm.amendment_scope' => 'skop pindaan',
             'pkm.existing_land_use' => 'guna tanah sedia ada',
             'pkm.proposed_land_use' => 'guna tanah dicadangkan',
             'components.*.name' => 'nama komponen pembangunan',

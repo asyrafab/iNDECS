@@ -257,6 +257,15 @@
                         @endforeach
                     </select>
                 </label>
+                <label class="field field-span-2">
+                    <span>Skop pindaan <small>(wajib bagi Pindaan Kebenaran Merancang atau Pindaan Pelan sahaja)</small></span>
+                    <select name="pkm[amendment_scope]">
+                        <option value="">Bukan permohonan pindaan</option>
+                        @foreach (\App\Enums\Perancang\AmendmentScope::cases() as $scope)
+                            <option value="{{ $scope->value }}" @selected(old('pkm.amendment_scope') === $scope->value)>{{ $scope->label() }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <label class="field">
                     <span>Guna tanah sedia ada <b>*</b></span>
                     <input name="pkm[existing_land_use]" value="{{ old('pkm.existing_land_use') }}" required>

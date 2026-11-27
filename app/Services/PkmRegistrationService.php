@@ -43,6 +43,7 @@ class PkmRegistrationService
             $application->pkm()->create(Arr::only($data['pkm'], [
                 'permission_category',
                 'permission_type',
+                'amendment_scope',
                 'existing_land_use',
                 'proposed_land_use',
                 'density',
