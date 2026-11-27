@@ -17,6 +17,7 @@ use Tests\TestCase;
 
 class PkmCompletenessTest extends TestCase
 {
+    use \Tests\Support\PkmPayload;
     use RefreshDatabase;
 
     private User $officer;
@@ -178,6 +179,6 @@ class PkmCompletenessTest extends TestCase
             'components' => [],
         ])->assertRedirect();
 
-        return Application::query()->latest('created_at')->firstOrFail();
+        return $this->markActivatedByOsc(Application::query()->latest('created_at')->firstOrFail());
     }
 }

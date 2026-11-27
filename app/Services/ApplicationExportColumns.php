@@ -55,6 +55,13 @@ final class ApplicationExportColumns
             'site_details' => ['label' => 'Semua butiran tapak', 'dataset' => 'sites'],
             'lot_details' => ['label' => 'Semua butiran lot', 'dataset' => 'lots'],
         ];
+        if ($department === 'osc') {
+            // ADR-433: the OSC register's shared columns across departments.
+            $groups['Fail dan pengaktifan OSC'] = $this->fields('', [
+                'base_file_reference' => 'No. fail induk', 'activated_at' => 'Tarikh diaktifkan OSC',
+                'timer_working_days' => 'Tempoh sasaran (hari bekerja)',
+            ]);
+        }
         if ($department === 'perancang') {
             $groups['Borang Perancang'] = $this->fields('pkm.', [
                 'permission_category' => 'Kategori KM', 'permission_type' => 'Jenis KM', 'amendment_scope' => 'Skop pindaan KM',

@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Perancang;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Services\Perancang\PicRotationService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/** Workshop PRC-007 (ADR-433): district PIC rotation and working-day timer settings. */
+class PerancangSettingsController extends Controller
+{
+    public const DISTRICTS = ['utara' => 'Seberang Perai Utara', 'tengah' => 'Seberang Perai Tengah', 'selatan' => 'Seberang Perai Selatan'];
+
+    public function index(PicRotationService $rotation): View
+    {
+        $members = DB::table('perancang.pic_rotation_members')->orderBy('sort_order')->orderBy('id')->get()->groupBy('district');
+        $users = User::query()->where('department_id', 'JPBD')->where('account_type', 'staff')->where('is_active', true)
+            ->orderBy('name')->get(['id', 'name', 'email']);
+
+        return view('perancang.settings.index', [
+            'districts' => self::DISTRICTS,
+            'members' => $members,
+            'users' => $users->filter(fn (User $user) => $user->canPerformPkm('perancang.pkm.access'))->values(),
+            'names' => User::query()->whereIn('id', $members->flatten()->pluck('user_id'))->pluck('name', 'id'),
+            'next' => collect(self::DISTRICTS)->map(fn (string $district) => $rotation->preview($district)),
+            'timers' => DB::table('perancang.timer_settings')->orderBy('scope')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function updateRotation(Request $request, string $key): RedirectResponse
+    {
+        abort_unless(isset(self::DISTRICTS[$key]), 404);
+        $district = self::DISTRICTS[$key];
+        $data = $request->validate([
+            'members' => ['nullable', 'array', 'max:50'],
+            'members.*.user_id' => ['required', 'integer', 'distinct', Rule::exists('users', 'id')->where('department_id', 'JPBD')],
+            'members.*.sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'members.*.is_active' => ['nullable', 'boolean'],
+            'add_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('department_id', 'JPBD')],
+            'remove' => ['nullable', 'integer'],
+        ], [], ['members.*.user_id' => 'pegawai', 'add_user_id' => 'pegawai baharu']);
+
+        $rows = collect($data['members'] ?? [])->map(fn ($row, $index) => ['user_id' => (int) $row['user_id'],
+            'sort_order' => (int) ($row['sort_order'] ?? $index), 'is_active' => (bool) ($row['is_active'] ?? false)]);
+        if (filled($data['remove'] ?? null)) {
+            $rows = $rows->reject(fn (array $row) => $row['user_id'] === (int) $data['remove'])->values();
+        }
+        if (filled($data['add_user_id'] ?? null) && ! $rows->contains('user_id', (int) $data['add_user_id'])) {
+            $rows->push(['user_id' => (int) $data['add_user_id'], 'sort_order' => ($rows->max('sort_order') ?? -1) + 1, 'is_active' => true]);
+        }
+
+        DB::transaction(function () use ($district, $rows, $request): void {
+            $before = DB::table('perancang.pic_rotation_members')->where('district', $district)->orderBy('sort_order')
+                ->get(['user_id', 'sort_order', 'is_active'])->map(fn ($row) => (array) $row)->all();
+            DB::table('perancang.pic_rotation_members')->where('district', $district)->whereNotIn('user_id', $rows->pluck('user_id'))->delete();
+            foreach ($rows->sortBy('sort_order')->values() as $order => $row) {
+                DB::table('perancang.pic_rotation_members')->updateOrInsert(['district' => $district, 'user_id' => $row['user_id']],
+                    ['sort_order' => $order, 'is_active' => $row['is_active'], 'updated_at' => now(), 'created_at' => now()]);
+            }
+            AuditLog::query()->create(['auditable_type' => 'perancang.pic_rotation', 'auditable_id' => $district,
+                'event' => 'pic_rotation_updated', 'actor_id' => $request->user()->id, 'before_values' => $before,
+                'after_values' => $rows->sortBy('sort_order')->values()->all(), 'ip_address' => $request->ip()]);
+        });
+
+        return redirect()->route('perancang.settings.index')->with('success', "Giliran PIC {$district} dikemas kini.");
+    }
+
+    public function updateTimers(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'timers' => ['required', 'array'],
+            'timers.*.working_days' => ['required', 'integer', 'min:1', 'max:730'],
+            'timers.*.is_confirmed' => ['nullable', 'boolean'],
+        ], [], ['timers.*.working_days' => 'hari bekerja']);
+
+        DB::transaction(function () use ($data, $request): void {
+            $existing = DB::table('perancang.timer_settings')->whereIn('id', array_keys($data['timers']))->get()->keyBy('id');
+            $changes = [];
+            foreach ($data['timers'] as $id => $row) {
+                $current = $existing->get((int) $id);
+                if ($current === null) {
+                    continue;
+                }
+                $values = ['working_days' => (int) $row['working_days'], 'is_confirmed' => (bool) ($row['is_confirmed'] ?? false)];
+                if ((int) $current->working_days !== $values['working_days'] || (bool) $current->is_confirmed !== $values['is_confirmed']) {
+                    DB::table('perancang.timer_settings')->where('id', $current->id)->update($values + ['updated_by' => $request->user()->id, 'updated_at' => now()]);
+                    $changes[$current->scope.':'.$current->code] = ['dari' => (int) $current->working_days, 'kepada' => $values['working_days'], 'disahkan' => $values['is_confirmed']];
+                }
+            }
+            if ($changes !== []) {
+                AuditLog::query()->create(['auditable_type' => 'perancang.timer_settings', 'auditable_id' => 'pkm',
+                    'event' => 'timer_settings_updated', 'actor_id' => $request->user()->id, 'after_values' => $changes, 'ip_address' => $request->ip()]);
+            }
+        });
+
+        return redirect()->route('perancang.settings.index')->with('success', 'Tempoh pemasa dikemas kini. Permohonan yang sudah diaktifkan mengekalkan tarikh sasarannya.');
+    }
+}

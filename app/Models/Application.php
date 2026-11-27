@@ -230,6 +230,7 @@ class Application extends Model
             'submission_date' => 'date',
             'assigned_at' => 'datetime',
             'due_date' => 'date',
+            'activated_at' => 'datetime',
             'current_stage' => ApplicationStage::class,
             'current_status' => ApplicationStatus::class,
             'row_version' => 'integer',

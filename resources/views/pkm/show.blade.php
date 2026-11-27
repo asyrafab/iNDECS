@@ -79,6 +79,13 @@
                 </div>
                 <dl class="detail-grid">
                     <div><dt>Rujukan iNDECS</dt><dd>{{ $application->application_reference }}</dd></div>
+                    @if ($application->current_stage === \App\Enums\ApplicationStage::PreConsultation)
+                        <div class="detail-span-2"><dt>Pengaktifan OSC</dt><dd>Pra-rundingan: menunggu Unit OSC mengaktifkan permohonan. Nombor fail, PIC dan pemasa ditetapkan semasa pengaktifan.</dd></div>
+                    @elseif ($application->activated_at)
+                        @php $progress = app(\App\Services\Perancang\PkmTimerService::class)->progress($application); @endphp
+                        <div><dt>Diaktifkan OSC</dt><dd>{{ $application->activated_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }} · <a href="{{ route('osc.applications.docket', $application) }}" target="_blank">Cetak docket</a></dd></div>
+                        <div><dt>Tarikh sasaran</dt><dd>{{ $application->due_date?->format('d/m/Y') ?? '—' }}@if ($progress) <small class="{{ $progress['overdue'] ? 'timer-overdue' : 'muted' }}">· {{ $progress['overdue'] ? 'lewat' : $progress['left'].' hari bekerja lagi' }}</small>@endif</dd></div>
+                    @endif
                     <div><dt>Rujukan OSC</dt><dd>{{ $application->external_reference ?: '—' }}</dd></div>
                     <div><dt>Tarikh penerimaan</dt><dd>{{ $application->submission_date->format('d/m/Y') }}</dd></div>
                     <div><dt>Keutamaan</dt><dd class="capitalize">{{ $application->priority }}</dd></div>

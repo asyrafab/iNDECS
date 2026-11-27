@@ -37,7 +37,7 @@ class PkmRegistrationService
                 'submission_date' => $submissionDate,
                 'submission_year' => (int) $submissionDate->format('Y'),
                 'responsible_department_id' => 'JPBD',
-                'current_stage' => ApplicationStage::Registration,
+                'current_stage' => ApplicationStage::PreConsultation, // ADR-433: waits for OSC activation
                 'current_status' => ApplicationStatus::Submitted,
                 'priority' => $data['priority'],
             ]);
@@ -112,11 +112,11 @@ class PkmRegistrationService
             }
 
             $application->stageHistory()->create([
-                'new_stage' => ApplicationStage::Registration,
+                'new_stage' => ApplicationStage::PreConsultation,
                 'new_status' => ApplicationStatus::Submitted,
                 'action' => 'application_registered',
                 'actor_id' => $actor->id,
-                'remarks' => 'Permohonan PKM didaftarkan dalam iNDECS.',
+                'remarks' => 'Permohonan PKM didaftarkan dalam iNDECS; menunggu pengaktifan OSC selepas pra-rundingan.',
             ]);
 
             AuditLog::query()->create([

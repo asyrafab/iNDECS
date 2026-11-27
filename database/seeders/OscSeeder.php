@@ -58,5 +58,7 @@ class OscSeeder extends Seeder
                 );
             }
         }
+
+        \App\Support\WorkshopWave2Permissions::apply(); // ADR-433: OSC register, activation, Perancang settings
     }
 }

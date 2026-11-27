@@ -164,6 +164,12 @@ indicator uses one square = standalone application, two = linked pair, three = d
 
 ## Working rules
 
+- ADR-433 (workshop Wave 2): new PKMs start in `pre_consultation` and only OSC
+  activation (`PkmActivationService`) allocates `MBSP/70/<series>/<n>`, assigns the
+  district PIC by rotation, creates their task and starts the working-day timer. Never
+  number files or assign PICs elsewhere. `/osc/permohonan` is read-only across all
+  departments and never grants department access.
+
 - ADR-432 (workshop Wave 1): `PkmDetailFields` is the one definition of the optional
   PKM detail sections, add-ons and Penyerahan Hak rules; extend it rather than adding
   fields to individual views. Details stay optional and are completed on

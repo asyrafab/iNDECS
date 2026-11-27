@@ -47,8 +47,8 @@ final class SharedDepartmentNavigationTest extends TestCase
         }
         $labels = [];
         foreach ($xpath->query('//nav[@class="primary-nav"]//*[contains(concat(" ",normalize-space(@class)," ")," nav-link ")]') as $element) {
-            // Department-only extras (ADR-412 Bangunan legacy lookup, ADR-432 Perancang Rekod luar MBSP) sit outside the common set.
-            if (! in_array(trim($element->textContent), ['Carian Rekod Warisan', 'Rekod luar MBSP'], true)) {
+            // Department-only extras (ADR-412 Bangunan legacy lookup, ADR-432/433 Perancang and OSC extras) sit outside the common set.
+            if (! in_array(trim($element->textContent), ['Carian Rekod Warisan', 'Rekod luar MBSP', 'Tetapan Perancang', 'Daftar permohonan OSC'], true)) {
                 $labels[] = trim($element->textContent);
             }
         }

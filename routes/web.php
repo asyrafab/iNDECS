@@ -19,8 +19,10 @@ use App\Http\Controllers\Osc\AgendaPaperController;
 use App\Http\Controllers\Osc\GisRefreshController;
 use App\Http\Controllers\Osc\LayoutImageController;
 use App\Http\Controllers\Osc\MeetingController;
+use App\Http\Controllers\Osc\OscApplicationController;
 use App\Http\Controllers\Osc\MeetingMapController;
 use App\Http\Controllers\Perancang\ExternalPlanningRecordController;
+use App\Http\Controllers\Perancang\PerancangSettingsController;
 use App\Http\Controllers\PkmApplicationController;
 use App\Services\ApplicationLauncher;
 use Illuminate\Http\Request;
@@ -89,6 +91,12 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/', [PkmApplicationController::class, 'store'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('store');
+        // ADR-433 (workshop PRC-007): district PIC rotation and timer settings.
+        Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
+            Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');
+            Route::put('/giliran/{key}', [PerancangSettingsController::class, 'updateRotation'])->whereIn('key', ['utara', 'tengah', 'selatan'])->name('rotation');
+            Route::put('/pemasa', [PerancangSettingsController::class, 'updateTimers'])->name('timers');
+        });
         // Workshop PRC-006: records outside MBSP; registered before /{application} so the path is not taken as an id.
         Route::prefix('rekod-luar')->name('external.')->group(function (): void {
             Route::get('/', [ExternalPlanningRecordController::class, 'index'])->name('index');
@@ -196,6 +204,17 @@ Route::middleware(['auth', 'landskap.access'])->prefix('landskap')->name('landsk
     Route::post('/applications/{application}/documents/items/{item}', [LandskapDocumentController::class, 'store'])->name('documents.store');
     Route::post('/applications/{application}/documents/items/{item}/verify', [LandskapDocumentController::class, 'verify'])->name('documents.verify');
     Route::get('/applications/{application}/documents/files/{document}', [LandskapDocumentController::class, 'download'])->name('documents.download');
+});
+
+// ADR-433 (workshop OSC-001 / PRC-007): OSC register of every development application and PKM activation.
+// Permission checks live in the controller so the register does not depend on meeting access.
+Route::middleware('auth')->prefix('osc/permohonan')->name('osc.applications.')->group(function (): void {
+    Route::get('/', [OscApplicationController::class, 'index'])->name('index');
+    Route::get('/export', [OscApplicationController::class, 'index'])->middleware('throttle:10,1')->name('export');
+    Route::get('/{application}', [OscApplicationController::class, 'show'])->whereUlid('application')->name('show');
+    Route::post('/{application}/aktifkan', [OscApplicationController::class, 'activate'])->whereUlid('application')
+        ->middleware('throttle:30,1')->name('activate');
+    Route::get('/{application}/docket', [OscApplicationController::class, 'docket'])->whereUlid('application')->name('docket');
 });
 
 Route::middleware(['auth', 'osc.access'])->prefix('osc')->name('osc.')->group(function (): void {

@@ -41,12 +41,21 @@ final class DepartmentWorkspace
         ];
         if ($department === 'perancang' && $native) {
             $work[] = $item('Rekod luar MBSP', 'archive', route('perancang.external.index'), ['perancang.external.*']);
+            if ($user->canPerformPkm('perancang.settings.manage')) {
+                $work[] = $item('Tetapan Perancang', 'settings', route('perancang.settings.index'), ['perancang.settings.*']);
+            }
         }
         if ($native && $legacy) {
             $work[] = $item('Carian Rekod Warisan', 'archive', route('bangunan.legacy.index'), ['bangunan.legacy.*']);
         }
         $work[] = $item('Tugasan pegawai', 'files', app(OfficerTaskAccess::class)->types($user) !== [] ? route('tasks.index') : null, ['tasks.*']);
-        $work[] = $item('Daftar Mesyuarat', 'folder-open', $user->canAccessOsc() ? route('osc.meetings.index') : null, ['osc.*']);
+        $meetings = $item('Daftar Mesyuarat', 'folder-open', $user->canAccessOsc() ? route('osc.meetings.index') : null, ['osc.*']);
+        $meetings['active'] = $meetings['active'] && ! $request->routeIs('osc.applications.*');
+        $work[] = $meetings;
+        if ($user->canPerformOsc('osc.applications.view')) {
+            // ADR-433: OSC-only extra; department officers without the permission keep the common menu.
+            $work[] = $item('Daftar permohonan OSC', 'files', route('osc.applications.index'), ['osc.applications.*']);
+        }
 
         return ['work' => $work, 'help' => [
             $item('Perpustakaan jabatan', 'files', $user->canViewLibrary() ? route('library.index') : null, ['library.*']),

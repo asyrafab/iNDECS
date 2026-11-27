@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum ApplicationStage: string
 {
+    case PreConsultation = 'pre_consultation';
     case Registration = 'registration';
     case DocumentVerification = 'document_verification';
     case CompletenessCheck = 'completeness_check';
@@ -21,6 +22,7 @@ enum ApplicationStage: string
     public function label(): string
     {
         return match ($this) {
+            self::PreConsultation => 'Pra-rundingan',
             self::Registration => 'Pendaftaran',
             self::DocumentVerification => 'Pengesahan Dokumen dan Pelan',
             self::CompletenessCheck => 'Semakan Lengkap',

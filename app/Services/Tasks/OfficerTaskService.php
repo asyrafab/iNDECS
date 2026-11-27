@@ -37,6 +37,22 @@ final class OfficerTaskService
         });
     }
 
+    /**
+     * A task created by a system step (ADR-433 OSC activation) for a PIC already chosen by the
+     * department's rotation. The actor need not hold task-assign rights; the assignee is still checked.
+     * Must run inside the caller's transaction.
+     */
+    public function createForAssignee(User $actor, Application $application, User $assignee, string $title, ?string $instructions, ?string $dueDate): OfficerTask
+    {
+        $this->assignee($application, $assignee->id);
+        $task = OfficerTask::query()->create(['title' => $title, 'instructions' => $instructions, 'assignee_id' => $assignee->id,
+            'due_date' => $dueDate, 'application_id' => $application->id, 'department_id' => $application->responsible_department_id,
+            'created_by' => $actor->id, 'status' => 'open', 'revision' => 1]);
+        $this->record($task, $actor, 'created', [], null, []);
+
+        return $task;
+    }
+
     public function act(User $actor, string $taskId, array $input): OfficerTask
     {
         return DB::transaction(function () use ($actor, $taskId, $input): OfficerTask {

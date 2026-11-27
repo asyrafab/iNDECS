@@ -227,3 +227,4 @@ Date: YYYY-MM-DD. Status: Proposed | Accepted | Superseded by ADR-MMM.
 
 - [ADR-431: PKM list sorting and adjustable columns](ADR-431-pkm-list-sorting-and-column-widths.md)
 - [ADR-432: Workshop Wave 1 — Perancang registration details and records outside MBSP](ADR-432-workshop-wave1-perancang-registration.md)
+- [ADR-433: OSC register and PKM activation after pre-consultation](ADR-433-osc-register-and-pkm-activation.md)

@@ -12,6 +12,7 @@ use Tests\TestCase;
 
 class PkmRegistrationTest extends TestCase
 {
+    use \Tests\Support\PkmPayload;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -30,7 +31,7 @@ class PkmRegistrationTest extends TestCase
 
         $response->assertRedirect(route('perancang.show', $application));
         $this->assertSame('PKM/2026/00001', $application->application_reference);
-        $this->assertSame(ApplicationStage::Registration, $application->current_stage);
+        $this->assertSame(ApplicationStage::PreConsultation, $application->current_stage, 'ADR-433: waits for OSC activation');
         $this->assertSame(ApplicationStatus::Submitted, $application->current_status);
 
         $this->assertDatabaseHas('perancang.app_pkm_applications', [
@@ -78,7 +79,7 @@ class PkmRegistrationTest extends TestCase
     public function test_a_submitted_application_can_enter_completeness_review_once(): void
     {
         $this->post(route('perancang.store'), $this->validPayload());
-        $application = Application::query()->firstOrFail();
+        $application = $this->markActivatedByOsc(Application::query()->firstOrFail());
 
         $this->post(route('perancang.start-review', $application))
             ->assertRedirect()
