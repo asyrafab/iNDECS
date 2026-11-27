@@ -1,6 +1,6 @@
 @php
-    $reopenLogin = $errors->any() && old('_welcome_login') === '1';
-    $loginTab = $reopenLogin && old('_welcome_tab') === 'staff' ? 'staff' : 'public';
+    $reopenLogin = ($errors->any() && old('_welcome_login') === '1') || session('open_welcome_login');
+    $loginTab = $reopenLogin && (old('_welcome_tab') === 'staff' || session('open_welcome_login') === 'staff') ? 'staff' : 'public';
     $localStaffLogin = config('indecs.staff_auth_driver') === 'local';
 @endphp
 <dialog class="welcome-login-dialog" id="welcome-login" aria-labelledby="welcome-login-title" data-login-dialog data-login-tab="{{ $loginTab }}" @if ($reopenLogin) data-reopen-login @endif>
@@ -14,8 +14,10 @@
             <button type="button" id="login-tab-public" role="tab" aria-selected="{{ $loginTab === 'public' ? 'true' : 'false' }}" aria-controls="login-panel-public" tabindex="{{ $loginTab === 'public' ? '0' : '-1' }}" data-login-tab-button="public">Orang awam & perunding</button>
             <button type="button" id="login-tab-staff" role="tab" aria-selected="{{ $loginTab === 'staff' ? 'true' : 'false' }}" aria-controls="login-panel-staff" tabindex="{{ $loginTab === 'staff' ? '0' : '-1' }}" data-login-tab-button="staff">Kakitangan</button>
         </div>
-        @if ($reopenLogin)
+        @if ($reopenLogin && $errors->any())
             <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
+        @elseif ($reopenLogin && session('status'))
+            <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif
         <div id="login-panel-public" role="tabpanel" aria-labelledby="login-tab-public" @if ($loginTab !== 'public') hidden @endif data-login-panel="public">
             <form class="public-form" method="POST" action="{{ route('portal.login.store') }}">

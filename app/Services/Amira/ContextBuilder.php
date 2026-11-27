@@ -53,10 +53,11 @@ final class ContextBuilder
             'context' => [
                 'page' => $draft !== null ? 'draft' : 'home',
                 'application_type' => $type !== null ? ['id' => $type->id, 'name' => mb_substr($type->name, 0, 255)] : null,
-                'particulars' => $draft?->particulars(),
+                'particulars' => $draft?->application_type_id !== null ? $draft->particulars() : null,
                 'checklist' => $checklist,
                 'options' => $options,
                 'sources' => array_map(fn (array $source) => ['id' => $source['id'], 'title' => $source['title'], 'excerpt' => $source['excerpt']], $sources),
+                'intake_step' => $question->intake_step,
                 'profile' => $this->profile($conversation->user),
                 'files' => $this->files($conversation),
             ],

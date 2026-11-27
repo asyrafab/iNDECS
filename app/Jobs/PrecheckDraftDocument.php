@@ -10,6 +10,7 @@ use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\DocumentRequirement;
 use App\Services\Precheck\DocumentSorter;
+use App\Services\Precheck\DraftTypeSuggester;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftDocumentPlacer;
 use App\Services\Precheck\DraftParticularsReader;
@@ -84,8 +85,15 @@ final class PrecheckDraftDocument implements ShouldQueue
             : new ExtractedText('', ocrUnavailable: true);
         $text = mb_strtoupper((string) preg_replace('/\s+/u', ' ', $result->text));
         if ($document->item_code === null) {
-            $items = app(DraftChecklist::class)->catalogueItems((string) ApplicantDraft::query()->whereKey($document->draft_id)->value('application_type_id'));
-            app(DraftDocumentPlacer::class)->autoPlace($document, app(DocumentSorter::class)->rank($document->original_name, $text, $items));
+            // The draft's type is read now, so a file whose draft was typed while it was being read places itself.
+            $type = ApplicantDraft::query()->whereKey($document->draft_id)->value('application_type_id');
+            if ($type === null) {
+                // Guided start (ADR-414): no type yet. Keep the best item per catalogue for the suggestion and for placing later.
+                $document->forceFill(['type_candidates' => self::candidates($document->original_name, $text)])->save();
+            } else {
+                $items = app(DraftChecklist::class)->catalogueItems((string) $type);
+                app(DraftDocumentPlacer::class)->autoPlace($document, app(DocumentSorter::class)->rank($document->original_name, $text, $items));
+            }
             $document->refresh();
         }
         if ($this->read && $text !== '') {
@@ -104,6 +112,31 @@ final class PrecheckDraftDocument implements ShouldQueue
             'ocr_used' => $result->ocrUsed,
             'ocr_unavailable' => $result->ocrUnavailable,
         ])->save();
+    }
+
+    /**
+     * Best item per published catalogue for an untyped draft's file: score, runner-up, file-name score and that item's
+     * keywords found in the text (terms only; the text itself is never stored).
+     *
+     * @return array<string, array{code: string, score: int, runner: int, name_score: int, matched: list<string>}>
+     */
+    private static function candidates(string $name, string $text): array
+    {
+        $candidates = [];
+        foreach (app(DraftTypeSuggester::class)->candidateTypes() as $type) {
+            $items = app(DraftChecklist::class)->catalogueItems($type);
+            $ranked = app(DocumentSorter::class)->rank($name, $text, $items);
+            $best = $ranked[0] ?? null;
+            if ($best === null) {
+                continue;
+            }
+            $keywords = collect($items)->firstWhere('code', $best['code'])['keywords'] ?? [];
+            $candidates[$type] = ['code' => $best['code'], 'score' => (int) $best['score'], 'runner' => (int) ($ranked[1]['score'] ?? 0),
+                'name_score' => (int) $best['name_score'],
+                'matched' => array_values(array_filter($keywords, fn (string $word) => $text !== '' && str_contains($text, (string) preg_replace('/\s+/u', ' ', mb_strtoupper($word)))))];
+        }
+
+        return $candidates;
     }
 
     /** A killed or timed-out check must never leave the applicant on "Sedang disemak". */

@@ -313,7 +313,7 @@
         files = files.filter(file => !skip(file.name));
         if (busy || !files.length) return;
         const type = form.querySelector('select[name="application_type_id"]');
-        if (type && !type.value) { line('Pilih jenis permohonan dahulu.', 'is-error'); type.focus(); return; }
+        // ADR-414: the type is optional; without one the system suggests it from the files.
         busy = true;
         progress.innerHTML = '';
         let url = form.dataset.addUrl || form.dataset.dropUrl;
@@ -322,7 +322,8 @@
             const status = line('Memuat naik ' + batch.map(file => file.name).join(', ') + '…');
             const data = new FormData();
             data.append('_token', token);
-            if (type && !form.dataset.addUrl) data.append('application_type_id', type.value);
+            if (type && type.value && !form.dataset.addUrl) data.append('application_type_id', type.value);
+            if (!form.dataset.addUrl) form.querySelectorAll('[data-drop-answer]').forEach(input => data.append(input.name, input.value));
             batch.forEach(file => data.append('files[]', file, file.name));
             try {
                 const response = await fetch(url, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token } });
@@ -336,6 +337,7 @@
                 form.dataset.addUrl = json.add_url;
                 url = json.add_url;
                 draftUrl = json.draft_url;
+                try { sessionStorage.removeItem('indecs.amira.intake'); } catch { /* Nothing saved. */ }
                 status.textContent = json.accepted.length + ' fail diterima.';
                 (json.rejected || []).forEach(rejected => line(rejected.name + ' — ' + rejected.reason, 'is-error'));
             } catch (error) {

@@ -12,6 +12,7 @@ use App\Models\LibraryDocument;
 use App\Models\User;
 use App\Services\Amira\ContextBuilder;
 use App\Services\Amira\ProposalSanitiser;
+use App\Services\Intake\IntakeAnswers;
 use App\Services\PaidCheck\ApplicantCheckPresenter;
 use App\Services\PaidCheck\PaidCheckJourneyService;
 use App\Services\Portal\PortalBoard;
@@ -36,6 +37,7 @@ final class PublicPortalController extends Controller
             'types' => $types,
             'board' => $this->board->for($request->user()),
             // ADR-362: public, active department library documents offered per application type.
+            'checklistTypes' => app(\App\Services\Precheck\DraftTypeSuggester::class)->candidateTypes(),
             'libraryByType' => $types->mapWithKeys(fn ($type) => [$type->id => LibraryDocument::query()->publicFor($type->id)->get()])->all(),
         ]);
     }
@@ -66,8 +68,14 @@ final class PublicPortalController extends Controller
         $prefill = $this->prefill($request->query('prefill'));
         $draft = new ApplicantDraft(['application_type_id' => $prefill['application_type'] ?? $selected?->id]);
         $draft->fill(array_intersect_key($prefill, array_flip(ApplicantDraft::PARTICULARS)));
+        if (isset($prefill['lighting_types']) && $draft->application_type_id === 'LJUP') {
+            $draft->lighting_types = $prefill['lighting_types'];
+        }
 
-        return view('public.drafts.edit', ['draft' => $draft, 'types' => $types, 'board' => $this->board->for($request->user())]);
+        $answers = $prefill;
+        unset($answers['application_type']);
+
+        return view('public.drafts.edit', ['draft' => $draft, 'types' => $types, 'board' => $this->board->for($request->user()), 'intakeAnswers' => $answers]);
     }
 
     private function prefill(mixed $query): array
@@ -75,17 +83,14 @@ final class PublicPortalController extends Controller
         if (! is_array($query)) {
             return [];
         }
-        $numeric = fn (mixed $value, bool $integer) => is_string($value) && is_numeric($value)
-            ? ($integer ? (ctype_digit($value) ? (int) $value : null) : (float) $value) : null;
+        // ADR-414: one cleaner for AMIRA's prefill, the guided questions and the checklist links.
+        $clean = IntakeAnswers::clean($query);
+        $portal = array_keys(app(ContextBuilder::class)->options()['application_types']);
+        if (isset($clean['application_type']) && ! in_array($clean['application_type'], $portal, true)) {
+            unset($clean['application_type']);
+        }
 
-        return ProposalSanitiser::clean([
-            'application_type' => is_string($query['application_type'] ?? null) ? $query['application_type'] : null,
-            'work_type' => is_string($query['work_type'] ?? null) ? $query['work_type'] : null,
-            'building_category' => is_string($query['building_category'] ?? null) ? $query['building_category'] : null,
-            'storeys' => $numeric($query['storeys'] ?? null, true),
-            'floor_area' => $numeric($query['floor_area'] ?? null, false),
-            'site_conditions' => is_array($query['site_conditions'] ?? null) ? array_values($query['site_conditions']) : [],
-        ], app(ContextBuilder::class)->options()) ?? [];
+        return $clean;
     }
 
     public function store(Request $request)
@@ -131,7 +136,13 @@ final class PublicPortalController extends Controller
         // Check ownership before validating input; foreign IDs always return 404.
         $owned = ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
         abort_unless(PaidCheckJourneyService::draftEditable($owned), 403, 'Draf dikunci semasa semakan AIRS.');
-        $data = $this->validated($request);
+        // ADR-414: an untyped draft's form saves only the basic details. The type is set by confirming it
+        // (DraftTypeService), which also places the files and moves the answers given to AMIRA.
+        $data = $owned->application_type_id === null
+            ? $request->validate(['title' => ['required', 'string', 'max:500'], 'site_address' => ['nullable', 'string', 'max:2000'],
+                'notes' => ['nullable', 'string', 'max:5000']], [], ['title' => 'tajuk cadangan', 'site_address' => 'alamat tapak', 'notes' => 'catatan'])
+                + ['application_type_id' => null, 'site_address' => null, 'notes' => null]
+            : $this->validated($request);
         // Once a payment has been started (pending or paid) the draft's application type is fixed.
         $paymentStarted = CheckPayment::query()->where('draft_id', $owned->id)->whereIn('status', ['pending', 'paid'])->exists();
         if ($paymentStarted && $data['application_type_id'] !== $owned->application_type_id) {

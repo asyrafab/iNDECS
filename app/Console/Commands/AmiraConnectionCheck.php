@@ -24,7 +24,8 @@ final class AmiraConnectionCheck extends Command
                 'subject' => hash('sha256', 'amira:check'), 'locale' => 'ms-MY',
                 'question' => 'Apakah dokumen wajib untuk permohonan ini?', 'history' => [],
                 'context' => ['page' => 'home', 'application_type' => null, 'particulars' => null, 'checklist' => [],
-                    'options' => $context->options(), 'sources' => [], 'files' => ['total' => 0, 'drafts' => []]],
+                    'options' => $context->options(), 'sources' => [], 'intake_step' => null,
+                    'profile' => ['name' => 'Semakan sambungan', 'email' => 'semakan@indecs.local', 'email_verified' => true, 'district' => null, 'member_since' => now()->toDateString(), 'sign_in' => []], 'files' => ['total' => 0, 'drafts' => []]],
             ]);
         } catch (Throwable $exception) {
             $this->error('AMIRA tidak dapat dihubungi: '.$exception->getMessage());

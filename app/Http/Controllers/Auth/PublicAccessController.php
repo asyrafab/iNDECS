@@ -17,6 +17,14 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PublicAccessController extends Controller
 {
+    // The public login lives in the home page dialog; this address opens it there, keeping any flashed message.
+    public function loginPage(Request $request)
+    {
+        $request->session()->reflash();
+
+        return redirect()->route('home')->with('open_welcome_login', true);
+    }
+
     public function page(string $page = 'login')
     {
         return view('public.access', compact('page'));

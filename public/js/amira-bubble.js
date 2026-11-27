@@ -17,7 +17,7 @@
         happy:   { lump: .09, spd: 1.4, sx: .95,  sy: 1.08, dy: -8, bounce: 10, lean: 0,   nudge: 0, tokens: ['--color-amira-body-light', '--color-amira-body-mid', '--color-accent-500', '--color-accent-300'] },
         think:   { lump: .12, spd: 1.8, sx: 1.02, sy: .98,  dy: 0,  bounce: 0,  lean: .12, nudge: 0, tokens: ['--color-amira-ai-light', '--status-ai', '--color-amira-ai-deep', '--status-ai'] },
         concern: { lump: .05, spd: .35, sx: 1.08, sy: .9,   dy: 12, bounce: 0,  lean: 0,   nudge: 0, tokens: ['--color-amira-concern-light', '--color-neutral-500', '--color-amira-concern-deep', '--color-neutral-500'] },
-        alert:   { lump: .08, spd: .9,  sx: 1,    sy: 1,    dy: 0,  bounce: 0,  lean: 0,   nudge: 1, tokens: ['--color-amira-alert-light', '--status-attention', '--color-amira-alert-deep', '--status-attention'] },
+        alert:   { lump: .08, spd: .9,  sx: 1,    sy: 1,    dy: 0,  bounce: 0,  lean: 0,   nudge: 1, tokens: ['--color-amira-alert-light', '--color-amira-alert-mid', '--color-amira-alert-deep', '--color-amira-alert-mid'] },
     };
     const NUMERIC = ['lump', 'spd', 'sx', 'sy', 'dy', 'bounce', 'lean', 'nudge'];
 

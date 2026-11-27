@@ -1,0 +1,59 @@
+/* Guided start (ADR-414): checklist sheet, untyped drafts and AMIRA's guided questions. Tokens only. */
+
+/* Printable checklist */
+.checklist-sheet-page { background: var(--color-bg); color: var(--color-text); }
+.checklist-sheet { max-width: calc(var(--space-16) * 12); margin: 0 auto; padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-6); }
+.checklist-sheet-head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-4); align-items: start; }
+.checklist-sheet-head h1 { margin: var(--space-1) 0; font-size: var(--font-size-title); }
+.checklist-sheet-head p { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.checklist-sheet-items { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); counter-reset: item; }
+.checklist-sheet-items li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: var(--rule-hair) solid var(--color-border); counter-increment: item; }
+.checklist-sheet-items strong::before { content: counter(item) ". "; }
+.checklist-box { width: var(--space-5); height: var(--space-5); border: var(--rule-strong) solid var(--color-text); border-radius: var(--radius-sm); }
+.checklist-tag { display: block; margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.checklist-sheet-items p { margin: var(--space-1) 0 0; font-size: var(--font-size-sm); }
+.checklist-sheet-foot { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+@media print {
+  .checklist-print { display: none; }
+  .checklist-sheet { padding: 0; max-width: none; }
+  /* Printed on paper: the system ink colour, whatever theme was on screen. */
+  .checklist-sheet-page, .checklist-sheet-page * { background: none; color: CanvasText; border-color: CanvasText; }
+}
+
+/* Untyped draft */
+.type-suggestion { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; padding: var(--space-4); border: var(--rule-hair) solid var(--color-border); border-radius: var(--radius-md); }
+.type-suggestion p { margin: 0; }
+.type-choose { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; margin-top: var(--space-4); }
+.type-pending-files { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.type-pending-files li { display: flex; gap: var(--space-2); align-items: center; font-size: var(--font-size-sm); }
+.type-pending-files small { margin-left: auto; color: var(--color-text-muted); }
+
+/* Start dialog: two choices, then the type list for PSPs who know it */
+.portal-start-choices { display: grid; gap: var(--space-3); margin: var(--space-4) 0; }
+.portal-start-choice { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-4); border: var(--rule-hair) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); color: var(--color-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--duration-fast), background var(--duration-fast); }
+.portal-start-choice:hover, .portal-start-choice:focus-visible { border-color: var(--color-action); background: var(--color-bg-soft); }
+.portal-start-choice span { display: grid; gap: var(--space-1); }
+.portal-start-choice small { color: var(--color-text-muted); }
+.portal-start-types summary { cursor: pointer; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.portal-start-types[open] summary { margin-bottom: var(--space-3); }
+
+/* AMIRA's guided questions */
+.amira-intake { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-3); border-top: var(--rule-hair) solid var(--color-amira-panel-border); }
+.amira-intake-head { display: flex; align-items: center; gap: var(--space-3); }
+.amira-intake-head .eyebrow { margin-right: auto; color: var(--color-amira-panel-muted); }
+.amira-intake-body { display: flex; flex-direction: column; gap: var(--space-3); }
+.amira-intake-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.amira-intake-chips .amira-chip[aria-pressed="true"] { background: var(--color-amira-panel-raised); border-color: var(--color-amira-panel-link); }
+.amira-intake-number { display: flex; gap: var(--space-2); }
+.amira-intake-number input { width: calc(var(--space-16) * 1.5); }
+.amira-intake-skip { padding: 0; border: 0; background: none; color: var(--color-amira-panel-muted); font: inherit; font-size: var(--font-size-xs); text-decoration: underline; cursor: pointer; }
+.amira-intake-hint { color: var(--color-amira-panel-muted); font-size: var(--font-size-xs); }
+.amira-intake-drop { display: inline-flex; align-self: flex-start; padding: var(--space-2) var(--space-3); border: var(--rule-hair) dashed var(--color-amira-panel-border); border-radius: var(--radius-md); color: var(--color-amira-panel-link); font-size: var(--font-size-sm); cursor: pointer; }
+.amira-intake-drop:focus-within { outline: var(--rule-strong) solid var(--color-amira-panel-link); }
+.amira-intake-end { display: grid; gap: var(--space-2); }
+.amira-intake-group { font-size: var(--font-size-xs); color: var(--color-amira-panel-muted); }
+.amira-intake-list { margin: 0; padding-left: var(--space-5); font-size: var(--font-size-sm); }
+.amira-intake-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.counter-amira a.amira-intake-actions .button-primary, .amira-intake-actions a.button-primary { color: var(--color-on-accent); }
+.amira-intake-confirm { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.amira-intake-confirm p { flex-basis: 100%; margin: 0; }

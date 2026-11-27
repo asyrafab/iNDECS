@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Enums\DocumentVerificationStatus;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'scan_status',
@@ -57,6 +59,86 @@ class ApplicationDocument extends Model
     public function supersedes(): BelongsTo
     {
         return $this->belongsTo(self::class, 'supersedes_id');
+    }
+
+    public function isMjkpReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'mjkp://');
+    }
+
+    public function isOscMinutesReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'osc-minutes://');
+    }
+
+    public function isOscPapersReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'osc-papers://');
+    }
+
+    public function isJkpppReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'jkppp://');
+    }
+
+    public function isBantahanReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'bantahan://');
+    }
+
+    public function isSuratAgensiReference(): bool
+    {
+        return str_starts_with((string) $this->storage_path, 'surat-agensi://');
+    }
+
+    public function storageDisk(): Filesystem
+    {
+        if ($this->isMjkpReference()) {
+            return Storage::disk('mjkp_legacy');
+        }
+        if ($this->isOscMinutesReference()) {
+            return Storage::disk('osc_minutes');
+        }
+        if ($this->isOscPapersReference()) {
+            return Storage::disk('osc_papers');
+        }
+        if ($this->isJkpppReference()) {
+            return Storage::disk('jkppp_landskap');
+        }
+        if ($this->isBantahanReference()) {
+            return Storage::disk('bantahan_hearings');
+        }
+        if ($this->isSuratAgensiReference()) {
+            return Storage::disk('surat_agensi');
+        }
+
+        return Storage::disk('local');
+    }
+
+    public function resolvedStoragePath(): string
+    {
+        $path = (string) $this->storage_path;
+
+        if ($this->isMjkpReference()) {
+            return substr($path, 7);
+        }
+        if ($this->isOscMinutesReference()) {
+            return substr($path, strlen('osc-minutes://'));
+        }
+        if ($this->isOscPapersReference()) {
+            return substr($path, strlen('osc-papers://'));
+        }
+        if ($this->isJkpppReference()) {
+            return substr($path, strlen('jkppp://'));
+        }
+        if ($this->isBantahanReference()) {
+            return substr($path, strlen('bantahan://'));
+        }
+        if ($this->isSuratAgensiReference()) {
+            return substr($path, strlen('surat-agensi://'));
+        }
+
+        return $path;
     }
 
     protected function casts(): array

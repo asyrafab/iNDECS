@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', $application->application_reference)
+@section('title', $application->fileReferenceLabel().' · '.$application->application_reference)
 @section('content')
 @php($focusReview = request()->query('review') !== 'overview')
 <div class="officer-review-page" data-review-page data-review-mode="{{ $focusReview ? 'focus' : 'overview' }}">
@@ -7,10 +7,11 @@
 @php($statusLabels = ['DITUNAIKAN' => 'Ditunaikan', 'BELUM_DITUNAIKAN' => 'Belum ditunaikan', 'TIDAK_BERKAITAN' => 'Tidak berkaitan', 'TIDAK_DAPAT_DIKESAN' => 'Tidak dapat dikesan', 'PERLU_SEMAKAN_MANUAL' => 'Perlu semakan manual', 'PERLU_SEMAKAN_MANUAL_PEGAWAI' => 'Perlu semakan pegawai'])
 <div class="record-heading"><div>
     <a href="{{ route('kejuruteraan.index') }}" class="back-link"><x-icon name="arrow-left" /> Kembali ke senarai</a>
-    <div class="record-reference-row"><span class="record-type">LJUP</span><span class="record-reference">{{ $application->application_reference }}</span>
+    <div class="record-reference-row"><span class="record-type">LJUP</span><x-application-reference :application="$application" heading />
         <span class="status-badge status-{{ $application->current_status->value }}">{{ $application->current_status->label() }}</span></div>
     <h1>{{ $application->title }}</h1>
 </div></div>
+@include('partials.application-electoral-areas')
 <nav class="review-mode-nav" aria-label="Paparan semakan"><a class="button {{ $focusReview ? 'button-primary' : 'button-secondary' }} button-small" href="{{ route('kejuruteraan.show', ['application' => $application->id, 'review' => 'focus']) }}" @if ($focusReview) aria-current="page" @endif>Semakan fokus</a><a class="button {{ !$focusReview ? 'button-primary' : 'button-secondary' }} button-small" href="{{ route('kejuruteraan.show', ['application' => $application->id, 'review' => 'overview']) }}" @if (!$focusReview) aria-current="page" @endif>Gambaran keseluruhan</a></nav>
 <details class="review-context-disclosure" @if (!$focusReview) open @endif><summary>Latar belakang permohonan <span class="muted">{{ $application->current_stage->label() }} · {{ $view['journey']?->state->label() ?? 'Tiada semakan berbayar' }}</span></summary>@include('kejuruteraan.partials.background')</details>
 @if ($errors->any())<div class="alert alert-error" role="alert"><div>@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div></div>@endif

@@ -15,9 +15,9 @@
                     <li class="file-row">
                         <div class="file-row-main">
                             <h3><a href="{{ route('portal.drafts.edit', $draft) }}" aria-label="Sambung draf {{ $draft->title }}">{{ $draft->title }}</a></h3>
-                            <p>{{ $draft->applicationType->name }}</p>
+                            <p>{{ $draft->applicationType?->name ?? 'Jenis belum ditentukan' }}</p>
                             <div class="file-row-meta">
-                                <span class="status-badge status-pending">Draf · {{ $draft->application_type_id }}</span>
+                                <span class="status-badge status-pending">Draf · {{ $draft->application_type_id ?? 'Jenis belum ditentukan' }}</span>
                                 @isset($board['progress'][$draft->id])<span class="status-badge {{ $board['progress'][$draft->id]['ready'] === $board['progress'][$draft->id]['total'] && $board['progress'][$draft->id]['total'] > 0 ? 'status-compliant' : 'status-info' }}">Dokumen {{ $board['progress'][$draft->id]['ready'] }}/{{ $board['progress'][$draft->id]['total'] }}</span>@endisset
                             </div>
                             <small>Belum dihantar kepada MBSP · Dikemas kini <time datetime="{{ $draft->updated_at->toIso8601String() }}">{{ $draft->updated_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}</time></small>

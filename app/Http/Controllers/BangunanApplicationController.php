@@ -9,41 +9,75 @@ use App\Http\Requests\StoreBangunanApplicationRequest;
 use App\Models\Application;
 use App\Models\ApplicationType;
 use App\Models\BangunanApplication;
+use App\Models\Site;
+use App\Services\ApplicationExcelExport;
 use App\Services\BangunanRegistrationService;
 use App\Services\CorePermissionService;
+use App\Services\Osc\ApplicationSiteRelations;
 use App\Services\WorkflowService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class BangunanApplicationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|BinaryFileResponse
     {
+        $boundaryStatusOptions = [
+            Site::BOUNDARY_STATUS_NEEDS_REVIEW => 'Perlu semakan',
+            'temporary_lot' => 'Lot PT / Plot / Sementara',
+            'linked_pkm' => 'Dipaut daripada PKM',
+            Site::BOUNDARY_STATUS_AUTO_VERIFIED => 'Disahkan automatik',
+            Site::BOUNDARY_STATUS_OFFICER_VERIFIED => 'Disahkan pegawai',
+            Site::BOUNDARY_STATUS_MISSING => 'Tiada sempadan',
+        ];
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'type' => ['nullable', Rule::in(BangunanApplication::TYPES)],
             'status' => ['nullable', Rule::enum(ApplicationStatus::class)],
+            'boundary_status' => ['nullable', Rule::in(array_keys($boundaryStatusOptions))],
         ]);
         $types = collect(BangunanApplication::TYPES)->filter(fn (string $type) => $request->user()->canPerformBangunan('access', $type))->values();
-        $base = Application::query()->where('responsible_department_id', 'JBANG')
+        $base = Application::query()->withoutTechnicalDuplicates()->where('responsible_department_id', 'JBANG')
             ->whereIn('application_type_id', $types)->visibleTo($request->user());
         $metrics = ['total' => (clone $base)->count(),
             'submitted' => (clone $base)->where('current_status', ApplicationStatus::Submitted)->count(),
             'in_review' => (clone $base)->where('current_status', ApplicationStatus::InReview)->count()];
-        $applications = $base->with(['applicationType', 'bangunan', 'sites'])
+        $applications = $base->with(['applicationType', 'bangunan', 'sites', 'legacyBuilding'])
             ->when(filled($filters['search'] ?? null), function ($query) use ($filters): void {
                 $search = '%'.addcslashes($filters['search'], '\\%_').'%';
                 $query->where(fn ($query) => $query->where('application_reference', 'ilike', $search)
-                    ->orWhere('external_reference', 'ilike', $search)->orWhere('title', 'ilike', $search));
+                    ->orWhere('base_file_reference', 'ilike', $search)->orWhere('external_reference', 'ilike', $search)->orWhere('title', 'ilike', $search)
+                    ->orWhereHas('legacyBuilding', fn ($legacy) => $legacy->where('serial', 'ilike', $search))
+                    ->orWhereHas('applicationParties', fn ($party) => $party->where('submitted_snapshot->name', 'ilike', $search))
+                    ->orWhereHas('lots', fn ($lots) => $lots->where('lot_number', 'ilike', $search))
+                    ->orWhereHas('sites', fn ($sites) => $sites->where('development_address', 'ilike', $search)));
             })
             ->when(filled($filters['type'] ?? null), fn ($query) => $query->where('application_type_id', $filters['type']))
             ->when(filled($filters['status'] ?? null), fn ($query) => $query->where('current_status', $filters['status']))
-            ->latest('submission_date')->latest('id')->paginate(15)->withQueryString();
+            ->when(filled($filters['boundary_status'] ?? null), function ($query) use ($filters): void {
+                $boundaryStatus = (string) $filters['boundary_status'];
+                $query->whereHas('sites', function ($siteQuery) use ($boundaryStatus): void {
+                    if ($boundaryStatus === 'temporary_lot') {
+                        $siteQuery->whereRaw("(boundary_checks ->> 'uses_temporary_lot')::boolean IS TRUE");
+                    } elseif ($boundaryStatus === 'linked_pkm') {
+                        $siteQuery->where('boundary_match_tier', 'tier0_linked_pkm');
+                    } else {
+                        $siteQuery->where('boundary_status', $boundaryStatus);
+                    }
+                });
+            })
+            ->latest('submission_date')->latest('id');
 
-        return view('bangunan.index', compact('applications', 'metrics', 'filters', 'types'));
+        if ($request->routeIs('bangunan.export')) {
+            return app(ApplicationExcelExport::class)->download($applications, 'bangunan', $request->query('columns'), $request->boolean('choose_columns'));
+        }
+        $applications = $applications->paginate(15)->withQueryString();
+
+        return view('bangunan.index', compact('applications', 'metrics', 'filters', 'types', 'boundaryStatusOptions'));
     }
 
     public function create(Request $request): View
@@ -67,7 +101,7 @@ final class BangunanApplicationController extends Controller
     {
         abort_unless(in_array($application->application_type_id, BangunanApplication::TYPES, true) && $application->responsible_department_id === 'JBANG', 404);
         abort_unless($request->user()->canAccessApplication($application), 403);
-        $application->load(['applicationType', 'bangunan', 'sites', 'lots', 'applicationParties', 'stageHistory.actor']);
+        $application->load(['applicationType', 'bangunan', 'sites', 'lots', 'applicationParties', 'stageHistory.actor', 'legacyBuilding.ccc']);
         $audit = DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.actor_id')
             ->where('a.auditable_type', Application::class)->where('a.auditable_id', $application->id)
             ->orderByDesc('a.id')->select('a.created_at', 'a.event', 'u.name as actor_name')->get();
@@ -78,7 +112,11 @@ final class BangunanApplicationController extends Controller
             ->where('from_stage', $application->current_stage->value)->where('from_status', $application->current_status->value)
             ->get()->filter(fn ($transition) => app(CorePermissionService::class)->userCan($request->user(), $transition->permission_name, $request->user()->department_id, $application->application_type_id));
 
-        return view('bangunan.show', compact('application', 'transitions', 'audit'));
+        $siteSiblings = app(ApplicationSiteRelations::class)->siblings($application);
+        $dossierSiblings = $application->dossierSiblings();
+        $application->load(['canonicalApplication.sites', 'canonicalApplication.lots', 'duplicateRepresentations.sites', 'duplicateRepresentations.lots']);
+
+        return view('bangunan.show', compact('siteSiblings', 'dossierSiblings', 'application', 'transitions', 'audit'));
     }
 
     public function transition(Request $request, Application $application, WorkflowService $workflow): RedirectResponse

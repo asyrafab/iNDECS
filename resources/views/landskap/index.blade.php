@@ -18,19 +18,26 @@
 <details class="catalogue-tools"><summary><x-icon name="settings-2" />Katalog dokumen jabatan <x-icon name="chevron-down" /></summary><div class="action-links">@foreach ($catalogueTypes as $family)<a class="button button-secondary button-small" href="{{ route('landskap.document-catalogue.edit', $family) }}">{{ $family }}</a>@endforeach</div></details>
 @endif
 <section class="content-card">
+    @include('partials.application-excel-download', ['department' => 'landskap'])
     <div class="card-heading"><h2>Senarai permohonan</h2><span class="muted">{{ number_format($applications->total()) }} rekod mengikut penapis</span></div>
     <form method="GET" action="{{ route('landskap.index') }}" class="filter-bar">
-        <label class="search-field"><span class="sr-only">Cari rujukan, OSC atau tajuk</span><input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari rujukan, OSC atau tajuk" maxlength="255"></label>
+        <label class="search-field"><span class="sr-only">Cari rujukan, OSC, pemohon, lot atau tajuk</span><input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari rujukan, OSC, pemohon, lot atau tajuk" maxlength="255"></label>
         <label><span class="sr-only">Status</span><select name="status"><option value="">Semua status</option>@foreach (\App\Enums\ApplicationStatus::cases() as $status)<option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->label() }}</option>@endforeach</select></label>
+        <label><span class="sr-only">Status sempadan</span><select name="boundary_status"><option value="">Semua sempadan</option>@foreach ($boundaryStatusOptions ?? [] as $bKey => $bLabel)<option value="{{ $bKey }}" @selected(($filters['boundary_status'] ?? '') === $bKey)>{{ $bLabel }}</option>@endforeach</select></label>
         <button type="submit" class="button button-secondary">Tapis</button><a href="{{ route('landskap.index') }}" class="button button-ghost">Kosongkan</a>
     </form>
     @if ($applications->isEmpty())
     <div class="empty-state compact"><h2>Tiada permohonan ditemui</h2><p>Daftar permohonan Pelan Landskap baharu atau ubah penapis carian.</p></div>
     @else
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>Rujukan</th><th>Cadangan</th><th>Kategori</th><th>Daerah</th><th>Peringkat</th><th>Status</th></tr></thead><tbody>
-        @foreach ($applications as $application)<tr>
-            <td><a class="reference-link" href="{{ route('landskap.show', $application) }}">{{ $application->application_reference }}</a><small>{{ $application->external_reference }}</small></td>
-            <td><strong class="table-title">{{ $application->title }}</strong><small>{{ $application->submission_date->format('d/m/Y') }}</small></td><td>{{ $application->landscape?->landscape_category ?: $application->application_type_id }}</td><td>{{ $application->sites->first()?->district }}</td><td>{{ $application->current_stage->label() }}</td><td><span class="status-badge status-{{ $application->current_status->value }}">{{ $application->current_status->label() }}</span></td>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Rujukan Fail Induk / iNDECS</th><th>Cadangan</th><th>Kategori</th><th>Daerah</th><th>Sempadan</th><th>Peringkat</th><th>Status</th></tr></thead><tbody>
+        @foreach ($applications as $application)@php($primarySite = $application->sites->first())<tr>
+            <td><x-application-reference :application="$application" :url="route('landskap.show', $application)" /></td>
+            <td><strong class="table-title">{{ $application->title }}</strong><small>{{ $application->submission_date->format('d/m/Y') }}</small></td>
+            <td>{{ $application->landscape?->landscape_category ?: $application->application_type_id }}</td>
+            <td>{{ $primarySite?->district }}</td>
+            <td>@if ($primarySite)<span class="status-badge status-{{ $primarySite->boundaryStatusTone() }}">{{ $primarySite->boundaryStatusLabel() }}</span>@else<span class="muted">—</span>@endif</td>
+            <td>{{ $application->current_stage->label() }}</td>
+            <td><span class="status-badge status-{{ $application->current_status->value }}">{{ $application->current_status->label() }}</span></td>
         </tr>@endforeach
     </tbody></table></div>
     @if ($applications->hasPages())<nav class="pagination" aria-label="Halaman permohonan">@if ($applications->previousPageUrl())<a class="button button-ghost" href="{{ $applications->previousPageUrl() }}">Sebelumnya</a>@endif<span>Halaman {{ $applications->currentPage() }} / {{ $applications->lastPage() }}</span>@if ($applications->nextPageUrl())<a class="button button-ghost" href="{{ $applications->nextPageUrl() }}">Seterusnya</a>@endif</nav>@endif

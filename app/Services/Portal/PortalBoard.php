@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\Enums\AmiraMood;
+use App\Enums\ApplicationStatus;
 use App\Enums\PaidCheckState;
-use App\Enums\PrecheckLabel;
 use App\Models\ApplicantDraft;
 use App\Models\User;
 use App\Services\Precheck\DraftChecklist;
@@ -57,20 +57,19 @@ final class PortalBoard
                 $active->push($draft);
             }
         }
-        $focusList = $focus ? $this->checklists->for($focus) : null;
-        $focusPending = $focusList !== null && collect($focusList['items'])->contains(fn (array $item) => $item['label'] === PrecheckLabel::Pending);
+        // Only an official returned application changes AMIRA's colour (ADR-415).
+        // Scope through owned drafts, including when a focus is supplied; ignore the board display limit.
+        $returnedForAmendment = (clone $drafts)
+            ->when($focus, fn ($query) => $query->whereKey($focus->id))
+            ->whereHas('journey.application', fn ($query) => $query->where('current_status', ApplicationStatus::ReturnedForAmendment->value))
+            ->exists();
 
         return [
             'sections' => ['action' => $action, 'active' => $active, 'closed' => collect()],
             'draftCount' => (clone $drafts)->count(),
             'todos' => $todos,
             'progress' => $progress,
-            'mood' => match (true) {
-                $focusPending => AmiraMood::Think,
-                $todos !== [] => AmiraMood::Alert,
-                $justSaved || ($focusList['ready'] ?? false) => AmiraMood::Happy,
-                default => AmiraMood::Calm,
-            },
+            'mood' => $returnedForAmendment ? AmiraMood::Alert : AmiraMood::Calm,
             'greeting' => 'Selamat datang, '.rtrim(trim($user->name), '.').'.',
         ];
     }

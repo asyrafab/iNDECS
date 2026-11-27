@@ -4,16 +4,18 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): View
+    // Staff sign in through the home page dialog; this address opens it on the Kakitangan tab, keeping any flashed message.
+    public function create(Request $request): RedirectResponse
     {
-        return view('auth.login');
+        $request->session()->reflash();
+
+        return redirect()->route('home')->with('open_welcome_login', 'staff');
     }
 
     public function store(LoginRequest $request): RedirectResponse

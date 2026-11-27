@@ -11,6 +11,8 @@ use App\Services\PaidCheck\PaidCheckJourneyService;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftDocumentService;
 use App\Services\Precheck\DraftDropService;
+use App\Services\Precheck\DraftTypeService;
+use App\Services\Intake\IntakeAnswers;
 use App\Services\Precheck\DropResult;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -45,16 +47,21 @@ final class PortalDraftDocumentController extends Controller
     {
         $data = $request->validate([
             // Only types with a published checklist: an unsorted file must always have a tray to show in.
-            'application_type_id' => ['required', Rule::in(ApplicationType::query()->portal()->pluck('id')->all()),
+            // Guided start (ADR-414): the type is optional; without one the system suggests it from the files.
+            'application_type_id' => ['nullable', Rule::in(ApplicationType::query()->portal()->pluck('id')->all()),
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (! DB::table('core.document_catalogues')->where('application_type_id', $value)->exists()) {
                         $fail('Senarai semak dokumen belum tersedia untuk jenis permohonan ini. Isi butiran draf dahulu.');
                     }
                 }],
             'files' => ['required', 'array', 'min:1', 'max:10'], 'files.*' => ['file'],
+            // Answers already given to AMIRA's questions; unknown keys and values are dropped (IntakeAnswers).
+            'answers' => ['nullable', 'array'],
         ], ['files.required' => 'Pilih sekurang-kurangnya satu fail.'],
             ['application_type_id' => 'jenis permohonan', 'files' => 'fail']);
-        $draft = $drops->createDraft($request->user(), $data['application_type_id']);
+        $answers = IntakeAnswers::clean($data['answers'] ?? []);
+        unset($answers['application_type']);
+        $draft = $drops->createDraft($request->user(), $data['application_type_id'] ?? null, $answers);
 
         return $this->dropped($request, $draft, $this->acceptAll($request, $drops, $draft));
     }
@@ -66,6 +73,16 @@ final class PortalDraftDocumentController extends Controller
             ['files.required' => 'Pilih sekurang-kurangnya satu fail.'], ['files' => 'fail']);
 
         return $this->dropped($request, $owned, $this->acceptAll($request, $drops, $owned));
+    }
+
+    /** Guided start (ADR-414): the PSP confirms the application type of a draft started without one. */
+    public function confirmType(Request $request, DraftTypeService $types, string $draft): RedirectResponse
+    {
+        $owned = $this->draft($request, $draft);
+        $data = $request->validate(['application_type_id' => ['required', 'string', 'max:20']], [], ['application_type_id' => 'jenis permohonan']);
+        $types->confirm($request->user(), $owned, $data['application_type_id']);
+
+        return redirect()->to(route('portal.drafts.edit', $owned).'#dokumen')->with('status', 'Jenis permohonan ditetapkan. Fail sedang disusun.');
     }
 
     public function assign(Request $request, string $draft, string $document): RedirectResponse

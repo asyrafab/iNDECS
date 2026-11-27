@@ -159,8 +159,21 @@ final class MeetingMapService
         }
 
         $lots = $this->lotGeometry($item->application_id);
+        if ($lots !== null) {
+            return [$lots, 'lot'];
+        }
 
-        return $lots === null ? [null, null] : [$lots, 'lot'];
+        $sitePoint = DB::selectOne(
+            'SELECT ST_AsGeoJSON(COALESCE(s.location, ST_SetSRID(ST_MakePoint(s.longitude::double precision, s.latitude::double precision), 4326))) AS geojson
+             FROM sites s
+             JOIN application_sites a ON a.site_id = s.id
+             WHERE a.application_id = ?
+               AND (s.location IS NOT NULL OR (s.longitude IS NOT NULL AND s.latitude IS NOT NULL))
+             ORDER BY a.is_primary DESC, a.id LIMIT 1',
+            [$item->application_id],
+        );
+
+        return $sitePoint?->geojson === null ? [null, null] : [json_decode($sitePoint->geojson, true), 'point'];
     }
 
     /**

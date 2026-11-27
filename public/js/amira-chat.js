@@ -46,6 +46,8 @@
     const setMood = mood => bubbles().forEach(bubble => window.AmiraBubble?.setMood(bubble, mood));
     const speaking = on => bubbles().forEach(bubble => window.AmiraBubble?.setSpeaking(bubble, on && !reduced()));
     let typing = null;
+    // Guided start (ADR-414): a typed answer during AMIRA's questions carries the question it answers.
+    let answeringStep = null;
 
     // A new message box pops in (tokens: --duration-amira-message-enter, --scale-amira-message-enter).
     function pop(box) {
@@ -106,7 +108,7 @@
 
     function sync(previousReply) {
         const waiting = pending();
-        setMood(waiting ? 'think' : restingMood);
+        setMood(restingMood);
         submit.disabled = waiting;
         const latest = lastReplyId();
         if (previousReply !== undefined && latest && latest !== previousReply) {
@@ -114,6 +116,12 @@
             const body = box?.querySelector(':scope > p');
             if (announce && body) announce.textContent = `AMIRA menjawab: ${body.textContent}`;
             if (box) reveal(box);
+            if (answeringStep && box) {
+                let proposal = null;
+                try { proposal = JSON.parse(box.querySelector('[data-amira-proposal]')?.dataset.amiraProposal || 'null'); } catch { proposal = null; }
+                answeringStep = null;
+                document.dispatchEvent(new CustomEvent('amira:reply', { detail: { proposal } }));
+            }
         }
         toBottom();
         if (waiting) schedule(); else pollingSince = 0;
@@ -165,7 +173,7 @@
             const response = await fetch(form.dataset.askUrl, {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
-                body: JSON.stringify({ question }),
+                body: JSON.stringify((answeringStep = window.AmiraIntake?.currentStep || null) ? { question, intake_step: answeringStep } : { question }),
             });
             if (response.status === 201) {
                 input.value = '';

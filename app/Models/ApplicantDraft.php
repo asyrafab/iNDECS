@@ -90,6 +90,6 @@ class ApplicantDraft extends Model
 
     protected function casts(): array
     {
-        return ['version' => 'integer', 'title_provisional' => 'boolean', 'storeys' => 'integer', 'floor_area' => 'float', 'site_conditions' => 'array', 'lighting_types' => 'array', 'prefill_sources' => 'array'];
+        return ['version' => 'integer', 'title_provisional' => 'boolean', 'storeys' => 'integer', 'floor_area' => 'float', 'site_conditions' => 'array', 'lighting_types' => 'array', 'prefill_sources' => 'array', 'intake_answers' => 'array'];
     }
 }

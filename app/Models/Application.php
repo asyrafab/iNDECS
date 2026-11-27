@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Airs\Models\ReviewCase;
 use App\Enums\ApplicationStage;
 use App\Enums\ApplicationStatus;
+use App\Services\Osc\FileDossierGroupingService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -87,6 +89,36 @@ class Application extends Model
         return $this->belongsTo(DevelopmentCase::class);
     }
 
+    public function fileReferenceLabel(): string
+    {
+        return $this->base_file_reference
+            ?: app(FileDossierGroupingService::class)->parseMbspReference($this->external_reference)['base_file_reference']
+            ?: 'Fail induk belum direkodkan';
+    }
+
+    public function canonicalApplication(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'canonical_application_id');
+    }
+
+    public function duplicateRepresentations(): HasMany
+    {
+        return $this->hasMany(self::class, 'canonical_application_id');
+    }
+
+    public function dossierSiblings(): Collection
+    {
+        return self::query()->whereNotNull('base_file_reference')
+            ->where('base_file_reference', $this->base_file_reference)
+            ->whereKeyNot($this->id)->whereNull('canonical_application_id')
+            ->with(['sites', 'lots'])->orderBy('submission_date')->orderBy('id')->get();
+    }
+
+    public function scopeWithoutTechnicalDuplicates(Builder $query): Builder
+    {
+        return $query->whereNull('canonical_application_id');
+    }
+
     public function responsibleDepartment(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'responsible_department_id');
@@ -127,6 +159,11 @@ class Application extends Model
         return $this->hasOne(BangunanApplication::class);
     }
 
+    public function legacyBuilding(): HasOne
+    {
+        return $this->hasOne(ImportedBuildingRecord::class);
+    }
+
     public function pkm(): HasOne
     {
         return $this->hasOne(PkmApplication::class);
@@ -154,6 +191,12 @@ class Application extends Model
     public function lots(): BelongsToMany
     {
         return $this->belongsToMany(Lot::class, 'application_lots')->withTimestamps();
+    }
+
+    /** Derived DUN/Parlimen values; loaded separately so ordinary site queries keep their existing cost. */
+    public function electoralSites(): BelongsToMany
+    {
+        return $this->sites()->withElectoralAreas()->orderBy('core.sites.id');
     }
 
     public function stageHistory(): HasMany

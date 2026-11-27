@@ -40,6 +40,7 @@
         @include('partials.amira-thread', ['chat' => $chat])
         <p class="sr-only" data-amira-announce aria-live="polite"></p>
     @endif
+    @include('partials.amira-intake', ['draft' => $draft ?? null])
 </div>
 @unless($chat)
 <template data-amira-turn-template>

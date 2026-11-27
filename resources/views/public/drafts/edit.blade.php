@@ -21,12 +21,17 @@
         <section class="form-card">
             <div class="form-section-heading"><div><h2>Maklumat asas cadangan</h2><p>Jenis permohonan dan tajuk diperlukan untuk menyimpan draf.</p></div><span class="required-note">* Wajib diisi</span></div>
             <div class="form-grid">
+                @if ($draft->exists && $draft->application_type_id === null)
+                {{-- ADR-414: the type of a draft started from files is set in "Jenis permohonan belum ditentukan" below. --}}
+                <p class="field field-span-2 precheck-note">Jenis permohonan belum ditentukan. Tetapkan jenis di bahagian dokumen di bawah.</p>
+                @else
                 <label class="field field-span-2"><span>Jenis permohonan <b>*</b></span><select name="application_type_id" required @error('application_type_id') aria-invalid="true" @enderror>
                     <option value="">Pilih jenis permohonan</option>
                     @foreach($types->groupBy('primaryDepartment.name') as $department => $departmentTypes)
                         <optgroup label="{{ $department }}">@foreach($departmentTypes as $type)<option value="{{ $type->id }}" @selected(old('application_type_id', $draft->application_type_id) === $type->id)>{{ $type->id }} · {{ $type->name }}</option>@endforeach</optgroup>
                     @endforeach
                 </select><small>Jenis yang tersedia untuk persediaan awal. Landskap akan menyusul.</small></label>
+                @endif
                 <label class="field field-span-2"><span>Tajuk cadangan <b>*</b></span><input name="title" value="{{ old('title', $draft->title_provisional && ! isset($prefill['title']) ? '' : $draft->title) }}" maxlength="500" required @error('title') aria-invalid="true" @enderror>@include('public.drafts.partials.prefill-note', ['field' => 'title'])<small>@if ($draft->title_provisional && ! isset($prefill['title']))Tajuk sementara diberi semasa fail dimuat naik. Isi tajuk cadangan sebenar dan simpan draf. @endif Contoh: Cadangan mendirikan sebuah rumah di Lot 101, Mukim 6.</small></label>
                 <label class="field field-span-2"><span>Alamat atau lokasi tapak</span><textarea name="site_address" rows="3" maxlength="2000" @error('site_address') aria-invalid="true" @enderror>{{ old('site_address', $draft->site_address) }}</textarea>@include('public.drafts.partials.prefill-note', ['field' => 'site_address'])<small>Nyatakan nombor lot, mukim dan daerah jika diketahui.</small></label>
                 <label class="field field-span-2"><span>Catatan persediaan</span><textarea name="notes" rows="4" maxlength="5000" @error('notes') aria-invalid="true" @enderror>{{ old('notes', $draft->notes) }}</textarea><small>Catatan peribadi untuk membantu anda menyambung persediaan.</small></label>
@@ -44,7 +49,10 @@
     </form>
     @unless ($draft->exists)</details>@endunless
     @include('public.drafts.partials.remove')
-    @if ($draft->exists)
+    @if ($draft->exists && $draft->application_type_id === null)
+        {{-- Guided start (ADR-414): no checklist, particulars or payment until the PSP confirms a type. --}}
+        @include('public.drafts.partials.type-pending')
+    @elseif ($draft->exists)
         @if ($checkResult ?? null)
             @include('public.drafts.partials.check-result', ['result' => $checkResult])
         @endif

@@ -49,4 +49,26 @@ return [
         'tesseract' => env('KAUNTER_TESSERACT_BINARY', 'tesseract'),
         'tesseract_langs' => env('KAUNTER_TESSERACT_LANGS', 'msa+eng'),
     ],
+    // Guided start (ADR-414): AMIRA's scripted questions. Data, not code: change wording or order here.
+    // Answer sources: 'branches', a config list ('kaunter.*', 'airs.lighting_types'), 'storeys', 'number' or 'application_types'.
+    'intake' => [
+        // Type suggestion from an untyped draft's files: the leader needs this total and this lead over the next type.
+        'suggest_min' => 3,
+        'suggest_margin' => 2,
+        'branches' => [
+            'building' => 'Kerja bangunan (baharu, tambahan, ubah suai…)',
+            'lighting' => 'Lampu jalan (LJUP)',
+            'other' => 'Lain-lain permohonan',
+        ],
+        'steps' => [
+            ['key' => 'branch', 'question' => 'Apa yang anda rancang?', 'source' => 'branches'],
+            ['key' => 'work_type', 'question' => 'Apakah jenis kerja yang dicadangkan?', 'source' => 'kaunter.work_types', 'when' => 'building'],
+            ['key' => 'building_category', 'question' => 'Apakah kategori bangunan?', 'source' => 'kaunter.building_categories', 'when' => 'building'],
+            ['key' => 'storeys', 'question' => 'Berapa tingkat bangunan selepas kerja siap?', 'source' => 'storeys', 'when' => 'building'],
+            ['key' => 'floor_area', 'question' => 'Berapa keluasan lantai (m²)? Langkau jika belum pasti.', 'source' => 'number', 'when' => 'building'],
+            ['key' => 'site_conditions', 'question' => 'Adakah tapak anda dalam mana-mana keadaan ini?', 'source' => 'kaunter.site_conditions', 'multiple' => true, 'none' => 'Tiada', 'when' => 'building'],
+            ['key' => 'lighting_types', 'question' => 'Jenis lampu jalan yang dicadangkan?', 'source' => 'airs.lighting_types', 'multiple' => true, 'when' => 'lighting'],
+            ['key' => 'application_type', 'question' => 'Jenis permohonan yang sesuai untuk projek anda?', 'source' => 'application_types'],
+        ],
+    ],
 ];

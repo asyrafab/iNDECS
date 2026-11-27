@@ -40,7 +40,7 @@
             @if ($tasks->isEmpty())<div class="empty-state"><h3>Tiada tugasan aktif</h3><p>Tugasan baharu akan muncul selepas diagihkan oleh penyelia.</p></div>
             @else
                 <div class="table-wrap"><table class="data-table"><thead><tr><th>Tugasan</th><th>Permohonan</th><th>Pegawai</th><th>Tarikh sasaran</th><th>Status</th></tr></thead>
-                    <tbody>@foreach ($tasks as $task)<tr><td><a class="reference-link" href="{{ route('tasks.show', $task) }}">{{ $task->title }}</a></td><td>{{ $task->application->application_reference }}</td><td>{{ $task->assignee->name }}</td><td>{{ $task->due_date?->format('d/m/Y') ?? '—' }}</td><td><span class="status-badge status-info">{{ \App\Models\OfficerTask::STATUSES[$task->status] }}</span></td></tr>@endforeach</tbody>
+                    <tbody>@foreach ($tasks as $task)<tr><td><a class="reference-link" href="{{ route('tasks.show', $task) }}">{{ $task->title }}</a></td><td><x-application-reference :application="$task->application" /></td><td>{{ $task->assignee->name }}</td><td>{{ $task->due_date?->format('d/m/Y') ?? '—' }}</td><td><span class="status-badge status-info">{{ \App\Models\OfficerTask::STATUSES[$task->status] }}</span></td></tr>@endforeach</tbody>
                 </table></div>
             @endif
         @endif
@@ -61,9 +61,9 @@
             <div class="empty-state"><span class="empty-icon"><x-icon name="folder-open" /></span><h3>Belum ada permohonan</h3><p>Permohonan dalam skop akses anda akan dipaparkan di sini.</p></div>
         @else
             <div class="table-wrap"><table class="data-table">
-                <thead><tr><th>Rujukan / jenis</th><th>Cadangan pembangunan</th><th>Tarikh dihantar</th><th>Peringkat</th><th>Status</th></tr></thead>
+                <thead><tr><th>Rujukan Fail Induk / iNDECS</th><th>Cadangan pembangunan</th><th>Tarikh dihantar</th><th>Peringkat</th><th>Status</th></tr></thead>
                 <tbody>@foreach ($recentApplications as $application)
-                    <tr><td><a class="reference-link" href="{{ route($department.'.show', $application) }}">{{ $application->application_reference }}</a><small>{{ $application->application_type_id }}</small></td>
+                    <tr><td><x-application-reference :application="$application" :url="route($department.'.show', $application)" /><small>{{ $application->application_type_id }}</small></td>
                         <td><strong class="table-title">{{ $application->title }}</strong></td><td>{{ $application->submission_date?->format('d/m/Y') ?? '—' }}</td>
                         <td>{{ $application->current_stage->label() }}</td><td><span class="status-badge status-{{ $application->current_status->value }}">{{ $application->current_status->label() }}</span></td></tr>
                 @endforeach</tbody>

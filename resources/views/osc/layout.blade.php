@@ -24,7 +24,20 @@
                 <div class="layout-editor-image" data-layout-stage>
                     <div class="layout-editor-wrap" data-layout-wrap><img alt="Imej pelan yang dimuat naik" hidden data-layout-image></div>
                 </div>
-                <div class="layout-editor-map"><div class="map-canvas" data-layout-map role="application" aria-label="Peta kedudukan pelan"></div></div>
+                <div class="layout-editor-map">
+                    <div class="map-canvas" data-layout-map role="application" aria-label="Peta kedudukan pelan"></div>
+                    <div class="map-layers" hidden data-layout-needs-js>
+                        <div class="map-layers-panel" id="layout-map-layers" role="region" aria-labelledby="layout-map-layers-title" data-open="false" inert>
+                            <h2 class="map-panel-title" id="layout-map-layers-title">Lapisan</h2>
+                            <ul class="map-layer-list" data-map-layers></ul>
+                        </div>
+                        <button type="button" class="icon-button map-layers-toggle" data-map-layers-toggle aria-expanded="false" aria-controls="layout-map-layers" aria-label="Lapisan" title="Lapisan"><x-icon name="layers" /></button>
+                    </div>
+                    <div class="map-popup map-popup-wide" data-layout-popup hidden>
+                        <button type="button" class="icon-button map-popup-close" data-layout-popup-close aria-label="Tutup"><x-icon name="x" /></button>
+                        <div class="map-popup-body" data-layout-popup-body></div>
+                    </div>
+                </div>
             </div>
             <div class="form-actions">
                 <button type="button" class="button button-secondary" data-layout-reset hidden data-layout-needs-js><x-icon name="x" />Ulang titik</button>

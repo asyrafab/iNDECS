@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Dokumen · '.$application->application_reference)
+@section('title', 'Dokumen · '.$application->fileReferenceLabel())
 @section('content')
-<div class="page-heading"><a class="back-link" href="{{ route('landskap.show', $application) }}">Kembali ke permohonan</a><span class="eyebrow">{{ $application->application_reference }}</span><h1>Dokumen dan pengesahan</h1><p>{{ $application->title }} · {{ $application->current_stage->label() }} · {{ $application->current_status->label() }}</p></div>
+<div class="page-heading"><a class="back-link" href="{{ route('landskap.show', $application) }}">Kembali ke permohonan</a><x-application-reference :application="$application" /><h1>Dokumen dan pengesahan</h1><p>{{ $application->title }} · {{ $application->current_stage->label() }} · {{ $application->current_status->label() }}</p></div>
 @if ($errors->any())<div class="alert alert-error" role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @include('partials.record-navigation', ['recordNavigation' => ['Ringkasan' => route('landskap.show', $application).'#ringkasan', 'Borang Jabatan' => route('landskap.show', $application).'#borang-jabatan', 'Dokumen & Pengesahan' => '#senarai-dokumen', 'Garis Masa' => route('landskap.show', $application).'#garis-masa', 'Sejarah Audit' => route('landskap.show', $application).'#audit']])
 <div class="application-form" id="senarai-dokumen">

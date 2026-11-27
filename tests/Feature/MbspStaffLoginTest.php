@@ -118,8 +118,9 @@ class MbspStaffLoginTest extends TestCase
 
     public function test_mbsp_login_view_uses_staff_number_and_no_remember_option(): void
     {
-        $this->get(route('login'))->assertOk()->assertSee('Nombor kakitangan')
-            ->assertDontSee('name="remember"', false)->assertDontSee('name="email"', false);
+        $this->get(route('login'))->assertRedirect(route('home'));
+        $this->get(route('home'))->assertOk()->assertSee('data-login-tab="staff"', false)->assertSee('Nombor kakitangan')
+            ->assertSee('id="welcome-staff-username" type="text" name="staff_number"', false)->assertDontSee('name="remember"', false);
     }
 
     public function test_staff_link_command_is_audited_and_refuses_reassignment(): void

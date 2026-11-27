@@ -1,0 +1,111 @@
+{
+  "scoped_applications": 38689,
+  "excluded_application_types": {
+    "LJUP": 1
+  },
+  "scoped_types": {
+    "PKM": 5436,
+    "PB": 23500,
+    "PBK": 2046,
+    "TEL": 1230,
+    "PBS": 6464,
+    "PMT": 13
+  },
+  "absent_requested_types": [
+    "PKP",
+    "PKT"
+  ],
+  "outcome_counts": {
+    "INSUFFICIENT_EVIDENCE": 1615,
+    "EXACT_CANDIDATE": 4257,
+    "CARDINALITY_CONFLICT": 144,
+    "SOURCE_COVERAGE_GAP": 31958,
+    "TYPE_OR_LINEAGE_CONFLICT": 715
+  },
+  "outcomes_by_type": {
+    "PB": {
+      "SOURCE_COVERAGE_GAP": 22857,
+      "EXACT_CANDIDATE": 643
+    },
+    "PBK": {
+      "SOURCE_COVERAGE_GAP": 1971,
+      "TYPE_OR_LINEAGE_CONFLICT": 75
+    },
+    "PBS": {
+      "SOURCE_COVERAGE_GAP": 5862,
+      "TYPE_OR_LINEAGE_CONFLICT": 602
+    },
+    "PKM": {
+      "INSUFFICIENT_EVIDENCE": 1615,
+      "EXACT_CANDIDATE": 3614,
+      "CARDINALITY_CONFLICT": 144,
+      "SOURCE_COVERAGE_GAP": 63
+    },
+    "PMT": {
+      "SOURCE_COVERAGE_GAP": 13
+    },
+    "TEL": {
+      "SOURCE_COVERAGE_GAP": 1192,
+      "TYPE_OR_LINEAGE_CONFLICT": 38
+    }
+  },
+  "evidence_paths": 6731,
+  "linked_candidate_paths": 5116,
+  "distinct_candidate_pmhs": 5043,
+  "conflict_groups": 71,
+  "conflict_applications": 144,
+  "conflict_group_sizes": {
+    "2": 69,
+    "3": 2
+  },
+  "conflict_groups_with_title_variation": 69,
+  "conflict_groups_with_category_variation": 14,
+  "conflict_groups_with_repeated_year_month": 15,
+  "pkm_source_only_records": 1615,
+  "pkm_source_only_records_matched": 1615,
+  "pkm_missing_source_records": 63,
+  "pkm_missing_source_records_sharing_known_reference": 3,
+  "pkm_imported_records_without_reference": 1617,
+  "pkm_repeated_reference_groups": 82,
+  "pkm_records_in_repeated_reference_groups": 168,
+  "flags_by_type": {
+    "PB": {
+      "SOURCE_TITLE_VARIANCE": 170
+    },
+    "PBK": {
+      "TYPE_CONFLICT": 75,
+      "SOURCE_TITLE_VARIANCE": 15
+    },
+    "PBS": {
+      "TYPE_CONFLICT": 602,
+      "SOURCE_TITLE_VARIANCE": 100
+    },
+    "PKM": {
+      "SOURCE_PRESENT_WITHOUT_CONFIRMED_PMH": 1615,
+      "SOURCE_TITLE_VARIANCE": 14,
+      "CARDINALITY_CONFLICT": 144
+    },
+    "PMT": {},
+    "TEL": {
+      "TYPE_CONFLICT": 38,
+      "SOURCE_TITLE_VARIANCE": 12
+    }
+  },
+  "unmatched_midr_source_records_by_system": {
+    "KT_WORKBOOK": 93,
+    "PKM_MJKP": 1
+  },
+  "master_verification_states": {
+    "BELUM_DISEMAK": 5137
+  },
+  "midr_source_link_states": {
+    "CONFIRMED": 5210,
+    "NO_LINK": 1615
+  },
+  "data_changed": false,
+  "uid_issued": false,
+  "mappings_confirmed": false,
+  "evidence_sha256": "95fdbed8af1187a72a18dea29b74c0366599cbfeb003dc1c515cd8402b510693",
+  "contract_version": "0.1.0",
+  "review_date": "2026-11-24"
+}

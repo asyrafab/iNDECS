@@ -1,0 +1,366 @@
+table_schema,table_name,indexname,indexdef
+airs,ai_runs,ai_runs_pkey,CREATE UNIQUE INDEX ai_runs_pkey ON airs.ai_runs USING btree (id)
+airs,application_profiles,airs_application_profiles_review_version_id_unique,CREATE UNIQUE INDEX airs_application_profiles_review_version_id_unique ON airs.application_profiles USING btree (review_version_id)
+airs,application_profiles,application_profiles_pkey,CREATE UNIQUE INDEX application_profiles_pkey ON airs.application_profiles USING btree (id)
+airs,cache,cache_expiration_index,CREATE INDEX cache_expiration_index ON airs.cache USING btree (expiration)
+airs,cache,cache_pkey,CREATE UNIQUE INDEX cache_pkey ON airs.cache USING btree (key)
+airs,cache_locks,cache_locks_expiration_index,CREATE INDEX cache_locks_expiration_index ON airs.cache_locks USING btree (expiration)
+airs,cache_locks,cache_locks_pkey,CREATE UNIQUE INDEX cache_locks_pkey ON airs.cache_locks USING btree (key)
+airs,document_classifications,airs_document_classifications_review_version_id_review_file_id_,"CREATE UNIQUE INDEX airs_document_classifications_review_version_id_review_file_id_ ON airs.document_classifications USING btree (review_version_id, review_file_id)"
+airs,document_classifications,document_classifications_pkey,CREATE UNIQUE INDEX document_classifications_pkey ON airs.document_classifications USING btree (id)
+airs,failed_jobs,failed_jobs_connection_queue_failed_at_index,"CREATE INDEX failed_jobs_connection_queue_failed_at_index ON airs.failed_jobs USING btree (connection, queue, failed_at)"
+airs,failed_jobs,failed_jobs_pkey,CREATE UNIQUE INDEX failed_jobs_pkey ON airs.failed_jobs USING btree (id)
+airs,failed_jobs,failed_jobs_uuid_unique,CREATE UNIQUE INDEX failed_jobs_uuid_unique ON airs.failed_jobs USING btree (uuid)
+airs,generated_reports,generated_reports_pkey,CREATE UNIQUE INDEX generated_reports_pkey ON airs.generated_reports USING btree (id)
+airs,job_batches,job_batches_pkey,CREATE UNIQUE INDEX job_batches_pkey ON airs.job_batches USING btree (id)
+airs,jobs,jobs_pkey,CREATE UNIQUE INDEX jobs_pkey ON airs.jobs USING btree (id)
+airs,jobs,jobs_queue_index,CREATE INDEX jobs_queue_index ON airs.jobs USING btree (queue)
+airs,lesson_exports,lesson_exports_pkey,"CREATE UNIQUE INDEX lesson_exports_pkey ON airs.lesson_exports USING btree (source_type, source_id)"
+airs,migrations,migrations_pkey,CREATE UNIQUE INDEX migrations_pkey ON airs.migrations USING btree (id)
+airs,page_regions,page_regions_pkey,CREATE UNIQUE INDEX page_regions_pkey ON airs.page_regions USING btree (id)
+airs,password_reset_tokens,password_reset_tokens_pkey,CREATE UNIQUE INDEX password_reset_tokens_pkey ON airs.password_reset_tokens USING btree (email)
+airs,processing_tasks,processing_tasks_pkey,CREATE UNIQUE INDEX processing_tasks_pkey ON airs.processing_tasks USING btree (id)
+airs,profile_field_reviews,airs_profile_field_reviews_review_version_id_field_revision_uni,"CREATE UNIQUE INDEX airs_profile_field_reviews_review_version_id_field_revision_uni ON airs.profile_field_reviews USING btree (review_version_id, field, revision)"
+airs,profile_field_reviews,profile_field_reviews_pkey,CREATE UNIQUE INDEX profile_field_reviews_pkey ON airs.profile_field_reviews USING btree (id)
+airs,review_cases,airs_review_cases_application_id_unique,CREATE UNIQUE INDEX airs_review_cases_application_id_unique ON airs.review_cases USING btree (application_id)
+airs,review_cases,airs_review_cases_review_module_code_index,CREATE INDEX airs_review_cases_review_module_code_index ON airs.review_cases USING btree (review_module_code)
+airs,review_cases,review_cases_pkey,CREATE UNIQUE INDEX review_cases_pkey ON airs.review_cases USING btree (id)
+airs,review_evidence,review_evidence_pkey,CREATE UNIQUE INDEX review_evidence_pkey ON airs.review_evidence USING btree (id)
+airs,review_files,airs_review_files_review_case_id_sha256_index,"CREATE INDEX airs_review_files_review_case_id_sha256_index ON airs.review_files USING btree (review_case_id, sha256)"
+airs,review_files,airs_review_files_submission_number_index,CREATE INDEX airs_review_files_submission_number_index ON airs.review_files USING btree (submission_number)
+airs,review_files,review_files_pkey,CREATE UNIQUE INDEX review_files_pkey ON airs.review_files USING btree (id)
+airs,review_finding_feedbacks,airs_review_finding_feedbacks_review_finding_id_created_at_inde,"CREATE INDEX airs_review_finding_feedbacks_review_finding_id_created_at_inde ON airs.review_finding_feedbacks USING btree (review_finding_id, created_at)"
+airs,review_finding_feedbacks,review_finding_feedbacks_pkey,CREATE UNIQUE INDEX review_finding_feedbacks_pkey ON airs.review_finding_feedbacks USING btree (id)
+airs,review_findings,airs_review_findings_review_version_id_rule_id_is_superseded_in,"CREATE INDEX airs_review_findings_review_version_id_rule_id_is_superseded_in ON airs.review_findings USING btree (review_version_id, rule_id, is_superseded)"
+airs,review_findings,review_findings_pkey,CREATE UNIQUE INDEX review_findings_pkey ON airs.review_findings USING btree (id)
+airs,review_pages,airs_review_pages_review_file_id_page_number_unique,"CREATE UNIQUE INDEX airs_review_pages_review_file_id_page_number_unique ON airs.review_pages USING btree (review_file_id, page_number)"
+airs,review_pages,review_pages_pkey,CREATE UNIQUE INDEX review_pages_pkey ON airs.review_pages USING btree (id)
+airs,review_rules,airs_review_rules_rule_pack_rule_version_rule_id_unique,"CREATE UNIQUE INDEX airs_review_rules_rule_pack_rule_version_rule_id_unique ON airs.review_rules USING btree (rule_pack, rule_version, rule_id)"
+airs,review_rules,review_rules_pkey,CREATE UNIQUE INDEX review_rules_pkey ON airs.review_rules USING btree (id)
+airs,review_versions,airs_review_versions_review_case_id_check_number_unique,"CREATE UNIQUE INDEX airs_review_versions_review_case_id_check_number_unique ON airs.review_versions USING btree (review_case_id, check_number)"
+airs,review_versions,review_versions_pkey,CREATE UNIQUE INDEX review_versions_pkey ON airs.review_versions USING btree (id)
+airs,sessions,sessions_last_activity_index,CREATE INDEX sessions_last_activity_index ON airs.sessions USING btree (last_activity)
+airs,sessions,sessions_pkey,CREATE UNIQUE INDEX sessions_pkey ON airs.sessions USING btree (id)
+airs,sessions,sessions_user_id_index,CREATE INDEX sessions_user_id_index ON airs.sessions USING btree (user_id)
+airs,system_config_snapshots,airs_system_config_snapshots_review_version_id_unique,CREATE UNIQUE INDEX airs_system_config_snapshots_review_version_id_unique ON airs.system_config_snapshots USING btree (review_version_id)
+airs,system_config_snapshots,system_config_snapshots_pkey,CREATE UNIQUE INDEX system_config_snapshots_pkey ON airs.system_config_snapshots USING btree (id)
+airs,users,users_email_unique,CREATE UNIQUE INDEX users_email_unique ON airs.users USING btree (email)
+airs,users,users_pkey,CREATE UNIQUE INDEX users_pkey ON airs.users USING btree (id)
+application,application,application_master_id_type_code_key,"CREATE UNIQUE INDEX application_master_id_type_code_key ON application.application USING btree (master_id, type_code)"
+application,application,application_no_fail_trgm,CREATE INDEX application_no_fail_trgm ON application.application USING gin (no_fail gin_trgm_ops)
+application,application,application_pkey,CREATE UNIQUE INDEX application_pkey ON application.application USING btree (master_id)
+application,application,application_type_code_idx,CREATE INDEX application_type_code_idx ON application.application USING btree (type_code)
+application,application,application_verification_state_idx,CREATE INDEX application_verification_state_idx ON application.application USING btree (verification_state)
+application,application_attribute,application_attribute_pkey,"CREATE UNIQUE INDEX application_attribute_pkey ON application.application_attribute USING btree (master_id, attribute_code)"
+application,application_event,application_event_master_id_effective_on_idx,"CREATE INDEX application_event_master_id_effective_on_idx ON application.application_event USING btree (master_id, effective_on)"
+application,application_event,application_event_pkey,CREATE UNIQUE INDEX application_event_pkey ON application.application_event USING btree (id)
+application,application_event,application_event_source_once,"CREATE UNIQUE INDEX application_event_source_once ON application.application_event USING btree (source_record_id, source_field) WHERE ((source_record_id IS NOT NULL) AND (source_field IS NOT NULL))"
+application,application_lot,application_lot_kod_daerah_kod_mukim_kod_seksyen_no_lot_idx,"CREATE INDEX application_lot_kod_daerah_kod_mukim_kod_seksyen_no_lot_idx ON application.application_lot USING btree (kod_daerah, kod_mukim, kod_seksyen, no_lot)"
+application,application_lot,application_lot_lot_master_id_idx,CREATE INDEX application_lot_lot_master_id_idx ON application.application_lot USING btree (lot_master_id)
+application,application_lot,application_lot_master_id_seq_key,"CREATE UNIQUE INDEX application_lot_master_id_seq_key ON application.application_lot USING btree (master_id, seq)"
+application,application_lot,application_lot_pkey,CREATE UNIQUE INDEX application_lot_pkey ON application.application_lot USING btree (id)
+application,application_status,application_status_master_id_rule_version_daterange_excl,"CREATE INDEX application_status_master_id_rule_version_daterange_excl ON application.application_status USING gist (master_id, rule_version, daterange(start_on, end_on, '[)'::text))"
+application,application_status,application_status_pkey,CREATE UNIQUE INDEX application_status_pkey ON application.application_status USING btree (id)
+application,condition,condition_decision_id_seq_key,"CREATE UNIQUE INDEX condition_decision_id_seq_key ON application.condition USING btree (decision_id, seq)"
+application,condition,condition_pkey,CREATE UNIQUE INDEX condition_pkey ON application.condition USING btree (id)
+application,decision,decision_master_id_idx,CREATE INDEX decision_master_id_idx ON application.decision USING btree (master_id)
+application,decision,decision_pkey,CREATE UNIQUE INDEX decision_pkey ON application.decision USING btree (id)
+application,development_item,development_item_master_id_idx,CREATE INDEX development_item_master_id_idx ON application.development_item USING btree (master_id)
+application,development_item,development_item_pkey,CREATE UNIQUE INDEX development_item_pkey ON application.development_item USING btree (id)
+application,party,party_pkey,CREATE UNIQUE INDEX party_pkey ON application.party USING btree (id)
+application,party_role,party_role_pkey,"CREATE UNIQUE INDEX party_role_pkey ON application.party_role USING btree (master_id, party_id, role)"
+application,payment,payment_master_id_idx,CREATE INDEX payment_master_id_idx ON application.payment USING btree (master_id)
+application,payment,payment_pkey,CREATE UNIQUE INDEX payment_pkey ON application.payment USING btree (id)
+bangunan,app_pb_applications,app_pb_applications_pkey,CREATE UNIQUE INDEX app_pb_applications_pkey ON bangunan.app_pb_applications USING btree (application_id)
+bangunan,app_pb_applications,app_pb_legacy_id_unique,CREATE UNIQUE INDEX app_pb_legacy_id_unique ON bangunan.app_pb_applications USING btree (id)
+bangunan,app_pb_applications,bangunan_app_pb_applications_application_id_unique,CREATE UNIQUE INDEX bangunan_app_pb_applications_application_id_unique ON bangunan.app_pb_applications USING btree (application_id)
+bangunan,app_pb_draft_particulars,app_pb_draft_particulars_pkey,CREATE UNIQUE INDEX app_pb_draft_particulars_pkey ON bangunan.app_pb_draft_particulars USING btree (draft_id)
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_pkey,CREATE UNIQUE INDEX app_pb_legacy_ccc_pkey ON bangunan.app_pb_legacy_ccc USING btree (legacy_ccc_id)
+bangunan,app_pb_legacy_ccc,bangunan_app_pb_legacy_ccc_file_reference_index,CREATE INDEX bangunan_app_pb_legacy_ccc_file_reference_index ON bangunan.app_pb_legacy_ccc USING btree (file_reference)
+bangunan,app_pb_legacy_records,app_pb_legacy_records_pkey,CREATE UNIQUE INDEX app_pb_legacy_records_pkey ON bangunan.app_pb_legacy_records USING btree (application_id)
+bangunan,app_pb_legacy_records,bangunan_app_pb_legacy_records_file_reference_index,CREATE INDEX bangunan_app_pb_legacy_records_file_reference_index ON bangunan.app_pb_legacy_records USING btree (file_reference)
+bangunan,app_pb_legacy_records,bangunan_app_pb_legacy_records_legacy_pmn_id_unique,CREATE UNIQUE INDEX bangunan_app_pb_legacy_records_legacy_pmn_id_unique ON bangunan.app_pb_legacy_records USING btree (legacy_pmn_id)
+bangunan,app_pb_legacy_records,bangunan_app_pb_legacy_records_serial_index,CREATE INDEX bangunan_app_pb_legacy_records_serial_index ON bangunan.app_pb_legacy_records USING btree (serial)
+bangunan,app_pb_legacy_unmatched,app_pb_legacy_unmatched_pkey,"CREATE UNIQUE INDEX app_pb_legacy_unmatched_pkey ON bangunan.app_pb_legacy_unmatched USING btree (source_type, source_id)"
+bangunan,app_pb_legacy_unmatched,bangunan_app_pb_legacy_unmatched_serial_index,CREATE INDEX bangunan_app_pb_legacy_unmatched_serial_index ON bangunan.app_pb_legacy_unmatched USING btree (serial)
+bangunan,legacy_bangunan,bangunan_legacy_bangunan_bgn_pmn_no_rujukan_index,CREATE INDEX bangunan_legacy_bangunan_bgn_pmn_no_rujukan_index ON bangunan.legacy_bangunan USING btree (bgn_pmn_no_rujukan)
+bangunan,legacy_bangunan,bangunan_legacy_bangunan_bgn_pmn_no_siri_index,CREATE INDEX bangunan_legacy_bangunan_bgn_pmn_no_siri_index ON bangunan.legacy_bangunan USING btree (bgn_pmn_no_siri)
+bangunan,legacy_bangunan,legacy_bangunan_pkey,CREATE UNIQUE INDEX legacy_bangunan_pkey ON bangunan.legacy_bangunan USING btree (bgn_id)
+bangunan,legacy_ccc,bangunan_legacy_ccc_ccc_pmn_no_rujukan_index,CREATE INDEX bangunan_legacy_ccc_ccc_pmn_no_rujukan_index ON bangunan.legacy_ccc USING btree (ccc_pmn_no_rujukan)
+bangunan,legacy_ccc,bangunan_legacy_ccc_sccc_jenis_index,CREATE INDEX bangunan_legacy_ccc_sccc_jenis_index ON bangunan.legacy_ccc USING btree (sccc_jenis)
+bangunan,legacy_ccc,legacy_ccc_pkey,CREATE UNIQUE INDEX legacy_ccc_pkey ON bangunan.legacy_ccc USING btree (ccc_id)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_district_index,CREATE INDEX bangunan_legacy_permohonan_district_index ON bangunan.legacy_permohonan USING btree (district)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_is_excluded_test_record_index,CREATE INDEX bangunan_legacy_permohonan_is_excluded_test_record_index ON bangunan.legacy_permohonan USING btree (is_excluded_test_record)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_pmn_no_rujukan_index,CREATE INDEX bangunan_legacy_permohonan_pmn_no_rujukan_index ON bangunan.legacy_permohonan USING btree (pmn_no_rujukan)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_pmn_no_siri_unique,CREATE UNIQUE INDEX bangunan_legacy_permohonan_pmn_no_siri_unique ON bangunan.legacy_permohonan USING btree (pmn_no_siri)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_pmn_status_index,CREATE INDEX bangunan_legacy_permohonan_pmn_status_index ON bangunan.legacy_permohonan USING btree (pmn_status)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_pmn_tkh_pohon_index,CREATE INDEX bangunan_legacy_permohonan_pmn_tkh_pohon_index ON bangunan.legacy_permohonan USING btree (pmn_tkh_pohon)
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_sd_daerah_kod_index,CREATE INDEX bangunan_legacy_permohonan_sd_daerah_kod_index ON bangunan.legacy_permohonan USING btree (sd_daerah_kod)
+bangunan,legacy_permohonan,legacy_permohonan_no_lot_trgm_idx,CREATE INDEX legacy_permohonan_no_lot_trgm_idx ON bangunan.legacy_permohonan USING gin (pmn_no_lot gin_trgm_ops)
+bangunan,legacy_permohonan,legacy_permohonan_no_rujukan_trgm_idx,CREATE INDEX legacy_permohonan_no_rujukan_trgm_idx ON bangunan.legacy_permohonan USING gin (pmn_no_rujukan gin_trgm_ops)
+bangunan,legacy_permohonan,legacy_permohonan_no_siri_trgm_idx,CREATE INDEX legacy_permohonan_no_siri_trgm_idx ON bangunan.legacy_permohonan USING gin (pmn_no_siri gin_trgm_ops)
+bangunan,legacy_permohonan,legacy_permohonan_pemohon_trgm_idx,CREATE INDEX legacy_permohonan_pemohon_trgm_idx ON bangunan.legacy_permohonan USING gin (pmn_pemohon gin_trgm_ops)
+bangunan,legacy_permohonan,legacy_permohonan_pkey,CREATE UNIQUE INDEX legacy_permohonan_pkey ON bangunan.legacy_permohonan USING btree (pmn_id)
+bangunan,legacy_permohonan,legacy_permohonan_tempat_trgm_idx,CREATE INDEX legacy_permohonan_tempat_trgm_idx ON bangunan.legacy_permohonan USING gin (pmn_tempat gin_trgm_ops)
+bangunan,legacy_perunding,bangunan_legacy_perunding_prd_no_daftar_index,CREATE INDEX bangunan_legacy_perunding_prd_no_daftar_index ON bangunan.legacy_perunding USING btree (prd_no_daftar)
+bangunan,legacy_perunding,bangunan_legacy_perunding_prd_pmn_no_siri_index,CREATE INDEX bangunan_legacy_perunding_prd_pmn_no_siri_index ON bangunan.legacy_perunding USING btree (prd_pmn_no_siri)
+bangunan,legacy_perunding,legacy_perunding_pkey,CREATE UNIQUE INDEX legacy_perunding_pkey ON bangunan.legacy_perunding USING btree (prd_id)
+catalogue,application_type,application_type_layer_prefix_key,CREATE UNIQUE INDEX application_type_layer_prefix_key ON catalogue.application_type USING btree (layer_prefix)
+catalogue,application_type,application_type_pkey,CREATE UNIQUE INDEX application_type_pkey ON catalogue.application_type USING btree (code)
+catalogue,application_type_status,application_type_status_pkey,"CREATE UNIQUE INDEX application_type_status_pkey ON catalogue.application_type_status USING btree (type_code, status_code)"
+catalogue,area_unit,area_unit_pkey,CREATE UNIQUE INDEX area_unit_pkey ON catalogue.area_unit USING btree (code)
+catalogue,attribute_definition,attribute_definition_pkey,"CREATE UNIQUE INDEX attribute_definition_pkey ON catalogue.attribute_definition USING btree (type_code, code)"
+catalogue,condition_state,condition_state_pkey,CREATE UNIQUE INDEX condition_state_pkey ON catalogue.condition_state USING btree (code)
+catalogue,date_precision,date_precision_pkey,CREATE UNIQUE INDEX date_precision_pkey ON catalogue.date_precision USING btree (code)
+catalogue,decision_outcome,decision_outcome_pkey,CREATE UNIQUE INDEX decision_outcome_pkey ON catalogue.decision_outcome USING btree (code)
+catalogue,department,department_official_code_key,CREATE UNIQUE INDEX department_official_code_key ON catalogue.department USING btree (official_code)
+catalogue,department,department_pkey,CREATE UNIQUE INDEX department_pkey ON catalogue.department USING btree (code)
+catalogue,department_domain,department_domain_pkey,CREATE UNIQUE INDEX department_domain_pkey ON catalogue.department_domain USING btree (code)
+catalogue,department_source_record,department_source_record_pkey,"CREATE UNIQUE INDEX department_source_record_pkey ON catalogue.department_source_record USING btree (code, source_status)"
+catalogue,event_source,event_source_pkey,CREATE UNIQUE INDEX event_source_pkey ON catalogue.event_source USING btree (code)
+catalogue,event_type,event_type_pkey,CREATE UNIQUE INDEX event_type_pkey ON catalogue.event_type USING btree (code)
+catalogue,geometry_role,geometry_role_pkey,"CREATE UNIQUE INDEX geometry_role_pkey ON catalogue.geometry_role USING btree (entity_type, code)"
+catalogue,locality_basis,locality_basis_pkey,CREATE UNIQUE INDEX locality_basis_pkey ON catalogue.locality_basis USING btree (code)
+catalogue,location_completeness,location_completeness_pkey,CREATE UNIQUE INDEX location_completeness_pkey ON catalogue.location_completeness USING btree (code)
+catalogue,location_method,location_method_pkey,CREATE UNIQUE INDEX location_method_pkey ON catalogue.location_method USING btree (code)
+catalogue,lot_kind,lot_kind_pkey,CREATE UNIQUE INDEX lot_kind_pkey ON catalogue.lot_kind USING btree (code)
+catalogue,lot_match_state,lot_match_state_pkey,CREATE UNIQUE INDEX lot_match_state_pkey ON catalogue.lot_match_state USING btree (code)
+catalogue,lot_role,lot_role_pkey,CREATE UNIQUE INDEX lot_role_pkey ON catalogue.lot_role USING btree (code)
+catalogue,party_role,party_role_pkey,CREATE UNIQUE INDEX party_role_pkey ON catalogue.party_role USING btree (code)
+catalogue,party_type,party_type_pkey,CREATE UNIQUE INDEX party_type_pkey ON catalogue.party_type USING btree (code)
+catalogue,relationship_type,relationship_type_pkey,CREATE UNIQUE INDEX relationship_type_pkey ON catalogue.relationship_type USING btree (code)
+catalogue,status,status_hex_key,CREATE UNIQUE INDEX status_hex_key ON catalogue.status USING btree (hex)
+catalogue,status,status_label_ms_key,CREATE UNIQUE INDEX status_label_ms_key ON catalogue.status USING btree (label_ms)
+catalogue,status,status_pkey,CREATE UNIQUE INDEX status_pkey ON catalogue.status USING btree (code)
+catalogue,status,status_sort_order_key,CREATE UNIQUE INDEX status_sort_order_key ON catalogue.status USING btree (sort_order)
+catalogue,status_rule,status_rule_pkey,CREATE UNIQUE INDEX status_rule_pkey ON catalogue.status_rule USING btree (rule_version)
+catalogue,status_rule_event,status_rule_event_pkey,"CREATE UNIQUE INDEX status_rule_event_pkey ON catalogue.status_rule_event USING btree (rule_version, event_type)"
+catalogue,upi_district,upi_district_pkey,"CREATE UNIQUE INDEX upi_district_pkey ON catalogue.upi_district USING btree (state_code, code)"
+catalogue,upi_mukim,upi_mukim_pkey,"CREATE UNIQUE INDEX upi_mukim_pkey ON catalogue.upi_mukim USING btree (state_code, district_code, code)"
+catalogue,upi_section,upi_section_pkey,"CREATE UNIQUE INDEX upi_section_pkey ON catalogue.upi_section USING btree (state_code, district_code, mukim_code, code)"
+catalogue,upi_state,upi_state_pkey,CREATE UNIQUE INDEX upi_state_pkey ON catalogue.upi_state USING btree (code)
+catalogue,verification_state,verification_state_pkey,CREATE UNIQUE INDEX verification_state_pkey ON catalogue.verification_state USING btree (code)
+core,accepted_submissions,accepted_submissions_pkey,CREATE UNIQUE INDEX accepted_submissions_pkey ON core.accepted_submissions USING btree (id)
+core,accepted_submissions,core_accepted_submissions_accepted_at_index,CREATE INDEX core_accepted_submissions_accepted_at_index ON core.accepted_submissions USING btree (accepted_at)
+core,accepted_submissions,core_accepted_submissions_payment_clearance_reference_unique,CREATE UNIQUE INDEX core_accepted_submissions_payment_clearance_reference_unique ON core.accepted_submissions USING btree (payment_clearance_reference)
+core,amira_conversations,amira_conversations_pkey,CREATE UNIQUE INDEX amira_conversations_pkey ON core.amira_conversations USING btree (id)
+core,amira_conversations,amira_conversations_user_home_unique,CREATE UNIQUE INDEX amira_conversations_user_home_unique ON core.amira_conversations USING btree (user_id) WHERE (draft_id IS NULL)
+core,amira_conversations,core_amira_conversations_last_message_at_index,CREATE INDEX core_amira_conversations_last_message_at_index ON core.amira_conversations USING btree (last_message_at)
+core,amira_conversations,core_amira_conversations_user_id_draft_id_unique,"CREATE UNIQUE INDEX core_amira_conversations_user_id_draft_id_unique ON core.amira_conversations USING btree (user_id, draft_id)"
+core,amira_guidance_turns,amira_guidance_turns_pkey,CREATE UNIQUE INDEX amira_guidance_turns_pkey ON core.amira_guidance_turns USING btree (id)
+core,amira_guidance_turns,core_amira_guidance_turns_user_id_context_id_index,"CREATE INDEX core_amira_guidance_turns_user_id_context_id_index ON core.amira_guidance_turns USING btree (user_id, context, id)"
+core,amira_guidance_turns,core_amira_guidance_turns_user_id_context_request_id_unique,"CREATE UNIQUE INDEX core_amira_guidance_turns_user_id_context_request_id_unique ON core.amira_guidance_turns USING btree (user_id, context, request_id)"
+core,amira_messages,amira_messages_pkey,CREATE UNIQUE INDEX amira_messages_pkey ON core.amira_messages USING btree (id)
+core,amira_messages,core_amira_messages_conversation_id_id_index,"CREATE INDEX core_amira_messages_conversation_id_id_index ON core.amira_messages USING btree (conversation_id, id)"
+core,applicant_draft_documents,applicant_draft_documents_pkey,CREATE UNIQUE INDEX applicant_draft_documents_pkey ON core.applicant_draft_documents USING btree (id)
+core,applicant_draft_documents,core_applicant_draft_documents_draft_id_item_code_index,"CREATE INDEX core_applicant_draft_documents_draft_id_item_code_index ON core.applicant_draft_documents USING btree (draft_id, item_code)"
+core,applicant_draft_documents,core_applicant_draft_documents_draft_id_item_code_sequence_uniq,"CREATE UNIQUE INDEX core_applicant_draft_documents_draft_id_item_code_sequence_uniq ON core.applicant_draft_documents USING btree (draft_id, item_code, sequence)"
+core,applicant_draft_revisions,applicant_draft_revisions_pkey,CREATE UNIQUE INDEX applicant_draft_revisions_pkey ON core.applicant_draft_revisions USING btree (id)
+core,applicant_draft_revisions,core_applicant_draft_revisions_draft_id_version_unique,"CREATE UNIQUE INDEX core_applicant_draft_revisions_draft_id_version_unique ON core.applicant_draft_revisions USING btree (draft_id, version)"
+core,applicant_drafts,applicant_drafts_pkey,CREATE UNIQUE INDEX applicant_drafts_pkey ON core.applicant_drafts USING btree (id)
+core,applicant_drafts,core_applicant_drafts_user_id_updated_at_index,"CREATE INDEX core_applicant_drafts_user_id_updated_at_index ON core.applicant_drafts USING btree (user_id, updated_at)"
+core,application_documents,application_document_current_index,"CREATE INDEX application_document_current_index ON core.application_documents USING btree (application_id, document_type_id, is_current)"
+core,application_documents,application_document_revision_unique,"CREATE UNIQUE INDEX application_document_revision_unique ON core.application_documents USING btree (application_id, document_type_id, revision_number)"
+core,application_documents,application_documents_pkey,CREATE UNIQUE INDEX application_documents_pkey ON core.application_documents USING btree (id)
+core,application_letter_drafts,application_letter_drafts_pkey,CREATE UNIQUE INDEX application_letter_drafts_pkey ON core.application_letter_drafts USING btree (id)
+core,application_letter_drafts,core_application_letter_drafts_recommendation_id_unique,CREATE UNIQUE INDEX core_application_letter_drafts_recommendation_id_unique ON core.application_letter_drafts USING btree (recommendation_id)
+core,application_lots,application_lots_application_id_lot_id_unique,"CREATE UNIQUE INDEX application_lots_application_id_lot_id_unique ON core.application_lots USING btree (application_id, lot_id)"
+core,application_lots,application_lots_pkey,CREATE UNIQUE INDEX application_lots_pkey ON core.application_lots USING btree (id)
+core,application_parties,application_parties_application_id_party_id_role_unique,"CREATE UNIQUE INDEX application_parties_application_id_party_id_role_unique ON core.application_parties USING btree (application_id, party_id, role)"
+core,application_parties,application_parties_application_id_role_index,"CREATE INDEX application_parties_application_id_role_index ON core.application_parties USING btree (application_id, role)"
+core,application_parties,application_parties_pkey,CREATE UNIQUE INDEX application_parties_pkey ON core.application_parties USING btree (id)
+core,application_recommendations,application_recommendations_pkey,CREATE UNIQUE INDEX application_recommendations_pkey ON core.application_recommendations USING btree (id)
+core,application_recommendations,core_application_recommendations_application_id_revision_unique,"CREATE UNIQUE INDEX core_application_recommendations_application_id_revision_unique ON core.application_recommendations USING btree (application_id, revision)"
+core,application_sites,application_sites_application_id_site_id_unique,"CREATE UNIQUE INDEX application_sites_application_id_site_id_unique ON core.application_sites USING btree (application_id, site_id)"
+core,application_sites,application_sites_pkey,CREATE UNIQUE INDEX application_sites_pkey ON core.application_sites USING btree (id)
+core,application_types,application_types_pkey,CREATE UNIQUE INDEX application_types_pkey ON core.application_types USING btree (id)
+core,applications,applications_application_reference_unique,CREATE UNIQUE INDEX applications_application_reference_unique ON core.applications USING btree (application_reference)
+core,applications,applications_application_type_id_current_status_index,"CREATE INDEX applications_application_type_id_current_status_index ON core.applications USING btree (application_type_id, current_status)"
+core,applications,applications_external_reference_index,CREATE INDEX applications_external_reference_index ON core.applications USING btree (external_reference)
+core,applications,applications_pkey,CREATE UNIQUE INDEX applications_pkey ON core.applications USING btree (id)
+core,applications,applications_responsible_department_id_current_stage_index,"CREATE INDEX applications_responsible_department_id_current_stage_index ON core.applications USING btree (responsible_department_id, current_stage)"
+core,applications,applications_submission_year_submission_date_index,"CREATE INDEX applications_submission_year_submission_date_index ON core.applications USING btree (submission_year, submission_date)"
+core,audit_event,audit_event_pkey,CREATE UNIQUE INDEX audit_event_pkey ON core.audit_event USING btree (id)
+core,audit_event,audit_event_subject_type_subject_id_idx,"CREATE INDEX audit_event_subject_type_subject_id_idx ON core.audit_event USING btree (subject_type, subject_id)"
+core,audit_logs,audit_logs_auditable_type_auditable_id_index,"CREATE INDEX audit_logs_auditable_type_auditable_id_index ON core.audit_logs USING btree (auditable_type, auditable_id)"
+core,audit_logs,audit_logs_event_created_at_index,"CREATE INDEX audit_logs_event_created_at_index ON core.audit_logs USING btree (event, created_at)"
+core,audit_logs,audit_logs_pkey,CREATE UNIQUE INDEX audit_logs_pkey ON core.audit_logs USING btree (id)
+core,check_payments,check_payments_one_paid_per_draft,CREATE UNIQUE INDEX check_payments_one_paid_per_draft ON core.check_payments USING btree (draft_id) WHERE ((status)::text = 'paid'::text)
+core,check_payments,check_payments_pkey,CREATE UNIQUE INDEX check_payments_pkey ON core.check_payments USING btree (id)
+core,check_payments,core_check_payments_draft_id_status_index,"CREATE INDEX core_check_payments_draft_id_status_index ON core.check_payments USING btree (draft_id, status)"
+core,check_payments,core_check_payments_gateway_event_id_unique,CREATE UNIQUE INDEX core_check_payments_gateway_event_id_unique ON core.check_payments USING btree (gateway_event_id)
+core,check_payments,core_check_payments_reference_unique,CREATE UNIQUE INDEX core_check_payments_reference_unique ON core.check_payments USING btree (reference)
+core,complete_cadastral,cc_geom_gist_idx,CREATE INDEX cc_geom_gist_idx ON core.complete_cadastral USING gist (geom)
+core,complete_cadastral,cc_norm_lot_d_idx,"CREATE INDEX cc_norm_lot_d_idx ON core.complete_cadastral USING btree (norm_lot, norm_daerah)"
+core,complete_cadastral,cc_norm_lot_dms_idx,"CREATE INDEX cc_norm_lot_dms_idx ON core.complete_cadastral USING btree (norm_lot, norm_daerah, norm_mukim, norm_seksyen)"
+core,complete_cadastral,complete_cadastral_pk,CREATE UNIQUE INDEX complete_cadastral_pk ON core.complete_cadastral USING btree (fid)
+core,completeness_items,app_pkm_completeness_items_pkey,CREATE UNIQUE INDEX app_pkm_completeness_items_pkey ON core.completeness_items USING btree (id)
+core,completeness_items,app_pkm_completeness_items_review_id_document_type_id_unique,"CREATE UNIQUE INDEX app_pkm_completeness_items_review_id_document_type_id_unique ON core.completeness_items USING btree (review_id, document_type_id)"
+core,completeness_reviews,app_pkm_completeness_reviews_application_id_cycle_number_unique,"CREATE UNIQUE INDEX app_pkm_completeness_reviews_application_id_cycle_number_unique ON core.completeness_reviews USING btree (application_id, cycle_number)"
+core,completeness_reviews,app_pkm_completeness_reviews_pkey,CREATE UNIQUE INDEX app_pkm_completeness_reviews_pkey ON core.completeness_reviews USING btree (id)
+core,departments,departments_pkey,CREATE UNIQUE INDEX departments_pkey ON core.departments USING btree (id)
+core,development_cases,development_cases_pkey,CREATE UNIQUE INDEX development_cases_pkey ON core.development_cases USING btree (id)
+core,development_cases,development_cases_reference_unique,CREATE UNIQUE INDEX development_cases_reference_unique ON core.development_cases USING btree (reference)
+core,document_catalogues,document_catalogues_pkey,CREATE UNIQUE INDEX document_catalogues_pkey ON core.document_catalogues USING btree (application_type_id)
+core,document_checklist_items,core_document_checklist_items_checklist_id_document_type_id_uni,"CREATE UNIQUE INDEX core_document_checklist_items_checklist_id_document_type_id_uni ON core.document_checklist_items USING btree (checklist_id, document_type_id)"
+core,document_checklist_items,document_checklist_items_pkey,CREATE UNIQUE INDEX document_checklist_items_pkey ON core.document_checklist_items USING btree (id)
+core,document_checklists,core_document_checklists_application_id_unique,CREATE UNIQUE INDEX core_document_checklists_application_id_unique ON core.document_checklists USING btree (application_id)
+core,document_checklists,document_checklists_pkey,CREATE UNIQUE INDEX document_checklists_pkey ON core.document_checklists USING btree (id)
+core,document_requirements,document_requirements_application_type_id_permission_category_p,"CREATE INDEX document_requirements_application_type_id_permission_category_p ON core.document_requirements USING btree (application_type_id, permission_category, permission_type)"
+core,document_requirements,document_requirements_pkey,CREATE UNIQUE INDEX document_requirements_pkey ON core.document_requirements USING btree (id)
+core,document_types,document_types_code_unique,CREATE UNIQUE INDEX document_types_code_unique ON core.document_types USING btree (code)
+core,document_types,document_types_pkey,CREATE UNIQUE INDEX document_types_pkey ON core.document_types USING btree (id)
+core,entity_type,entity_type_pkey,CREATE UNIQUE INDEX entity_type_pkey ON core.entity_type USING btree (code)
+core,external_identities,external_identities_pkey,CREATE UNIQUE INDEX external_identities_pkey ON core.external_identities USING btree (id)
+core,external_identities,identity_provider_subject_unique,"CREATE UNIQUE INDEX identity_provider_subject_unique ON core.external_identities USING btree (provider, issuer, subject)"
+core,external_identities,identity_user_environment_unique,"CREATE UNIQUE INDEX identity_user_environment_unique ON core.external_identities USING btree (user_id, provider, environment)"
+core,geometry_version,geometry_version_geom,CREATE INDEX geometry_version_geom ON core.geometry_version USING gist (geom)
+core,geometry_version,geometry_version_one_current,"CREATE UNIQUE INDEX geometry_version_one_current ON core.geometry_version USING btree (master_id, role) WHERE is_current"
+core,geometry_version,geometry_version_pkey,CREATE UNIQUE INDEX geometry_version_pkey ON core.geometry_version USING btree (id)
+core,gis_features,core_gis_features_snapshot_id_index,CREATE INDEX core_gis_features_snapshot_id_index ON core.gis_features USING btree (snapshot_id)
+core,gis_features,gis_features_geom_gist,CREATE INDEX gis_features_geom_gist ON core.gis_features USING gist (geom)
+core,gis_features,gis_features_geom_web_gist,CREATE INDEX gis_features_geom_web_gist ON core.gis_features USING gist (geom_web)
+core,gis_features,gis_features_lot_norm_idx,"CREATE INDEX gis_features_lot_norm_idx ON core.gis_features USING btree (snapshot_id, gis_norm_lot((attributes ->> 'lot'::text)))"
+core,gis_features,gis_features_pkey,CREATE UNIQUE INDEX gis_features_pkey ON core.gis_features USING btree (id)
+core,gis_layer_snapshots,core_gis_layer_snapshots_layer_id_status_index,"CREATE INDEX core_gis_layer_snapshots_layer_id_status_index ON core.gis_layer_snapshots USING btree (layer_id, status)"
+core,gis_layer_snapshots,gis_layer_snapshots_pkey,CREATE UNIQUE INDEX gis_layer_snapshots_pkey ON core.gis_layer_snapshots USING btree (id)
+core,gis_layers,gis_layers_pkey,CREATE UNIQUE INDEX gis_layers_pkey ON core.gis_layers USING btree (id)
+core,identity_challenges,identity_challenges_pkey,CREATE UNIQUE INDEX identity_challenges_pkey ON core.identity_challenges USING btree (id)
+core,identity_challenges,identity_one_active_challenge,"CREATE UNIQUE INDEX identity_one_active_challenge ON core.identity_challenges USING btree (user_id, purpose) WHERE (active AND (user_id IS NOT NULL))"
+core,identity_login_contacts,core_identity_login_contacts_lookup_unique,CREATE UNIQUE INDEX core_identity_login_contacts_lookup_unique ON core.identity_login_contacts USING btree (lookup)
+core,identity_login_contacts,core_identity_login_contacts_user_id_unique,CREATE UNIQUE INDEX core_identity_login_contacts_user_id_unique ON core.identity_login_contacts USING btree (user_id)
+core,identity_login_contacts,identity_login_contacts_pkey,CREATE UNIQUE INDEX identity_login_contacts_pkey ON core.identity_login_contacts USING btree (id)
+core,identity_transactions,identity_transactions_pkey,CREATE UNIQUE INDEX identity_transactions_pkey ON core.identity_transactions USING btree (id)
+core,import_batch,import_batch_file_once,"CREATE UNIQUE INDEX import_batch_file_once ON core.import_batch USING btree (dataset_id, source_sha256) WHERE ((source_sha256 IS NOT NULL) AND ((status)::text <> 'GAGAL'::text))"
+core,import_batch,import_batch_pkey,CREATE UNIQUE INDEX import_batch_pkey ON core.import_batch USING btree (batch_id)
+core,library_chunks,core_library_chunks_document_id_index,CREATE INDEX core_library_chunks_document_id_index ON core.library_chunks USING btree (document_id)
+core,library_chunks,core_library_chunks_version_id_chunk_no_unique,"CREATE UNIQUE INDEX core_library_chunks_version_id_chunk_no_unique ON core.library_chunks USING btree (version_id, chunk_no)"
+core,library_chunks,library_chunks_pkey,CREATE UNIQUE INDEX library_chunks_pkey ON core.library_chunks USING btree (id)
+core,library_chunks,library_chunks_tsv_index,CREATE INDEX library_chunks_tsv_index ON core.library_chunks USING gin (tsv)
+core,library_document_application_types,library_document_application_types_pkey,"CREATE UNIQUE INDEX library_document_application_types_pkey ON core.library_document_application_types USING btree (document_id, application_type_id)"
+core,library_document_versions,core_library_document_versions_document_id_version_unique,"CREATE UNIQUE INDEX core_library_document_versions_document_id_version_unique ON core.library_document_versions USING btree (document_id, version)"
+core,library_document_versions,library_document_versions_pkey,CREATE UNIQUE INDEX library_document_versions_pkey ON core.library_document_versions USING btree (id)
+core,library_documents,core_library_documents_department_id_status_index,"CREATE INDEX core_library_documents_department_id_status_index ON core.library_documents USING btree (department_id, status)"
+core,library_documents,library_documents_pkey,CREATE UNIQUE INDEX library_documents_pkey ON core.library_documents USING btree (id)
+core,lots,lots_lot_number_index,CREATE INDEX lots_lot_number_index ON core.lots USING btree (lot_number)
+core,lots,lots_pkey,CREATE UNIQUE INDEX lots_pkey ON core.lots USING btree (id)
+core,master_entity,master_entity_master_id_entity_type_key,"CREATE UNIQUE INDEX master_entity_master_id_entity_type_key ON core.master_entity USING btree (master_id, entity_type)"
+core,master_entity,master_entity_pkey,CREATE UNIQUE INDEX master_entity_pkey ON core.master_entity USING btree (master_id)
+core,master_id_counter,master_id_counter_pkey,CREATE UNIQUE INDEX master_id_counter_pkey ON core.master_id_counter USING btree (entity_type)
+core,merge_event,merge_event_pkey,CREATE UNIQUE INDEX merge_event_pkey ON core.merge_event USING btree (id)
+core,officer_task_actions,core_officer_task_actions_task_id_revision_unique,"CREATE UNIQUE INDEX core_officer_task_actions_task_id_revision_unique ON core.officer_task_actions USING btree (task_id, revision)"
+core,officer_task_actions,officer_task_actions_pkey,CREATE UNIQUE INDEX officer_task_actions_pkey ON core.officer_task_actions USING btree (id)
+core,officer_task_evidence,officer_task_evidence_pkey,"CREATE UNIQUE INDEX officer_task_evidence_pkey ON core.officer_task_evidence USING btree (action_id, document_id)"
+core,officer_tasks,core_officer_tasks_assignee_id_status_due_date_index,"CREATE INDEX core_officer_tasks_assignee_id_status_due_date_index ON core.officer_tasks USING btree (assignee_id, status, due_date)"
+core,officer_tasks,core_officer_tasks_department_id_status_index,"CREATE INDEX core_officer_tasks_department_id_status_index ON core.officer_tasks USING btree (department_id, status)"
+core,officer_tasks,officer_tasks_pkey,CREATE UNIQUE INDEX officer_tasks_pkey ON core.officer_tasks USING btree (id)
+core,osc_agenda_item_papers,core_osc_agenda_item_papers_agenda_item_id_version_unique,"CREATE UNIQUE INDEX core_osc_agenda_item_papers_agenda_item_id_version_unique ON core.osc_agenda_item_papers USING btree (agenda_item_id, version)"
+core,osc_agenda_item_papers,osc_agenda_item_papers_pkey,CREATE UNIQUE INDEX osc_agenda_item_papers_pkey ON core.osc_agenda_item_papers USING btree (id)
+core,osc_agenda_items,osc_agenda_items_boundary_gist,CREATE INDEX osc_agenda_items_boundary_gist ON core.osc_agenda_items USING gist (boundary)
+core,osc_agenda_items,osc_agenda_items_pkey,CREATE UNIQUE INDEX osc_agenda_items_pkey ON core.osc_agenda_items USING btree (id)
+core,osc_agenda_versions,core_osc_agenda_versions_meeting_id_version_unique,"CREATE UNIQUE INDEX core_osc_agenda_versions_meeting_id_version_unique ON core.osc_agenda_versions USING btree (meeting_id, version)"
+core,osc_agenda_versions,osc_agenda_versions_pkey,CREATE UNIQUE INDEX osc_agenda_versions_pkey ON core.osc_agenda_versions USING btree (id)
+core,osc_department_settings,osc_department_settings_pkey,CREATE UNIQUE INDEX osc_department_settings_pkey ON core.osc_department_settings USING btree (department_id)
+core,osc_layout_images,core_osc_layout_images_owner_type_owner_id_index,"CREATE INDEX core_osc_layout_images_owner_type_owner_id_index ON core.osc_layout_images USING btree (owner_type, owner_id)"
+core,osc_layout_images,osc_layout_images_owner_unique,"CREATE UNIQUE INDEX osc_layout_images_owner_unique ON core.osc_layout_images USING btree (owner_type, owner_id)"
+core,osc_layout_images,osc_layout_images_pkey,CREATE UNIQUE INDEX osc_layout_images_pkey ON core.osc_layout_images USING btree (id)
+core,osc_legacy_papers,osc_legacy_papers_geom_gist,CREATE INDEX osc_legacy_papers_geom_gist ON core.osc_legacy_papers USING gist (geom)
+core,osc_legacy_papers,osc_legacy_papers_pkey,CREATE UNIQUE INDEX osc_legacy_papers_pkey ON core.osc_legacy_papers USING btree (id)
+core,osc_meeting_members,core_osc_meeting_members_meeting_id_user_id_role_unique,"CREATE UNIQUE INDEX core_osc_meeting_members_meeting_id_user_id_role_unique ON core.osc_meeting_members USING btree (meeting_id, user_id, role)"
+core,osc_meeting_members,osc_meeting_members_one_chair,CREATE UNIQUE INDEX osc_meeting_members_one_chair ON core.osc_meeting_members USING btree (meeting_id) WHERE ((role)::text = 'chair'::text)
+core,osc_meeting_members,osc_meeting_members_pkey,CREATE UNIQUE INDEX osc_meeting_members_pkey ON core.osc_meeting_members USING btree (id)
+core,osc_meetings,core_osc_meetings_meeting_type_number_unique,"CREATE UNIQUE INDEX core_osc_meetings_meeting_type_number_unique ON core.osc_meetings USING btree (meeting_type, number)"
+core,osc_meetings,osc_meetings_pkey,CREATE UNIQUE INDEX osc_meetings_pkey ON core.osc_meetings USING btree (id)
+core,paid_check_journeys,core_paid_check_journeys_application_id_unique,CREATE UNIQUE INDEX core_paid_check_journeys_application_id_unique ON core.paid_check_journeys USING btree (application_id)
+core,paid_check_journeys,core_paid_check_journeys_draft_id_unique,CREATE UNIQUE INDEX core_paid_check_journeys_draft_id_unique ON core.paid_check_journeys USING btree (draft_id)
+core,paid_check_journeys,core_paid_check_journeys_payment_id_unique,CREATE UNIQUE INDEX core_paid_check_journeys_payment_id_unique ON core.paid_check_journeys USING btree (payment_id)
+core,paid_check_journeys,core_paid_check_journeys_state_amendment_due_at_index,"CREATE INDEX core_paid_check_journeys_state_amendment_due_at_index ON core.paid_check_journeys USING btree (state, amendment_due_at)"
+core,paid_check_journeys,paid_check_journeys_pkey,CREATE UNIQUE INDEX paid_check_journeys_pkey ON core.paid_check_journeys USING btree (id)
+core,parties,parties_pkey,CREATE UNIQUE INDEX parties_pkey ON core.parties USING btree (id)
+core,parties,parties_registration_number_index,CREATE INDEX parties_registration_number_index ON core.parties USING btree (registration_number)
+core,permissions,permissions_pkey,CREATE UNIQUE INDEX permissions_pkey ON core.permissions USING btree (name)
+core,public_access_tokens,core_public_access_tokens_user_id_purpose_unique,"CREATE UNIQUE INDEX core_public_access_tokens_user_id_purpose_unique ON core.public_access_tokens USING btree (user_id, purpose)"
+core,public_access_tokens,public_access_tokens_pkey,CREATE UNIQUE INDEX public_access_tokens_pkey ON core.public_access_tokens USING btree (token_hash)
+core,public_holidays,public_holidays_pkey,CREATE UNIQUE INDEX public_holidays_pkey ON core.public_holidays USING btree (date)
+core,reference_sequences,reference_sequences_pkey,"CREATE UNIQUE INDEX reference_sequences_pkey ON core.reference_sequences USING btree (application_type_id, year)"
+core,relationship,relationship_from_id_idx,CREATE INDEX relationship_from_id_idx ON core.relationship USING btree (from_id)
+core,relationship,relationship_pkey,CREATE UNIQUE INDEX relationship_pkey ON core.relationship USING btree (id)
+core,relationship,relationship_to_id_idx,CREATE INDEX relationship_to_id_idx ON core.relationship USING btree (to_id)
+core,review_item,review_item_pkey,CREATE UNIQUE INDEX review_item_pkey ON core.review_item USING btree (id)
+core,review_item,review_item_state_reason_idx,"CREATE INDEX review_item_state_reason_idx ON core.review_item USING btree (state, reason)"
+core,role_permissions,core_role_permissions_lookup,"CREATE INDEX core_role_permissions_lookup ON core.role_permissions USING btree (permission_name, department_id, application_type_id)"
+core,role_permissions,core_role_permissions_unique_scope,"CREATE UNIQUE INDEX core_role_permissions_unique_scope ON core.role_permissions USING btree (role_id, permission_name, department_id, application_type_id)"
+core,role_permissions,role_permissions_pkey,CREATE UNIQUE INDEX role_permissions_pkey ON core.role_permissions USING btree (id)
+core,roles,roles_pkey,CREATE UNIQUE INDEX roles_pkey ON core.roles USING btree (id)
+core,sites,core_sites_boundary_status_index,CREATE INDEX core_sites_boundary_status_index ON core.sites USING btree (boundary_status)
+core,sites,sites_arcgis_global_id_unique,CREATE UNIQUE INDEX sites_arcgis_global_id_unique ON core.sites USING btree (arcgis_global_id)
+core,sites,sites_boundary_gist,CREATE INDEX sites_boundary_gist ON core.sites USING gist (boundary)
+core,sites,sites_location_gist,CREATE INDEX sites_location_gist ON core.sites USING gist (location)
+core,sites,sites_pkey,CREATE UNIQUE INDEX sites_pkey ON core.sites USING btree (id)
+core,source_dataset,source_dataset_pkey,CREATE UNIQUE INDEX source_dataset_pkey ON core.source_dataset USING btree (id)
+core,source_dataset,source_dataset_source_system_code_name_key,"CREATE UNIQUE INDEX source_dataset_source_system_code_name_key ON core.source_dataset USING btree (source_system_code, name)"
+core,source_link,source_link_master_id_idx,CREATE INDEX source_link_master_id_idx ON core.source_link USING btree (master_id)
+core,source_link,source_link_one_confirmed,CREATE UNIQUE INDEX source_link_one_confirmed ON core.source_link USING btree (source_record_id) WHERE ((state)::text = 'CONFIRMED'::text)
+core,source_link,source_link_pkey,CREATE UNIQUE INDEX source_link_pkey ON core.source_link USING btree (id)
+core,source_record,source_record_batch_id_native_key_key,"CREATE UNIQUE INDEX source_record_batch_id_native_key_key ON core.source_record USING btree (batch_id, native_key)"
+core,source_record,source_record_pkey,CREATE UNIQUE INDEX source_record_pkey ON core.source_record USING btree (id)
+core,source_system,source_system_pkey,CREATE UNIQUE INDEX source_system_pkey ON core.source_system USING btree (code)
+core,stage_histories,stage_histories_application_id_created_at_index,"CREATE INDEX stage_histories_application_id_created_at_index ON core.stage_histories USING btree (application_id, created_at)"
+core,stage_histories,stage_histories_pkey,CREATE UNIQUE INDEX stage_histories_pkey ON core.stage_histories USING btree (id)
+core,staging_document,staging_document_pkey,"CREATE UNIQUE INDEX staging_document_pkey ON core.staging_document USING btree (batch_id, seq)"
+core,workflow_templates,core_workflow_templates_application_type_id_version_unique,"CREATE UNIQUE INDEX core_workflow_templates_application_type_id_version_unique ON core.workflow_templates USING btree (application_type_id, version)"
+core,workflow_templates,workflow_templates_pkey,CREATE UNIQUE INDEX workflow_templates_pkey ON core.workflow_templates USING btree (id)
+core,workflow_transitions,workflow_transition_source_unique,"CREATE UNIQUE INDEX workflow_transition_source_unique ON core.workflow_transitions USING btree (workflow_template_id, action, from_stage, from_status)"
+core,workflow_transitions,workflow_transitions_pkey,CREATE UNIQUE INDEX workflow_transitions_pkey ON core.workflow_transitions USING btree (id)
+kejuruteraan,app_ljup_applications,app_ljup_applications_pkey,CREATE UNIQUE INDEX app_ljup_applications_pkey ON kejuruteraan.app_ljup_applications USING btree (application_id)
+kejuruteraan,app_ljup_check_particulars,app_ljup_check_particulars_pkey,CREATE UNIQUE INDEX app_ljup_check_particulars_pkey ON kejuruteraan.app_ljup_check_particulars USING btree (journey_id)
+kejuruteraan,app_ljup_draft_particulars,app_ljup_draft_particulars_pkey,CREATE UNIQUE INDEX app_ljup_draft_particulars_pkey ON kejuruteraan.app_ljup_draft_particulars USING btree (draft_id)
+kejuruteraan,app_pkp_applications,app_pkp_applications_pkey,CREATE UNIQUE INDEX app_pkp_applications_pkey ON kejuruteraan.app_pkp_applications USING btree (application_id)
+kejuruteraan,app_pkp_draft_particulars,app_pkp_draft_particulars_pkey,CREATE UNIQUE INDEX app_pkp_draft_particulars_pkey ON kejuruteraan.app_pkp_draft_particulars USING btree (draft_id)
+kejuruteraan,app_pkt_applications,app_pkt_applications_pkey,CREATE UNIQUE INDEX app_pkt_applications_pkey ON kejuruteraan.app_pkt_applications USING btree (application_id)
+kejuruteraan,app_pkt_draft_particulars,app_pkt_draft_particulars_pkey,CREATE UNIQUE INDEX app_pkt_draft_particulars_pkey ON kejuruteraan.app_pkt_draft_particulars USING btree (draft_id)
+landskap,app_pl_applications,app_pl_applications_pkey,CREATE UNIQUE INDEX app_pl_applications_pkey ON landskap.app_pl_applications USING btree (application_id)
+landskap,app_pl_draft_particulars,app_pl_draft_particulars_pkey,CREATE UNIQUE INDEX app_pl_draft_particulars_pkey ON landskap.app_pl_draft_particulars USING btree (draft_id)
+perancang,app_pkm_applications,app_pkm_applications_pkey,CREATE UNIQUE INDEX app_pkm_applications_pkey ON perancang.app_pkm_applications USING btree (application_id)
+perancang,app_pkm_applications,perancang_app_pkm_applications_brief_extraction_status_index,CREATE INDEX perancang_app_pkm_applications_brief_extraction_status_index ON perancang.app_pkm_applications USING btree (brief_extraction_status)
+perancang,app_pkm_applications,perancang_app_pkm_applications_legacy_kategori_index,CREATE INDEX perancang_app_pkm_applications_legacy_kategori_index ON perancang.app_pkm_applications USING btree (legacy_kategori)
+perancang,app_pkm_applications,perancang_app_pkm_applications_legacy_mjkp_id_unique,CREATE UNIQUE INDEX perancang_app_pkm_applications_legacy_mjkp_id_unique ON perancang.app_pkm_applications USING btree (legacy_mjkp_id)
+perancang,app_pkm_applications,perancang_app_pkm_applications_legacy_status_code_index,CREATE INDEX perancang_app_pkm_applications_legacy_status_code_index ON perancang.app_pkm_applications USING btree (legacy_status_code)
+perancang,app_pkm_applications,perancang_app_pkm_applications_meeting_paper_ref_index,CREATE INDEX perancang_app_pkm_applications_meeting_paper_ref_index ON perancang.app_pkm_applications USING btree (meeting_paper_ref)
+perancang,app_pkm_applications,perancang_app_pkm_applications_osc_reference_index,CREATE INDEX perancang_app_pkm_applications_osc_reference_index ON perancang.app_pkm_applications USING btree (osc_reference)
+perancang,app_pkm_components,app_pkm_components_application_id_category_index,"CREATE INDEX app_pkm_components_application_id_category_index ON perancang.app_pkm_components USING btree (application_id, category)"
+perancang,app_pkm_components,app_pkm_components_pkey,CREATE UNIQUE INDEX app_pkm_components_pkey ON perancang.app_pkm_components USING btree (id)
+perancang,app_pkm_conditions,app_pkm_conditions_pkey,CREATE UNIQUE INDEX app_pkm_conditions_pkey ON perancang.app_pkm_conditions USING btree (id)
+perancang,app_pkm_conditions,perancang_app_pkm_conditions_application_id_source_condition_nu,"CREATE INDEX perancang_app_pkm_conditions_application_id_source_condition_nu ON perancang.app_pkm_conditions USING btree (application_id, source, condition_number)"
+perancang,app_pkm_draft_particulars,app_pkm_draft_particulars_pkey,CREATE UNIQUE INDEX app_pkm_draft_particulars_pkey ON perancang.app_pkm_draft_particulars USING btree (draft_id)
+perancang,app_pkm_facilities,app_pkm_facilities_pkey,CREATE UNIQUE INDEX app_pkm_facilities_pkey ON perancang.app_pkm_facilities USING btree (id)
+perancang,app_pkm_facilities,perancang_app_pkm_facilities_application_id_sort_order_index,"CREATE INDEX perancang_app_pkm_facilities_application_id_sort_order_index ON perancang.app_pkm_facilities USING btree (application_id, sort_order)"
+perancang,app_pkm_issues,app_pkm_issues_pkey,CREATE UNIQUE INDEX app_pkm_issues_pkey ON perancang.app_pkm_issues USING btree (id)
+perancang,app_pkm_issues,perancang_app_pkm_issues_application_id_sort_order_index,"CREATE INDEX perancang_app_pkm_issues_application_id_sort_order_index ON perancang.app_pkm_issues USING btree (application_id, sort_order)"
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_pkey,CREATE UNIQUE INDEX app_pkm_neighbour_notices_pkey ON perancang.app_pkm_neighbour_notices USING btree (id)
+perancang,app_pkm_neighbour_notices,perancang_app_pkm_neighbour_notices_application_id_sort_order_i,"CREATE INDEX perancang_app_pkm_neighbour_notices_application_id_sort_order_i ON perancang.app_pkm_neighbour_notices USING btree (application_id, sort_order)"
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_pkey,CREATE UNIQUE INDEX app_pkm_technical_reviews_pkey ON perancang.app_pkm_technical_reviews USING btree (id)
+perancang,app_pkm_technical_reviews,perancang_app_pkm_technical_reviews_agency_code_stance_index,"CREATE INDEX perancang_app_pkm_technical_reviews_agency_code_stance_index ON perancang.app_pkm_technical_reviews USING btree (agency_code, stance)"
+perancang,app_pkm_technical_reviews,perancang_app_pkm_technical_reviews_application_id_sort_order_i,"CREATE INDEX perancang_app_pkm_technical_reviews_application_id_sort_order_i ON perancang.app_pkm_technical_reviews USING btree (application_id, sort_order)"
+public,cache,cache_expiration_index,CREATE INDEX cache_expiration_index ON public.cache USING btree (expiration)
+public,cache,cache_pkey,CREATE UNIQUE INDEX cache_pkey ON public.cache USING btree (key)
+public,cache_locks,cache_locks_expiration_index,CREATE INDEX cache_locks_expiration_index ON public.cache_locks USING btree (expiration)
+public,cache_locks,cache_locks_pkey,CREATE UNIQUE INDEX cache_locks_pkey ON public.cache_locks USING btree (key)
+public,failed_jobs,failed_jobs_connection_queue_failed_at_index,"CREATE INDEX failed_jobs_connection_queue_failed_at_index ON public.failed_jobs USING btree (connection, queue, failed_at)"
+public,failed_jobs,failed_jobs_pkey,CREATE UNIQUE INDEX failed_jobs_pkey ON public.failed_jobs USING btree (id)
+public,failed_jobs,failed_jobs_uuid_unique,CREATE UNIQUE INDEX failed_jobs_uuid_unique ON public.failed_jobs USING btree (uuid)
+public,job_batches,job_batches_pkey,CREATE UNIQUE INDEX job_batches_pkey ON public.job_batches USING btree (id)
+public,jobs,jobs_pkey,CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)
+public,jobs,jobs_queue_index,CREATE INDEX jobs_queue_index ON public.jobs USING btree (queue)
+public,midr_schema_migration,midr_schema_migration_pkey,CREATE UNIQUE INDEX midr_schema_migration_pkey ON public.midr_schema_migration USING btree (version)
+public,migrations,migrations_pkey,CREATE UNIQUE INDEX migrations_pkey ON public.migrations USING btree (id)
+public,password_reset_tokens,password_reset_tokens_pkey,CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (email)
+public,sessions,sessions_last_activity_index,CREATE INDEX sessions_last_activity_index ON public.sessions USING btree (last_activity)
+public,sessions,sessions_pkey,CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)
+public,sessions,sessions_user_id_index,CREATE INDEX sessions_user_id_index ON public.sessions USING btree (user_id)
+public,users,users_account_type_index,CREATE INDEX users_account_type_index ON public.users USING btree (account_type)
+public,users,users_district_index,CREATE INDEX users_district_index ON public.users USING btree (district)
+public,users,users_email_unique,CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)
+public,users,users_google_subject_unique,CREATE UNIQUE INDEX users_google_subject_unique ON public.users USING btree (google_subject)
+public,users,users_pkey,CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+public,users,users_staff_number_unique,CREATE UNIQUE INDEX users_staff_number_unique ON public.users USING btree (staff_number)

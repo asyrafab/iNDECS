@@ -38,6 +38,9 @@ final class CheckPaymentService
         if ($draft->user_id !== $owner->id) {
             throw (new ModelNotFoundException)->setModel(ApplicantDraft::class, [$draft->id]);
         }
+        if ($draft->application_type_id === null) {
+            throw ValidationException::withMessages(['payment' => 'Tetapkan jenis permohonan dahulu.']);
+        }
         $checklist = $this->assertReadyForCheck($draft);
         $fee = self::feeSen();
         if ($fee === null) {

@@ -208,9 +208,19 @@ class PublicAccessTest extends TestCase
 
     public function test_all_public_entry_pages_render(): void
     {
-        foreach (['portal.login', 'portal.register', 'portal.email', 'portal.forgot'] as $route) {
+        foreach (['portal.register', 'portal.email', 'portal.forgot'] as $route) {
             $this->get(route($route))->assertOk();
         }
+    }
+
+    public function test_public_login_address_opens_the_home_login_dialog(): void
+    {
+        $this->get(route('portal.login'))->assertRedirect(route('home'));
+        $this->get(route('home'))->assertOk()->assertSee('data-reopen-login', false);
+
+        $this->withSession(['status' => 'Pautan pengesahan telah dihantar.'])
+            ->get(route('portal.login'))->assertRedirect(route('home'));
+        $this->get(route('home'))->assertSee('data-reopen-login', false)->assertSee('Pautan pengesahan telah dihantar.');
     }
 
     private function publicUser(string $type = 'public', bool $hasPassword = true): User

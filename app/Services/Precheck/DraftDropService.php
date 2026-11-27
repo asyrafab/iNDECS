@@ -30,17 +30,28 @@ use ZipArchive;
  */
 final class DraftDropService
 {
-    public function createDraft(User $owner, string $applicationTypeId): ApplicantDraft
+    /**
+     * Guided start (ADR-414): the type may be unknown (the PSP confirms one later), and answers the PSP already gave
+     * AMIRA are saved as confirmed details. Answers must already be cleaned (IntakeAnswers::clean).
+     */
+    public function createDraft(User $owner, ?string $applicationTypeId, array $answers = []): ApplicantDraft
     {
         abort_unless($owner->email_verified_at !== null, 403, 'Sahkan emel anda melalui halaman Akaun saya sebelum menyediakan draf.');
 
-        return DB::transaction(function () use ($owner, $applicationTypeId): ApplicantDraft {
+        return DB::transaction(function () use ($owner, $applicationTypeId, $answers): ApplicantDraft {
             // Serialize per-owner creation so concurrent requests cannot exceed the quota.
             User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
             if (ApplicantDraft::query()->ownedBy($owner)->count() >= 100) {
                 throw ValidationException::withMessages(['files' => 'Had 100 draf telah dicapai. Sila sambung draf sedia ada.']);
             }
             $draft = new ApplicantDraft(['application_type_id' => $applicationTypeId, 'title' => 'Draf baharu — '.now()->format('d/m/Y')]);
+            $answers = array_intersect_key($answers, array_flip([...ApplicantDraft::PARTICULARS, 'lighting_types']));
+            if ($applicationTypeId === null) {
+                // No department table yet: the answers wait on the draft until the PSP confirms the type.
+                $draft->forceFill(['intake_answers' => $answers === [] ? null : $answers]);
+            } else {
+                $draft->forceFill(array_intersect_key($answers, array_flip([...ApplicantDraft::PARTICULARS, ...($applicationTypeId === 'LJUP' ? ['lighting_types'] : [])])));
+            }
             $draft->user_id = $owner->id;
             $draft->version = 1;
             $draft->title_provisional = true;

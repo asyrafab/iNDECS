@@ -59,12 +59,25 @@
     /* Styles, cached per palette refresh. */
     let styleCache = {};
     gis.refreshers.push(() => { styleCache = {}; });
+    function itemDepartmentKey(feature) {
+        const deptId = String(feature.get('department_id') || '').trim().toUpperCase();
+        if (deptId === 'JPBD') return 'perancang';
+        if (deptId === 'JBANG') return 'bangunan';
+        if (deptId === 'JKEJ') return 'kejuruteraan';
+        if (deptId === 'JLAND') return 'landskap';
+        const ref = String(feature.get('reference') || '').trim().toUpperCase();
+        if (ref.startsWith('PB') || ref.startsWith('PMT') || ref.startsWith('TEL')) return 'bangunan';
+        if (ref.startsWith('PKT') || ref.startsWith('PKP') || ref.startsWith('LJUP')) return 'kejuruteraan';
+        if (ref.startsWith('PL')) return 'landskap';
+        return 'perancang';
+    }
     function style(feature) {
         const kind = feature.get('kind');
         const selected = feature.get('selected') === true;
         const muted = kind === 'item' && Boolean(feature.get('status_label')); // not yet accepted into the agenda
+        const deptKey = kind === 'item' ? itemDepartmentKey(feature) : '';
         const type = feature.getGeometry().getType();
-        const key = kind + type + selected + muted;
+        const key = kind + type + selected + muted + deptKey;
         if (styleCache[key]) return styleCache[key];
         let s;
         if (kind === 'legacy') {
@@ -72,10 +85,22 @@
         } else if (kind === 'earlier') {
             s = new ol.style.Style({ stroke: new ol.style.Stroke({ color: palette.muted, width: 2, lineDash: [6, 4] }), fill: new ol.style.Fill({ color: palette.mutedFill }), image: new ol.style.Circle({ radius: 5, stroke: new ol.style.Stroke({ color: palette.muted, width: 2 }), fill: new ol.style.Fill({ color: palette.mutedFill }) }) });
         } else {
-            const width = selected ? 4 : 2.5;
-            const color = muted ? palette.muted : palette.accent;
-            const fill = muted ? palette.mutedFill : palette.accentFill;
-            s = new ol.style.Style({ stroke: new ol.style.Stroke({ color: color, width: width }), fill: new ol.style.Fill({ color: fill }), image: new ol.style.Circle({ radius: 6, stroke: new ol.style.Stroke({ color: color, width: width }), fill: new ol.style.Fill({ color: fill }) }) });
+            const dp = (palette.departments && palette.departments[deptKey]) || null;
+            const width = selected ? 3.8 : 2.6;
+            const haloWidth = selected ? 7.2 : 5.4;
+            const color = muted ? palette.muted : (dp ? dp.stroke : palette.accent);
+            const halo = muted ? palette.surface : (dp ? dp.halo : palette.boundaryHalo);
+            const fill = muted ? palette.mutedFill : (dp ? dp.fill : palette.accentFill);
+            s = [
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: halo, width: haloWidth, lineJoin: 'round', lineCap: 'round' }),
+                    fill: new ol.style.Fill({ color: fill }),
+                }),
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: color, width: width, lineJoin: 'round', lineCap: 'round' }),
+                    image: new ol.style.Circle({ radius: 6, stroke: new ol.style.Stroke({ color: halo, width: 2.5 }), fill: new ol.style.Fill({ color: color }) }),
+                }),
+            ];
         }
         styleCache[key] = s;
         return s;
@@ -217,8 +242,9 @@
         if (detail) lines.push(detail);
         return lines;
     }
-    function showPopup(coordinate, feature, lotProps, zoneProps) {
+    function showPopup(coordinate, feature, lotProps, zoneProps, drtspProps) {
         popupBody.replaceChildren();
+        popupEl.classList.toggle('map-popup-wide', Boolean(drtspProps));
         if (feature) {
             const p = feature.getProperties();
             if (p.kind === 'item') {
@@ -239,6 +265,10 @@
                 if (lotProps.mukim) popupBody.append(line(lotProps.mukim));
             }
             if (zoneProps) zoneLines(zoneProps).forEach(text => popupBody.append(line(text)));
+        }
+        if (drtspProps && window.GisMap.buildDrtspPopupSection) {
+            const drtspEl = window.GisMap.buildDrtspPopupSection(drtspProps, palette);
+            if (drtspEl) popupBody.append(drtspEl);
         }
         if (hasLayout(feature)) popupBody.append(layoutButton(feature));
         const links = document.createElement('div');
@@ -320,24 +350,30 @@
     const zoomButton = document.querySelector('[data-map-tool="zoom"]');
     if (zoomButton) zoomButton.addEventListener('click', zoomToSite);
 
-    /* Click: an item, an earlier or legacy feature, or a cadastral lot; always offers Street View for the point. */
+    /* Click: an item, an earlier or legacy feature, a cadastral lot or a DRTSP 2030 zone; always offers Street View for the point. */
     map.on('singleclick', event => {
         if (map.getInteractions().getArray().some(i => i instanceof ol.interaction.Draw)) return;
         let feature = null;
         let lotProps = null;
         let zoneProps = null;
+        let drtspProps = null;
         map.forEachFeatureAtPixel(event.pixel, (f, layer) => {
-            if (layer === itemLayer || layer === pastLayer) { if (!feature) feature = f; return false; }
+            if (layer === itemLayer || layer === pastLayer) { if (!feature) feature = f; return undefined; }
             if (!lotProps && layer && layer.get('referenceId') === 'lots') lotProps = f.getProperties();
             if (!zoneProps && layer && layer.get('referenceId') === 'zoning') zoneProps = f.getProperties();
+            if (!drtspProps && layer && layer.get('referenceId') === 'drtsp2030') drtspProps = f.getProperties();
             return undefined;
         }, { hitTolerance: 4 });
         if (feature && feature.get('kind') === 'item') select(feature.get('id'), false);
-        showPopup(event.coordinate, feature, lotProps, zoneProps);
+        showPopup(event.coordinate, feature, lotProps, zoneProps, drtspProps);
     });
     map.on('pointermove', event => {
         if (event.dragging) return;
-        const hit = map.hasFeatureAtPixel(event.pixel, { layerFilter: l => l === itemLayer || l === pastLayer, hitTolerance: 4 });
+        const drtspLayer = gis.layers.reference.drtsp2030;
+        const hit = map.hasFeatureAtPixel(event.pixel, {
+            layerFilter: l => l === itemLayer || l === pastLayer || (drtspLayer && l === drtspLayer && drtspLayer.getVisible()),
+            hitTolerance: 4,
+        });
         element.style.cursor = hit ? 'pointer' : '';
     });
 

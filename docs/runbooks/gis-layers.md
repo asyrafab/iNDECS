@@ -7,7 +7,7 @@ Implemented increment: eOSC Plan 2 (map), 2026-10-29, on branch `feat/eosc-map` 
 
 ## How it works
 
-- The meeting map (`osc.meetings.map`) never calls ArcGIS. Lots, zoning and utilities are read from PostGIS and served as vector tiles (`gis.tiles`, zoom 12 to 22 only, throttled to 600 requests a minute per user). Agenda items, earlier tablings and past decisions come as GeoJSON from `osc.meetings.map-data`. Only the replication command talks to `spgis.mbsp.gov.my`.
+- The meeting map (`osc.meetings.map`) never calls ArcGIS. Reference layers are read from PostGIS and served as vector tiles (`gis.tiles`, zoom 12 to 22 for large layers; local DUN/Parlimen from zoom 9, throttled to 600 requests a minute per user). Agenda items, earlier tablings and past decisions come as GeoJSON from `osc.meetings.map-data`. Only the replication command talks to `spgis.mbsp.gov.my`.
 - Returned agenda items are not on the map. Items not yet accepted into the agenda (proposed or endorsed) are drawn muted and labelled with their status in the list and the popup.
 - An item with no drawn boundary, site boundary or matching lot, but with a positioned layout plan, is located by the plan's footprint (`geometry_source` `layout`).
 - Layout plans are not drawn by default. Selecting an application (agenda item or past decision) offers **Lihat pelan susun atur**; switching it on shows that application's plan only (switching on another replaces it), and its image is fetched only then.
@@ -36,6 +36,54 @@ GIS_OGR2OGR='C:\Program Files\QGIS 3.40\bin\ogr2ogr.exe'
 The GDAL build bundled with QGIS has no PostgreSQL driver. The service therefore asks `ogr2ogr` to write a PGDUMP SQL script and loads it with `psql`, looked up in the same folder as `ogr2ogr` and otherwise on the PATH. `psql` must be able to reach the iNDECS database with the connection in `.env`. After editing `.env` run `php artisan config:clear`.
 
 ## Layers
+
+### Local DUN and Parliament boundaries (ADR-419)
+
+[ADR-420](../adr/ADR-420-application-dun-parliament-identification.md) derives DUN and
+Parliament automatically for record details and selectable Excel columns. It uses
+the actual WGS84 site coordinates and current active/ready snapshots, so no
+backfill command is needed. Coordinate corrections and later boundary imports are
+reflected on the next request. Multiple polygon matches need review; missing or
+unmatched coordinates remain explicitly unassigned. For multiple sites, each
+site's result is shown separately. District permissions and workflow stay unchanged.
+
+The owner-supplied FileGDB is `C:\Users\Asyra\Desktop\GIS\MYSA\MYSA_NEW.gdb`.
+`DUN` and `PARLIMEN` are feature classes inside that directory, not filesystem
+subfolders. Import both with:
+
+```powershell
+php artisan gis:import-electoral-boundaries 'C:\Users\Asyra\Desktop\GIS\MYSA\MYSA_NEW.gdb'
+```
+
+The command needs the existing configured `GIS_OGR2OGR` executable. It reads the
+source without modifying it and atomically promotes both local reference layers.
+On 20 November 2026 the source/import counts were 21 DUN and 7 Parliament polygons;
+all stored polygons were valid/nonempty, with SRIDs 4326 and 3857. A failed import
+keeps both previous snapshots. Repeat imports supersede, rather than delete,
+previous ready snapshots. No ArcGIS refresh is required for these `local://` layers.
+
+Enable **Sempadan DUN** or **Sempadan Parlimen** in the existing layer selector or
+the boundary editor's map controls. The overlays start off, use distinct dashed
+outlines without fills, and work from zoom 9. Existing large reference-layer tiles
+continue to require zoom 12. Access remains governed by `canUseGisTiles`.
+
+### Local DRTSP 2030 zoning layer (ADR-423)
+
+Import `DD3210_Zoning_Local_Plan_Draft_Jun2026EDITED_ExportFeatures` from the
+owner-supplied `DRTSP2030.gdb` into reference layer `drtsp2030` (**Zon DRTSP 2030**):
+
+```powershell
+php artisan gis:import-drtsp-zoning 'C:\Users\Asyra\Desktop\DRTSP2030.gdb'
+```
+
+Use `--layer=<feature_class>` if a revised export uses a different feature class name.
+The command exports 2D multipolygons reprojected to EPSG:4326 via `ogr2ogr` (`PGDUMP`)
+and `psql`, repairs geometry with `ST_MakeValid`, stores 4326 and 3857 copies, strips
+blank/zero attribute placeholders while excluding SDE editor fields, and promotes the
+new snapshot atomically. Symbology (24 land-use classes keyed on `legend` plus `[no_lot]`
+labels at 1:10,000) and the two-column popup table follow `DRTSP2030.lyrx` across the
+eOSC meeting map, boundary maps and layout-positioning map. The layer starts off by
+default and requires zoom 12+.
 
 Layer definitions live in `config/gis.php` and are written to `core.gis_layers` by `GisLayerSeeder`:
 

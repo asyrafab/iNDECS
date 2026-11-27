@@ -81,6 +81,7 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
     Route::prefix('perancang')->name('perancang.')->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->defaults('department', 'perancang')->name('dashboard');
         Route::get('/', [PkmApplicationController::class, 'index'])->name('index');
+        Route::get('/export', [PkmApplicationController::class, 'index'])->middleware('throttle:10,1')->name('export');
         Route::get('/create', [PkmApplicationController::class, 'create'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('create');
@@ -124,6 +125,7 @@ Route::middleware('auth')->prefix('library')->name('library.')->group(function (
 Route::middleware(['auth', 'bangunan.access'])->prefix('bangunan')->name('bangunan.')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->defaults('department', 'bangunan')->name('dashboard');
     Route::get('/', [BangunanApplicationController::class, 'index'])->name('index');
+    Route::get('/export', [BangunanApplicationController::class, 'index'])->middleware('throttle:10,1')->name('export');
     Route::get('/create', [BangunanApplicationController::class, 'create'])->name('create');
     Route::post('/', [BangunanApplicationController::class, 'store'])->name('store');
     Route::get('/applications/{application}', [BangunanApplicationController::class, 'show'])->name('show');
@@ -148,6 +150,7 @@ Route::middleware(['auth', 'kejuruteraan.access'])->prefix('kejuruteraan')->name
     Route::post('/', [EngineeringRegistrationController::class, 'store'])->name('store');
     Route::get('/dashboard', DashboardController::class)->defaults('department', 'kejuruteraan')->name('dashboard');
     Route::get('/', [KejuruteraanApplicationController::class, 'index'])->name('index');
+    Route::get('/export', [KejuruteraanApplicationController::class, 'index'])->middleware('throttle:10,1')->name('export');
     Route::get('/applications/{application}', [KejuruteraanApplicationController::class, 'show'])->whereUlid('application')->name('show');
     Route::post('/applications/{application}/recommendations', [KejuruteraanApplicationController::class, 'storeRecommendation'])
         ->whereUlid('application')->middleware('throttle:30,1')->name('recommendations.store');
@@ -163,6 +166,7 @@ Route::middleware(['auth', 'kejuruteraan.access'])->prefix('kejuruteraan')->name
 Route::middleware(['auth', 'landskap.access'])->prefix('landskap')->name('landskap.')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->defaults('department', 'landskap')->name('dashboard');
     Route::get('/', [LandskapApplicationController::class, 'index'])->name('index');
+    Route::get('/export', [LandskapApplicationController::class, 'index'])->middleware('throttle:10,1')->name('export');
     Route::get('/create', [LandskapApplicationController::class, 'create'])->name('create');
     Route::post('/', [LandskapApplicationController::class, 'store'])->name('store');
     Route::get('/applications/{application}', [LandskapApplicationController::class, 'show'])->name('show');
@@ -198,11 +202,29 @@ Route::middleware(['auth', 'osc.access'])->prefix('osc')->name('osc.')->group(fu
     Route::get('/layouts/{layoutImage}', [LayoutImageController::class, 'show'])->name('layout.show');
 });
 
+Route::middleware(['auth', 'throttle:240,1'])->get('/gis/applications/boundaries', [BoundaryController::class, 'index'])
+    ->name('gis.applications.boundaries');
+
+Route::middleware(['auth', 'throttle:240,1'])->get('/gis/cadastral-lot', [BoundaryController::class, 'pickCadastralLot'])
+    ->name('gis.cadastral.pick');
+
+Route::middleware(['auth', 'throttle:240,1'])->get('/gis/cadastral-lots/hierarchy', [BoundaryController::class, 'cadastralHierarchy'])
+    ->name('gis.cadastral.hierarchy');
+
+Route::middleware(['auth', 'throttle:240,1'])->get('/gis/cadastral-lots/search', [BoundaryController::class, 'searchCadastralLots'])
+    ->name('gis.cadastral.search');
+
+Route::middleware(['auth', 'throttle:120,1'])->post('/gis/cadastral-lots/union', [BoundaryController::class, 'unionCadastralLots'])
+    ->name('gis.cadastral.union');
+
 Route::middleware('auth')->post('/gis/applications/{application}/boundary', [BoundaryController::class, 'store'])
     ->name('gis.applications.boundary');
 
-// Tiles exist only from the client minimum zoom (12): a low-zoom tile would aggregate the whole cadastre in one query.
+Route::middleware('auth')->post('/gis/applications/{application}/boundary/confirm', [BoundaryController::class, 'confirm'])
+    ->name('gis.applications.boundary.confirm');
+
+// Electoral boundaries support overview zoom 9; the controller still requires zoom 12 for the large reference layers.
 Route::middleware(['auth', 'throttle:600,1'])->get('/gis/tiles/{layer}/{z}/{x}/{y}.pbf', [TileController::class, 'show'])
-    ->whereIn('z', array_map('strval', range(TileController::MIN_ZOOM, TileController::MAX_ZOOM)))
+    ->whereIn('z', array_map('strval', range(TileController::MIN_ELECTORAL_ZOOM, TileController::MAX_ZOOM)))
     ->where(['x' => '[0-9]{1,7}', 'y' => '[0-9]{1,7}', 'layer' => '[a-z0-9_]+'])
     ->name('gis.tiles');

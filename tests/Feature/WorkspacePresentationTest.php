@@ -97,9 +97,13 @@ final class WorkspacePresentationTest extends TestCase
 
     public function test_public_identity_uses_shared_branding_without_staff_record_context(): void
     {
-        foreach (['staff-login' => route('login'), 'public-login' => route('portal.login'), 'public-register' => route('portal.register')] as $name => $url) {
-            $response = $this->get($url)->assertOk()->assertSee('Perbualan AI AMIRA belum tersedia')
-                ->assertSee('img/mbsp.png')->assertDontSee('data-stage="Pendaftaran"', false);
+        // Both sign-in addresses open the home page login dialog; the other access pages reuse its card.
+        foreach ([route('login'), route('portal.login')] as $url) {
+            $this->get($url)->assertRedirect(route('home'));
+        }
+        foreach (['public-register' => route('portal.register'), 'public-email' => route('portal.email'), 'public-forgot' => route('portal.forgot')] as $name => $url) {
+            $response = $this->get($url)->assertOk()->assertSee('welcome-login-card', false)
+                ->assertSee('img/login/public-users-v2.png')->assertDontSee('data-stage="Pendaftaran"', false);
             $this->capture($name, $response);
         }
     }

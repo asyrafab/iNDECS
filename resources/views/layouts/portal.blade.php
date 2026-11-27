@@ -26,10 +26,11 @@
     </script>
     @endif
     <link rel="stylesheet" href="{{ asset('css/indecs.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/intake.css') }}">
     <script src="{{ asset('js/indecs.js') }}" defer></script>
     <script src="{{ asset('js/portal.js') }}" defer></script>
     <script src="{{ asset('js/amira-bubble.js') }}" defer></script>
-    @hasSection('counter')<script src="{{ asset('js/amira-counter.js') }}" defer></script><script src="{{ asset('js/amira-chat.js') }}" defer></script>@endif
+    @hasSection('counter')<script src="{{ asset('js/amira-counter.js') }}" defer></script><script src="{{ asset('js/amira-chat.js') }}" defer></script><script src="{{ asset('js/amira-intake.js') }}" defer></script>@endif
 </head>
 <body class="portal-page">
     <a class="skip-link" href="#main-content">Langkau ke kandungan</a>

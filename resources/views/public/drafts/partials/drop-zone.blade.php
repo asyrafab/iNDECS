@@ -9,12 +9,23 @@
         <p>Seret fail, satu folder atau satu fail ZIP. AIRS menyusun setiap fail ke dalam senarai semak secara automatik; fail yang tidak dapat dipadankan diletakkan dalam "Fail belum dipadankan" untuk anda pilih.</p>
     </div></div>
     @if ($creating)
-        <label class="field"><span>Jenis permohonan <b>*</b></span><select name="application_type_id" required>
-            <option value="">Pilih jenis permohonan</option>
+        {{-- ADR-414: the type is optional; without one the system suggests it from the documents and the PSP confirms. --}}
+        <label class="field"><span>Jenis permohonan (jika tahu)</span><select name="application_type_id">
+            <option value="">Tidak pasti — cadangkan daripada dokumen</option>
             @foreach($types->groupBy('primaryDepartment.name') as $department => $departmentTypes)
                 <optgroup label="{{ $department }}">@foreach($departmentTypes as $type)<option value="{{ $type->id }}" @selected(old('application_type_id', request('type')) === $type->id)>{{ $type->id }} · {{ $type->name }}</option>@endforeach</optgroup>
             @endforeach
-        </select></label>
+        </select><small>Jika tidak dipilih, sistem akan mencadangkan jenis daripada dokumen anda.</small></label>
+    @endif
+    @if ($creating)
+        {{-- ADR-414: answers already given to AMIRA's questions travel with the files. --}}
+        @foreach (\App\Services\Intake\IntakeAnswers::toQuery($intakeAnswers ?? []) as $key => $value)
+            @if (is_array($value))
+                @foreach ($value as $item)<input type="hidden" name="answers[{{ $key }}][]" value="{{ $item }}" data-drop-answer>@endforeach
+            @else
+                <input type="hidden" name="answers[{{ $key }}]" value="{{ $value }}" data-drop-answer>
+            @endif
+        @endforeach
     @endif
     <div class="drop-target" data-drop-target>
         <x-icon name="file-plus-2" />

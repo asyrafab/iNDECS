@@ -14,7 +14,6 @@ use App\Services\DocumentChecklistService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -62,11 +61,12 @@ final class BangunanDocumentController extends Controller
     {
         $this->authorizeRecord($request, $application);
         abort_unless($document->application_id === $application->id && $document->scan_status === 'clean', 404);
-        $disk = Storage::disk('local');
-        abort_unless($disk->exists($document->storage_path), 404);
-        abort_unless(hash_equals($document->checksum_sha256, hash_file('sha256', $disk->path($document->storage_path))), 409, 'Integriti dokumen tidak sepadan.');
+        $disk = $document->storageDisk();
+        $resolvedPath = $document->resolvedStoragePath();
+        abort_unless($disk->exists($resolvedPath), 404);
+        abort_unless(hash_equals($document->checksum_sha256, hash_file('sha256', $disk->path($resolvedPath))), 409, 'Integriti dokumen tidak sepadan.');
 
-        return $disk->download($document->storage_path, $document->original_name, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return $disk->download($resolvedPath, $document->original_name, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
     private function authorizeRecord(Request $request, Application $application): void

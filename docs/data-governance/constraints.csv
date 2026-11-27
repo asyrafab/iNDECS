@@ -1,0 +1,1482 @@
+table_schema,table_name,constraint_name,constraint_type,definition
+airs,ai_runs,ai_runs_attempt_not_null,n,NOT NULL attempt
+airs,ai_runs,ai_runs_id_not_null,n,NOT NULL id
+airs,ai_runs,ai_runs_input_manifest_not_null,n,NOT NULL input_manifest
+airs,ai_runs,ai_runs_model_not_null,n,NOT NULL model
+airs,ai_runs,ai_runs_pkey,p,PRIMARY KEY (id)
+airs,ai_runs,ai_runs_prompt_id_not_null,n,NOT NULL prompt_id
+airs,ai_runs,ai_runs_prompt_version_not_null,n,NOT NULL prompt_version
+airs,ai_runs,ai_runs_provider_not_null,n,NOT NULL provider
+airs,ai_runs,ai_runs_request_hash_not_null,n,NOT NULL request_hash
+airs,ai_runs,ai_runs_review_version_id_not_null,n,NOT NULL review_version_id
+airs,ai_runs,ai_runs_schema_id_not_null,n,NOT NULL schema_id
+airs,ai_runs,ai_runs_started_at_not_null,n,NOT NULL started_at
+airs,ai_runs,ai_runs_status_not_null,n,NOT NULL status
+airs,ai_runs,ai_runs_task_type_not_null,n,NOT NULL task_type
+airs,ai_runs,airs_ai_runs_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,application_profiles,airs_application_profiles_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,application_profiles,airs_application_profiles_review_version_id_unique,u,UNIQUE (review_version_id)
+airs,application_profiles,application_profiles_conflicts_json_not_null,n,NOT NULL conflicts_json
+airs,application_profiles,application_profiles_id_not_null,n,NOT NULL id
+airs,application_profiles,application_profiles_pkey,p,PRIMARY KEY (id)
+airs,application_profiles,application_profiles_profile_json_not_null,n,NOT NULL profile_json
+airs,application_profiles,application_profiles_review_version_id_not_null,n,NOT NULL review_version_id
+airs,cache,cache_expiration_not_null,n,NOT NULL expiration
+airs,cache,cache_key_not_null,n,NOT NULL key
+airs,cache,cache_pkey,p,PRIMARY KEY (key)
+airs,cache,cache_value_not_null,n,NOT NULL value
+airs,cache_locks,cache_locks_expiration_not_null,n,NOT NULL expiration
+airs,cache_locks,cache_locks_key_not_null,n,NOT NULL key
+airs,cache_locks,cache_locks_owner_not_null,n,NOT NULL owner
+airs,cache_locks,cache_locks_pkey,p,PRIMARY KEY (key)
+airs,document_classifications,airs_document_classifications_ai_run_id_foreign,f,FOREIGN KEY (ai_run_id) REFERENCES ai_runs(id) ON DELETE SET NULL
+airs,document_classifications,airs_document_classifications_review_file_id_foreign,f,FOREIGN KEY (review_file_id) REFERENCES review_files(id) ON DELETE CASCADE
+airs,document_classifications,airs_document_classifications_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,document_classifications,airs_document_classifications_review_version_id_review_file_id_,u,"UNIQUE (review_version_id, review_file_id)"
+airs,document_classifications,document_classifications_confidence_not_null,n,NOT NULL confidence
+airs,document_classifications,document_classifications_evidence_page_numbers_not_null,n,NOT NULL evidence_page_numbers
+airs,document_classifications,document_classifications_id_not_null,n,NOT NULL id
+airs,document_classifications,document_classifications_pkey,p,PRIMARY KEY (id)
+airs,document_classifications,document_classifications_primary_type_not_null,n,NOT NULL primary_type
+airs,document_classifications,document_classifications_reason_not_null,n,NOT NULL reason
+airs,document_classifications,document_classifications_review_file_id_not_null,n,NOT NULL review_file_id
+airs,document_classifications,document_classifications_review_version_id_not_null,n,NOT NULL review_version_id
+airs,document_classifications,document_classifications_secondary_tags_not_null,n,NOT NULL secondary_tags
+airs,document_classifications,document_classifications_warnings_not_null,n,NOT NULL warnings
+airs,failed_jobs,failed_jobs_connection_not_null,n,NOT NULL connection
+airs,failed_jobs,failed_jobs_exception_not_null,n,NOT NULL exception
+airs,failed_jobs,failed_jobs_failed_at_not_null,n,NOT NULL failed_at
+airs,failed_jobs,failed_jobs_id_not_null,n,NOT NULL id
+airs,failed_jobs,failed_jobs_payload_not_null,n,NOT NULL payload
+airs,failed_jobs,failed_jobs_pkey,p,PRIMARY KEY (id)
+airs,failed_jobs,failed_jobs_queue_not_null,n,NOT NULL queue
+airs,failed_jobs,failed_jobs_uuid_not_null,n,NOT NULL uuid
+airs,failed_jobs,failed_jobs_uuid_unique,u,UNIQUE (uuid)
+airs,generated_reports,airs_generated_reports_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,generated_reports,generated_reports_findings_hash_not_null,n,NOT NULL findings_hash
+airs,generated_reports,generated_reports_id_not_null,n,NOT NULL id
+airs,generated_reports,generated_reports_language_not_null,n,NOT NULL language
+airs,generated_reports,generated_reports_pkey,p,PRIMARY KEY (id)
+airs,generated_reports,generated_reports_report_json_not_null,n,NOT NULL report_json
+airs,generated_reports,generated_reports_report_version_not_null,n,NOT NULL report_version
+airs,generated_reports,generated_reports_review_version_id_not_null,n,NOT NULL review_version_id
+airs,job_batches,job_batches_created_at_not_null,n,NOT NULL created_at
+airs,job_batches,job_batches_failed_job_ids_not_null,n,NOT NULL failed_job_ids
+airs,job_batches,job_batches_failed_jobs_not_null,n,NOT NULL failed_jobs
+airs,job_batches,job_batches_id_not_null,n,NOT NULL id
+airs,job_batches,job_batches_name_not_null,n,NOT NULL name
+airs,job_batches,job_batches_pending_jobs_not_null,n,NOT NULL pending_jobs
+airs,job_batches,job_batches_pkey,p,PRIMARY KEY (id)
+airs,job_batches,job_batches_total_jobs_not_null,n,NOT NULL total_jobs
+airs,jobs,jobs_attempts_not_null,n,NOT NULL attempts
+airs,jobs,jobs_available_at_not_null,n,NOT NULL available_at
+airs,jobs,jobs_created_at_not_null,n,NOT NULL created_at
+airs,jobs,jobs_id_not_null,n,NOT NULL id
+airs,jobs,jobs_payload_not_null,n,NOT NULL payload
+airs,jobs,jobs_pkey,p,PRIMARY KEY (id)
+airs,jobs,jobs_queue_not_null,n,NOT NULL queue
+airs,lesson_exports,lesson_exports_exported_at_not_null,n,NOT NULL exported_at
+airs,lesson_exports,lesson_exports_file_not_null,n,NOT NULL file
+airs,lesson_exports,lesson_exports_pkey,p,"PRIMARY KEY (source_type, source_id)"
+airs,lesson_exports,lesson_exports_source_id_not_null,n,NOT NULL source_id
+airs,lesson_exports,lesson_exports_source_type_not_null,n,NOT NULL source_type
+airs,migrations,migrations_batch_not_null,n,NOT NULL batch
+airs,migrations,migrations_id_not_null,n,NOT NULL id
+airs,migrations,migrations_migration_not_null,n,NOT NULL migration
+airs,migrations,migrations_pkey,p,PRIMARY KEY (id)
+airs,page_regions,airs_page_regions_review_page_id_foreign,f,FOREIGN KEY (review_page_id) REFERENCES review_pages(id) ON DELETE CASCADE
+airs,page_regions,page_regions_bbox_normalised_not_null,n,NOT NULL bbox_normalised
+airs,page_regions,page_regions_id_not_null,n,NOT NULL id
+airs,page_regions,page_regions_image_path_not_null,n,NOT NULL image_path
+airs,page_regions,page_regions_pkey,p,PRIMARY KEY (id)
+airs,page_regions,page_regions_region_type_not_null,n,NOT NULL region_type
+airs,page_regions,page_regions_review_page_id_not_null,n,NOT NULL review_page_id
+airs,password_reset_tokens,password_reset_tokens_email_not_null,n,NOT NULL email
+airs,password_reset_tokens,password_reset_tokens_pkey,p,PRIMARY KEY (email)
+airs,password_reset_tokens,password_reset_tokens_token_not_null,n,NOT NULL token
+airs,processing_tasks,airs_processing_tasks_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,processing_tasks,processing_tasks_attempts_not_null,n,NOT NULL attempts
+airs,processing_tasks,processing_tasks_id_not_null,n,NOT NULL id
+airs,processing_tasks,processing_tasks_pkey,p,PRIMARY KEY (id)
+airs,processing_tasks,processing_tasks_progress_not_null,n,NOT NULL progress
+airs,processing_tasks,processing_tasks_review_version_id_not_null,n,NOT NULL review_version_id
+airs,processing_tasks,processing_tasks_status_not_null,n,NOT NULL status
+airs,processing_tasks,processing_tasks_task_name_not_null,n,NOT NULL task_name
+airs,profile_field_reviews,airs_field_review_disposition,c,"CHECK (((disposition)::text = ANY ((ARRAY['ACCEPTED'::character varying, 'CORRECTED'::character varying, 'REJECTED'::character varying])::text[])))"
+airs,profile_field_reviews,airs_profile_field_reviews_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+airs,profile_field_reviews,airs_profile_field_reviews_review_version_id_field_revision_uni,u,"UNIQUE (review_version_id, field, revision)"
+airs,profile_field_reviews,airs_profile_field_reviews_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE RESTRICT
+airs,profile_field_reviews,profile_field_reviews_actor_id_not_null,n,NOT NULL actor_id
+airs,profile_field_reviews,profile_field_reviews_created_at_not_null,n,NOT NULL created_at
+airs,profile_field_reviews,profile_field_reviews_disposition_not_null,n,NOT NULL disposition
+airs,profile_field_reviews,profile_field_reviews_field_not_null,n,NOT NULL field
+airs,profile_field_reviews,profile_field_reviews_id_not_null,n,NOT NULL id
+airs,profile_field_reviews,profile_field_reviews_pkey,p,PRIMARY KEY (id)
+airs,profile_field_reviews,profile_field_reviews_reason_not_null,n,NOT NULL reason
+airs,profile_field_reviews,profile_field_reviews_review_version_id_not_null,n,NOT NULL review_version_id
+airs,profile_field_reviews,profile_field_reviews_revision_not_null,n,NOT NULL revision
+airs,review_cases,airs_case_clearance,c,"CHECK (((clearance_kind IS NULL) OR (((clearance_kind)::text = ANY ((ARRAY['paid'::character varying, 'waived'::character varying])::text[])) AND (length(TRIM(BOTH FROM payment_clearance_reference)) > 0) AND (payment_cleared_at IS NOT NULL))))"
+airs,review_cases,airs_review_cases_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+airs,review_cases,airs_review_cases_application_id_unique,u,UNIQUE (application_id)
+airs,review_cases,review_cases_application_id_not_null,n,NOT NULL application_id
+airs,review_cases,review_cases_document_set_version_not_null,n,NOT NULL document_set_version
+airs,review_cases,review_cases_file_count_not_null,n,NOT NULL file_count
+airs,review_cases,review_cases_id_not_null,n,NOT NULL id
+airs,review_cases,review_cases_page_count_not_null,n,NOT NULL page_count
+airs,review_cases,review_cases_pkey,p,PRIMARY KEY (id)
+airs,review_cases,review_cases_progress_not_null,n,NOT NULL progress
+airs,review_cases,review_cases_review_module_code_not_null,n,NOT NULL review_module_code
+airs,review_cases,review_cases_status_not_null,n,NOT NULL status
+airs,review_cases,review_cases_total_extracted_bytes_not_null,n,NOT NULL total_extracted_bytes
+airs,review_cases,review_cases_total_original_bytes_not_null,n,NOT NULL total_original_bytes
+airs,review_evidence,airs_review_evidence_page_region_id_foreign,f,FOREIGN KEY (page_region_id) REFERENCES page_regions(id) ON DELETE SET NULL
+airs,review_evidence,airs_review_evidence_review_file_id_foreign,f,FOREIGN KEY (review_file_id) REFERENCES review_files(id) ON DELETE CASCADE
+airs,review_evidence,airs_review_evidence_review_finding_id_foreign,f,FOREIGN KEY (review_finding_id) REFERENCES review_findings(id) ON DELETE CASCADE
+airs,review_evidence,airs_review_evidence_review_page_id_foreign,f,FOREIGN KEY (review_page_id) REFERENCES review_pages(id) ON DELETE SET NULL
+airs,review_evidence,review_evidence_evidence_type_not_null,n,NOT NULL evidence_type
+airs,review_evidence,review_evidence_id_not_null,n,NOT NULL id
+airs,review_evidence,review_evidence_pkey,p,PRIMARY KEY (id)
+airs,review_evidence,review_evidence_quote_or_value_not_null,n,NOT NULL quote_or_value
+airs,review_evidence,review_evidence_review_file_id_not_null,n,NOT NULL review_file_id
+airs,review_evidence,review_evidence_review_finding_id_not_null,n,NOT NULL review_finding_id
+airs,review_files,airs_review_files_duplicate_of_file_id_foreign,f,FOREIGN KEY (duplicate_of_file_id) REFERENCES review_files(id) ON DELETE SET NULL
+airs,review_files,airs_review_files_parent_archive_file_id_foreign,f,FOREIGN KEY (parent_archive_file_id) REFERENCES review_files(id) ON DELETE SET NULL
+airs,review_files,airs_review_files_review_case_id_foreign,f,FOREIGN KEY (review_case_id) REFERENCES review_cases(id) ON DELETE CASCADE
+airs,review_files,airs_review_files_source_document_id_foreign,f,FOREIGN KEY (source_document_id) REFERENCES application_documents(id) ON DELETE RESTRICT
+airs,review_files,review_files_extension_not_null,n,NOT NULL extension
+airs,review_files,review_files_id_not_null,n,NOT NULL id
+airs,review_files,review_files_is_duplicate_not_null,n,NOT NULL is_duplicate
+airs,review_files,review_files_is_encrypted_not_null,n,NOT NULL is_encrypted
+airs,review_files,review_files_mime_type_not_null,n,NOT NULL mime_type
+airs,review_files,review_files_original_name_not_null,n,NOT NULL original_name
+airs,review_files,review_files_pkey,p,PRIMARY KEY (id)
+airs,review_files,review_files_processing_status_not_null,n,NOT NULL processing_status
+airs,review_files,review_files_review_case_id_not_null,n,NOT NULL review_case_id
+airs,review_files,review_files_safe_storage_path_not_null,n,NOT NULL safe_storage_path
+airs,review_files,review_files_sha256_not_null,n,NOT NULL sha256
+airs,review_files,review_files_size_bytes_not_null,n,NOT NULL size_bytes
+airs,review_files,review_files_submission_number_not_null,n,NOT NULL submission_number
+airs,review_finding_feedbacks,airs_feedback_status,c,"CHECK (((status)::text = ANY ((ARRAY['DITUNAIKAN'::character varying, 'BELUM_DITUNAIKAN'::character varying, 'TIDAK_BERKAITAN'::character varying, 'TIDAK_DAPAT_DIKESAN'::character varying, 'PERLU_SEMAKAN_MANUAL'::character varying, 'PERLU_SEMAKAN_MANUAL_PEGAWAI'::character varying])::text[])))"
+airs,review_finding_feedbacks,airs_review_finding_feedbacks_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+airs,review_finding_feedbacks,airs_review_finding_feedbacks_review_finding_id_foreign,f,FOREIGN KEY (review_finding_id) REFERENCES review_findings(id) ON DELETE RESTRICT
+airs,review_finding_feedbacks,review_finding_feedbacks_actor_id_not_null,n,NOT NULL actor_id
+airs,review_finding_feedbacks,review_finding_feedbacks_created_at_not_null,n,NOT NULL created_at
+airs,review_finding_feedbacks,review_finding_feedbacks_id_not_null,n,NOT NULL id
+airs,review_finding_feedbacks,review_finding_feedbacks_pkey,p,PRIMARY KEY (id)
+airs,review_finding_feedbacks,review_finding_feedbacks_review_finding_id_not_null,n,NOT NULL review_finding_id
+airs,review_finding_feedbacks,review_finding_feedbacks_status_not_null,n,NOT NULL status
+airs,review_findings,airs_review_findings_ai_run_id_foreign,f,FOREIGN KEY (ai_run_id) REFERENCES ai_runs(id) ON DELETE SET NULL
+airs,review_findings,airs_review_findings_review_rule_id_foreign,f,FOREIGN KEY (review_rule_id) REFERENCES review_rules(id) ON DELETE RESTRICT
+airs,review_findings,airs_review_findings_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,review_findings,review_findings_confidence_not_null,n,NOT NULL confidence
+airs,review_findings,review_findings_evaluation_method_not_null,n,NOT NULL evaluation_method
+airs,review_findings,review_findings_extracted_values_not_null,n,NOT NULL extracted_values
+airs,review_findings,review_findings_finding_not_null,n,NOT NULL finding
+airs,review_findings,review_findings_id_not_null,n,NOT NULL id
+airs,review_findings,review_findings_is_superseded_not_null,n,NOT NULL is_superseded
+airs,review_findings,review_findings_pkey,p,PRIMARY KEY (id)
+airs,review_findings,review_findings_review_rule_id_not_null,n,NOT NULL review_rule_id
+airs,review_findings,review_findings_review_version_id_not_null,n,NOT NULL review_version_id
+airs,review_findings,review_findings_rule_id_not_null,n,NOT NULL rule_id
+airs,review_findings,review_findings_status_not_null,n,NOT NULL status
+airs,review_findings,review_findings_warnings_not_null,n,NOT NULL warnings
+airs,review_pages,airs_review_pages_review_file_id_foreign,f,FOREIGN KEY (review_file_id) REFERENCES review_files(id) ON DELETE CASCADE
+airs,review_pages,airs_review_pages_review_file_id_page_number_unique,u,"UNIQUE (review_file_id, page_number)"
+airs,review_pages,review_pages_content_type_not_null,n,NOT NULL content_type
+airs,review_pages,review_pages_id_not_null,n,NOT NULL id
+airs,review_pages,review_pages_page_number_not_null,n,NOT NULL page_number
+airs,review_pages,review_pages_pkey,p,PRIMARY KEY (id)
+airs,review_pages,review_pages_review_file_id_not_null,n,NOT NULL review_file_id
+airs,review_pages,review_pages_rotation_not_null,n,NOT NULL rotation
+airs,review_pages,review_pages_text_length_not_null,n,NOT NULL text_length
+airs,review_rules,airs_review_rules_rule_pack_rule_version_rule_id_unique,u,"UNIQUE (rule_pack, rule_version, rule_id)"
+airs,review_rules,review_rules_active_not_null,n,NOT NULL active
+airs,review_rules,review_rules_applies_when_not_null,n,NOT NULL applies_when
+airs,review_rules,review_rules_evaluation_method_not_null,n,NOT NULL evaluation_method
+airs,review_rules,review_rules_evidence_required_not_null,n,NOT NULL evidence_required
+airs,review_rules,review_rules_id_not_null,n,NOT NULL id
+airs,review_rules,review_rules_manual_confirmation_required_not_null,n,NOT NULL manual_confirmation_required
+airs,review_rules,review_rules_pkey,p,PRIMARY KEY (id)
+airs,review_rules,review_rules_required_evidence_types_not_null,n,NOT NULL required_evidence_types
+airs,review_rules,review_rules_requirement_not_null,n,NOT NULL requirement
+airs,review_rules,review_rules_rule_hash_not_null,n,NOT NULL rule_hash
+airs,review_rules,review_rules_rule_id_not_null,n,NOT NULL rule_id
+airs,review_rules,review_rules_rule_pack_not_null,n,NOT NULL rule_pack
+airs,review_rules,review_rules_rule_version_not_null,n,NOT NULL rule_version
+airs,review_rules,review_rules_section_not_null,n,NOT NULL section
+airs,review_rules,review_rules_severity_not_null,n,NOT NULL severity
+airs,review_rules,review_rules_source_document_not_null,n,NOT NULL source_document
+airs,review_rules,review_rules_stage_not_null,n,NOT NULL stage
+airs,review_rules,review_rules_title_not_null,n,NOT NULL title
+airs,review_versions,airs_review_versions_review_case_id_check_number_unique,u,"UNIQUE (review_case_id, check_number)"
+airs,review_versions,airs_review_versions_review_case_id_foreign,f,FOREIGN KEY (review_case_id) REFERENCES review_cases(id) ON DELETE CASCADE
+airs,review_versions,airs_version_check_number,c,"CHECK ((check_number = ANY (ARRAY[1, 2])))"
+airs,review_versions,airs_version_shadow,c,"CHECK (((shadow_outcome IS NULL) OR ((shadow_outcome)::text = ANY ((ARRAY['MEETS_THRESHOLD'::character varying, 'BELOW_THRESHOLD'::character varying])::text[]))))"
+airs,review_versions,review_versions_ai_provider_not_null,n,NOT NULL ai_provider
+airs,review_versions,review_versions_attempts_not_null,n,NOT NULL attempts
+airs,review_versions,review_versions_check_number_not_null,n,NOT NULL check_number
+airs,review_versions,review_versions_id_not_null,n,NOT NULL id
+airs,review_versions,review_versions_pkey,p,PRIMARY KEY (id)
+airs,review_versions,review_versions_prompt_version_not_null,n,NOT NULL prompt_version
+airs,review_versions,review_versions_report_version_not_null,n,NOT NULL report_version
+airs,review_versions,review_versions_review_case_id_not_null,n,NOT NULL review_case_id
+airs,review_versions,review_versions_rule_pack_not_null,n,NOT NULL rule_pack
+airs,review_versions,review_versions_rule_version_not_null,n,NOT NULL rule_version
+airs,review_versions,review_versions_status_not_null,n,NOT NULL status
+airs,sessions,sessions_id_not_null,n,NOT NULL id
+airs,sessions,sessions_last_activity_not_null,n,NOT NULL last_activity
+airs,sessions,sessions_payload_not_null,n,NOT NULL payload
+airs,sessions,sessions_pkey,p,PRIMARY KEY (id)
+airs,system_config_snapshots,airs_system_config_snapshots_review_version_id_foreign,f,FOREIGN KEY (review_version_id) REFERENCES review_versions(id) ON DELETE CASCADE
+airs,system_config_snapshots,airs_system_config_snapshots_review_version_id_unique,u,UNIQUE (review_version_id)
+airs,system_config_snapshots,system_config_snapshots_config_json_not_null,n,NOT NULL config_json
+airs,system_config_snapshots,system_config_snapshots_id_not_null,n,NOT NULL id
+airs,system_config_snapshots,system_config_snapshots_pkey,p,PRIMARY KEY (id)
+airs,system_config_snapshots,system_config_snapshots_review_version_id_not_null,n,NOT NULL review_version_id
+airs,users,users_email_not_null,n,NOT NULL email
+airs,users,users_email_unique,u,UNIQUE (email)
+airs,users,users_id_not_null,n,NOT NULL id
+airs,users,users_name_not_null,n,NOT NULL name
+airs,users,users_password_not_null,n,NOT NULL password
+airs,users,users_pkey,p,PRIMARY KEY (id)
+application,application,application_created_at_not_null,n,NOT NULL created_at
+application,application,application_entity_type_check,c,CHECK (((entity_type)::text = 'PMH'::text))
+application,application,application_entity_type_not_null,n,NOT NULL entity_type
+application,application,application_master_id_entity_type_fkey,f,"FOREIGN KEY (master_id, entity_type) REFERENCES master_entity(master_id, entity_type)"
+application,application,application_master_id_not_null,n,NOT NULL master_id
+application,application,application_master_id_type_code_key,u,"UNIQUE (master_id, type_code)"
+application,application,application_pkey,p,PRIMARY KEY (master_id)
+application,application,application_rejection_reason,c,CHECK ((((verification_state)::text <> 'DITOLAK'::text) OR (verification_note IS NOT NULL)))
+application,application,application_type_code_fkey,f,FOREIGN KEY (type_code) REFERENCES catalogue.application_type(code)
+application,application,application_type_code_not_null,n,NOT NULL type_code
+application,application,application_updated_at_not_null,n,NOT NULL updated_at
+application,application,application_verification_recorded,c,CHECK ((((verification_state)::text = 'BELUM_DISEMAK'::text) OR ((verified_department IS NOT NULL) AND (verified_by IS NOT NULL) AND (verified_at IS NOT NULL))))
+application,application,application_verification_state_fkey,f,FOREIGN KEY (verification_state) REFERENCES catalogue.verification_state(code)
+application,application,application_verification_state_not_null,n,NOT NULL verification_state
+application,application,application_verified_department_fkey,f,FOREIGN KEY (verified_department) REFERENCES catalogue.department(code)
+application,application_attribute,application_attribute_attribute_code_not_null,n,NOT NULL attribute_code
+application,application_attribute,application_attribute_master_id_not_null,n,NOT NULL master_id
+application,application_attribute,application_attribute_master_id_type_code_fkey,f,"FOREIGN KEY (master_id, type_code) REFERENCES application.application(master_id, type_code)"
+application,application_attribute,application_attribute_pkey,p,"PRIMARY KEY (master_id, attribute_code)"
+application,application_attribute,application_attribute_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,application_attribute,application_attribute_type_code_attribute_code_fkey,f,"FOREIGN KEY (type_code, attribute_code) REFERENCES catalogue.attribute_definition(type_code, code)"
+application,application_attribute,application_attribute_type_code_not_null,n,NOT NULL type_code
+application,application_event,application_event_check,c,CHECK ((((date_precision)::text = 'DAY'::text) OR (EXTRACT(day FROM effective_on) = (1)::numeric)))
+application,application_event,application_event_check1,c,CHECK (((superseded_by IS NULL) OR (superseded_by <> id)))
+application,application_event,application_event_date_precision_fkey,f,FOREIGN KEY (date_precision) REFERENCES catalogue.date_precision(code)
+application,application_event,application_event_date_precision_not_null,n,NOT NULL date_precision
+application,application_event,application_event_decision_id_fkey,f,FOREIGN KEY (decision_id) REFERENCES application.decision(id)
+application,application_event,application_event_effective_on_not_null,n,NOT NULL effective_on
+application,application_event,application_event_event_type_fkey,f,FOREIGN KEY (event_type) REFERENCES catalogue.event_type(code)
+application,application_event,application_event_event_type_not_null,n,NOT NULL event_type
+application,application_event,application_event_id_not_null,n,NOT NULL id
+application,application_event,application_event_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,application_event,application_event_master_id_not_null,n,NOT NULL master_id
+application,application_event,application_event_pkey,p,PRIMARY KEY (id)
+application,application_event,application_event_recorded_at_not_null,n,NOT NULL recorded_at
+application,application_event,application_event_source_fkey,f,FOREIGN KEY (source) REFERENCES catalogue.event_source(code)
+application,application_event,application_event_source_not_null,n,NOT NULL source
+application,application_event,application_event_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,application_event,application_event_superseded_by_fkey,f,FOREIGN KEY (superseded_by) REFERENCES application.application_event(id)
+application,application_lot,application_lot_check,c,CHECK ((((match_state)::text <> 'PADAN'::text) OR (lot_master_id IS NOT NULL)))
+application,application_lot,application_lot_id_not_null,n,NOT NULL id
+application,application_lot,application_lot_issues_not_null,n,NOT NULL issues
+application,application_lot,application_lot_kod_daerah_check,c,CHECK ((kod_daerah ~ '^[0-9]{2}$'::text))
+application,application_lot,application_lot_kod_mukim_check,c,CHECK ((kod_mukim ~ '^[0-9]{2}$'::text))
+application,application_lot,application_lot_kod_negeri_check,c,CHECK ((kod_negeri ~ '^[0-9]{2}$'::text))
+application,application_lot,application_lot_kod_seksyen_check,c,CHECK ((kod_seksyen ~ '^[0-9]{3}$'::text))
+application,application_lot,application_lot_locality_basis_fkey,f,FOREIGN KEY (locality_basis) REFERENCES catalogue.locality_basis(code)
+application,application_lot,application_lot_locality_basis_not_null,n,NOT NULL locality_basis
+application,application_lot,application_lot_lot_entity_type_check,c,CHECK (((lot_entity_type)::text = 'LOT'::text))
+application,application_lot,application_lot_lot_entity_type_not_null,n,NOT NULL lot_entity_type
+application,application_lot,application_lot_lot_kind_fkey,f,FOREIGN KEY (lot_kind) REFERENCES catalogue.lot_kind(code)
+application,application_lot,application_lot_lot_kind_not_null,n,NOT NULL lot_kind
+application,application_lot,application_lot_lot_master_id_lot_entity_type_fkey,f,"FOREIGN KEY (lot_master_id, lot_entity_type) REFERENCES master_entity(master_id, entity_type)"
+application,application_lot,application_lot_lot_role_fkey,f,FOREIGN KEY (lot_role) REFERENCES catalogue.lot_role(code)
+application,application_lot,application_lot_lot_role_not_null,n,NOT NULL lot_role
+application,application_lot,application_lot_lot_text_not_null,n,NOT NULL lot_text
+application,application_lot,application_lot_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,application_lot,application_lot_master_id_not_null,n,NOT NULL master_id
+application,application_lot,application_lot_master_id_seq_key,u,"UNIQUE (master_id, seq)"
+application,application_lot,application_lot_match_state_fkey,f,FOREIGN KEY (match_state) REFERENCES catalogue.lot_match_state(code)
+application,application_lot,application_lot_match_state_not_null,n,NOT NULL match_state
+application,application_lot,application_lot_pkey,p,PRIMARY KEY (id)
+application,application_lot,application_lot_seq_check,c,CHECK ((seq > 0))
+application,application_lot,application_lot_seq_not_null,n,NOT NULL seq
+application,application_lot,application_lot_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,application_lot,application_lot_tahun_kadaster_check,c,CHECK (((tahun_kadaster >= 1900) AND (tahun_kadaster <= 2100)))
+application,application_status,application_status_as_of_not_null,n,NOT NULL as_of
+application,application_status,application_status_check,c,CHECK (((end_on IS NULL) OR (end_on > start_on)))
+application,application_status,application_status_computed_at_not_null,n,NOT NULL computed_at
+application,application_status,application_status_derived_from_conditions_not_null,n,NOT NULL derived_from_conditions
+application,application_status,application_status_derived_from_events_not_null,n,NOT NULL derived_from_events
+application,application_status,application_status_flags_not_null,n,NOT NULL flags
+application,application_status,application_status_id_not_null,n,NOT NULL id
+application,application_status,application_status_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,application_status,application_status_master_id_not_null,n,NOT NULL master_id
+application,application_status,application_status_master_id_rule_version_daterange_excl,x,"EXCLUDE USING gist (master_id WITH =, rule_version WITH =, daterange(start_on, end_on, '[)'::text) WITH &&)"
+application,application_status,application_status_pkey,p,PRIMARY KEY (id)
+application,application_status,application_status_rule_version_fkey,f,FOREIGN KEY (rule_version) REFERENCES catalogue.status_rule(rule_version)
+application,application_status,application_status_rule_version_not_null,n,NOT NULL rule_version
+application,application_status,application_status_start_on_not_null,n,NOT NULL start_on
+application,application_status,application_status_status_code_fkey,f,FOREIGN KEY (status_code) REFERENCES catalogue.status(code)
+application,condition,condition_check,c,CHECK (((extension IS NULL) OR (extension > deadline)))
+application,condition,condition_check1,c,CHECK ((((state)::text = 'PATUH'::text) = (fulfilled_on IS NOT NULL)))
+application,condition,condition_condition_text_not_null,n,NOT NULL condition_text
+application,condition,condition_deadline_not_null,n,NOT NULL deadline
+application,condition,condition_decision_id_fkey,f,FOREIGN KEY (decision_id) REFERENCES application.decision(id)
+application,condition,condition_decision_id_not_null,n,NOT NULL decision_id
+application,condition,condition_decision_id_seq_key,u,"UNIQUE (decision_id, seq)"
+application,condition,condition_id_not_null,n,NOT NULL id
+application,condition,condition_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,condition,condition_master_id_not_null,n,NOT NULL master_id
+application,condition,condition_pkey,p,PRIMARY KEY (id)
+application,condition,condition_seq_check,c,CHECK ((seq > 0))
+application,condition,condition_seq_not_null,n,NOT NULL seq
+application,condition,condition_state_fkey,f,FOREIGN KEY (state) REFERENCES catalogue.condition_state(code)
+application,condition,condition_state_not_null,n,NOT NULL state
+application,decision,decision_check,c,CHECK ((((date_precision)::text = 'DAY'::text) OR (EXTRACT(day FROM decision_date) = (1)::numeric)))
+application,decision,decision_created_at_not_null,n,NOT NULL created_at
+application,decision,decision_date_precision_fkey,f,FOREIGN KEY (date_precision) REFERENCES catalogue.date_precision(code)
+application,decision,decision_date_precision_not_null,n,NOT NULL date_precision
+application,decision,decision_decision_date_not_null,n,NOT NULL decision_date
+application,decision,decision_id_not_null,n,NOT NULL id
+application,decision,decision_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,decision,decision_master_id_not_null,n,NOT NULL master_id
+application,decision,decision_outcome_fkey,f,FOREIGN KEY (outcome) REFERENCES catalogue.decision_outcome(code)
+application,decision,decision_pkey,p,PRIMARY KEY (id)
+application,decision,decision_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,development_item,development_item_area_unit_fkey,f,FOREIGN KEY (area_unit) REFERENCES catalogue.area_unit(code)
+application,development_item,development_item_building_height_check,c,CHECK ((building_height >= (0)::numeric))
+application,development_item,development_item_check,c,CHECK (((floor_area IS NULL) OR (area_unit IS NOT NULL)))
+application,development_item,development_item_copied_at_not_null,n,NOT NULL copied_at
+application,development_item,development_item_floor_area_check,c,CHECK ((floor_area >= (0)::numeric))
+application,development_item,development_item_id_not_null,n,NOT NULL id
+application,development_item,development_item_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,development_item,development_item_master_id_not_null,n,NOT NULL master_id
+application,development_item,development_item_name_not_null,n,NOT NULL name
+application,development_item,development_item_number_of_storeys_check,c,CHECK ((number_of_storeys >= 0))
+application,development_item,development_item_number_of_units_check,c,CHECK ((number_of_units >= 0))
+application,development_item,development_item_pkey,p,PRIMARY KEY (id)
+application,development_item,development_item_source_fkey,f,FOREIGN KEY (source) REFERENCES source_system(code)
+application,development_item,development_item_source_not_null,n,NOT NULL source
+application,development_item,development_item_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,party,party_created_at_not_null,n,NOT NULL created_at
+application,party,party_id_not_null,n,NOT NULL id
+application,party,party_name_not_null,n,NOT NULL name
+application,party,party_party_type_fkey,f,FOREIGN KEY (party_type) REFERENCES catalogue.party_type(code)
+application,party,party_party_type_not_null,n,NOT NULL party_type
+application,party,party_pkey,p,PRIMARY KEY (id)
+application,party_role,party_role_is_primary_not_null,n,NOT NULL is_primary
+application,party_role,party_role_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,party_role,party_role_master_id_not_null,n,NOT NULL master_id
+application,party_role,party_role_party_id_fkey,f,FOREIGN KEY (party_id) REFERENCES application.party(id)
+application,party_role,party_role_party_id_not_null,n,NOT NULL party_id
+application,party_role,party_role_pkey,p,"PRIMARY KEY (master_id, party_id, role)"
+application,party_role,party_role_role_fkey,f,FOREIGN KEY (role) REFERENCES catalogue.party_role(code)
+application,party_role,party_role_role_not_null,n,NOT NULL role
+application,party_role,party_role_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+application,payment,payment_amount_check,c,CHECK ((amount >= (0)::numeric))
+application,payment,payment_copied_at_not_null,n,NOT NULL copied_at
+application,payment,payment_currency_check,c,CHECK ((currency ~ '^[A-Z]{3}$'::text))
+application,payment,payment_currency_not_null,n,NOT NULL currency
+application,payment,payment_id_not_null,n,NOT NULL id
+application,payment,payment_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES application.application(master_id)
+application,payment,payment_master_id_not_null,n,NOT NULL master_id
+application,payment,payment_payment_item_not_null,n,NOT NULL payment_item
+application,payment,payment_pkey,p,PRIMARY KEY (id)
+application,payment,payment_source_fkey,f,FOREIGN KEY (source) REFERENCES source_system(code)
+application,payment,payment_source_not_null,n,NOT NULL source
+application,payment,payment_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+bangunan,app_pb_applications,app_pb_applications_application_id_not_null,n,NOT NULL application_id
+bangunan,app_pb_applications,app_pb_applications_building_category_not_null,n,NOT NULL building_category
+bangunan,app_pb_applications,app_pb_applications_building_use_not_null,n,NOT NULL building_use
+bangunan,app_pb_applications,app_pb_applications_id_not_null,n,NOT NULL id
+bangunan,app_pb_applications,app_pb_applications_pkey,p,PRIMARY KEY (application_id)
+bangunan,app_pb_applications,app_pb_legacy_id_unique,u,UNIQUE (id)
+bangunan,app_pb_applications,bangunan_app_pb_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+bangunan,app_pb_applications,bangunan_app_pb_applications_application_id_unique,u,UNIQUE (application_id)
+bangunan,app_pb_draft_particulars,app_pb_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+bangunan,app_pb_draft_particulars,app_pb_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+bangunan,app_pb_draft_particulars,bangunan_app_pb_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_file_reference_not_null,n,NOT NULL file_reference
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_legacy_ccc_id_not_null,n,NOT NULL legacy_ccc_id
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_link_status_not_null,n,NOT NULL link_status
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_pkey,p,PRIMARY KEY (legacy_ccc_id)
+bangunan,app_pb_legacy_ccc,app_pb_legacy_ccc_source_payload_not_null,n,NOT NULL source_payload
+bangunan,app_pb_legacy_records,app_pb_legacy_records_application_id_not_null,n,NOT NULL application_id
+bangunan,app_pb_legacy_records,app_pb_legacy_records_buildings_payload_not_null,n,NOT NULL buildings_payload
+bangunan,app_pb_legacy_records,app_pb_legacy_records_consultants_payload_not_null,n,NOT NULL consultants_payload
+bangunan,app_pb_legacy_records,app_pb_legacy_records_file_reference_not_null,n,NOT NULL file_reference
+bangunan,app_pb_legacy_records,app_pb_legacy_records_legacy_pmn_id_not_null,n,NOT NULL legacy_pmn_id
+bangunan,app_pb_legacy_records,app_pb_legacy_records_pkey,p,PRIMARY KEY (application_id)
+bangunan,app_pb_legacy_records,app_pb_legacy_records_review_notes_not_null,n,NOT NULL review_notes
+bangunan,app_pb_legacy_records,app_pb_legacy_records_serial_not_null,n,NOT NULL serial
+bangunan,app_pb_legacy_records,app_pb_legacy_records_source_hash_not_null,n,NOT NULL source_hash
+bangunan,app_pb_legacy_records,app_pb_legacy_records_source_payload_not_null,n,NOT NULL source_payload
+bangunan,app_pb_legacy_records,bangunan_app_pb_legacy_records_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+bangunan,app_pb_legacy_records,bangunan_app_pb_legacy_records_legacy_pmn_id_unique,u,UNIQUE (legacy_pmn_id)
+bangunan,app_pb_legacy_unmatched,app_pb_legacy_unmatched_pkey,p,"PRIMARY KEY (source_type, source_id)"
+bangunan,app_pb_legacy_unmatched,app_pb_legacy_unmatched_source_id_not_null,n,NOT NULL source_id
+bangunan,app_pb_legacy_unmatched,app_pb_legacy_unmatched_source_payload_not_null,n,NOT NULL source_payload
+bangunan,app_pb_legacy_unmatched,app_pb_legacy_unmatched_source_type_not_null,n,NOT NULL source_type
+bangunan,legacy_bangunan,legacy_bangunan_bgn_chk_oku_not_null,n,NOT NULL bgn_chk_oku
+bangunan,legacy_bangunan,legacy_bangunan_bgn_chk_ottv_not_null,n,NOT NULL bgn_chk_ottv
+bangunan,legacy_bangunan,legacy_bangunan_bgn_chk_spah_not_null,n,NOT NULL bgn_chk_spah
+bangunan,legacy_bangunan,legacy_bangunan_bgn_id_not_null,n,NOT NULL bgn_id
+bangunan,legacy_bangunan,legacy_bangunan_bgn_jumlah_not_null,n,NOT NULL bgn_jumlah
+bangunan,legacy_bangunan,legacy_bangunan_bgn_luas_not_null,n,NOT NULL bgn_luas
+bangunan,legacy_bangunan,legacy_bangunan_bgn_tingkat_not_null,n,NOT NULL bgn_tingkat
+bangunan,legacy_bangunan,legacy_bangunan_bgn_unit_not_null,n,NOT NULL bgn_unit
+bangunan,legacy_bangunan,legacy_bangunan_pkey,p,PRIMARY KEY (bgn_id)
+bangunan,legacy_bangunan,legacy_bangunan_synced_at_not_null,n,NOT NULL synced_at
+bangunan,legacy_ccc,legacy_ccc_ccc_id_not_null,n,NOT NULL ccc_id
+bangunan,legacy_ccc,legacy_ccc_pkey,p,PRIMARY KEY (ccc_id)
+bangunan,legacy_ccc,legacy_ccc_synced_at_not_null,n,NOT NULL synced_at
+bangunan,legacy_permohonan,bangunan_legacy_permohonan_pmn_no_siri_unique,u,UNIQUE (pmn_no_siri)
+bangunan,legacy_permohonan,legacy_permohonan_is_excluded_test_record_not_null,n,NOT NULL is_excluded_test_record
+bangunan,legacy_permohonan,legacy_permohonan_pkey,p,PRIMARY KEY (pmn_id)
+bangunan,legacy_permohonan,legacy_permohonan_pmn_id_not_null,n,NOT NULL pmn_id
+bangunan,legacy_permohonan,legacy_permohonan_pmn_no_rujukan_not_null,n,NOT NULL pmn_no_rujukan
+bangunan,legacy_permohonan,legacy_permohonan_pmn_no_siri_not_null,n,NOT NULL pmn_no_siri
+bangunan,legacy_permohonan,legacy_permohonan_synced_at_not_null,n,NOT NULL synced_at
+bangunan,legacy_perunding,legacy_perunding_pkey,p,PRIMARY KEY (prd_id)
+bangunan,legacy_perunding,legacy_perunding_prd_id_not_null,n,NOT NULL prd_id
+bangunan,legacy_perunding,legacy_perunding_synced_at_not_null,n,NOT NULL synced_at
+catalogue,application_type,application_type_check,c,CHECK ((((system_of_record)::text = 'MIDR'::text) OR (source_system_code IS NOT NULL)))
+catalogue,application_type,application_type_check1,c,CHECK (((valid_to IS NULL) OR (valid_to >= valid_from)))
+catalogue,application_type,application_type_code_check,c,"CHECK (((code)::text ~ '^[A-Z]{2,10}$'::text))"
+catalogue,application_type,application_type_code_not_null,n,NOT NULL code
+catalogue,application_type,application_type_department_code_fkey,f,FOREIGN KEY (department_code) REFERENCES catalogue.department(code)
+catalogue,application_type,application_type_department_code_not_null,n,NOT NULL department_code
+catalogue,application_type,application_type_geometry_required_not_null,n,NOT NULL geometry_required
+catalogue,application_type,application_type_has_conditions_not_null,n,NOT NULL has_conditions
+catalogue,application_type,application_type_layer_prefix_check,c,CHECK ((layer_prefix ~ '^[A-Z][a-z]$'::text))
+catalogue,application_type,application_type_layer_prefix_key,u,UNIQUE (layer_prefix)
+catalogue,application_type,application_type_lot_rule_check,c,"CHECK (((lot_rule)::text = ANY (ARRAY[('REQUIRED'::character varying)::text, ('OPTIONAL'::character varying)::text, ('NOT_APPLICABLE'::character varying)::text])))"
+catalogue,application_type,application_type_lot_rule_not_null,n,NOT NULL lot_rule
+catalogue,application_type,application_type_name_not_null,n,NOT NULL name
+catalogue,application_type,application_type_pkey,p,PRIMARY KEY (code)
+catalogue,application_type,application_type_source_system_code_fkey,f,FOREIGN KEY (source_system_code) REFERENCES source_system(code)
+catalogue,application_type,application_type_status_rule_version_fkey,f,FOREIGN KEY (status_rule_version) REFERENCES catalogue.status_rule(rule_version)
+catalogue,application_type,application_type_status_rule_version_not_null,n,NOT NULL status_rule_version
+catalogue,application_type,application_type_system_of_record_check,c,"CHECK (((system_of_record)::text = ANY (ARRAY[('EXTERNAL'::character varying)::text, ('MIDR'::character varying)::text])))"
+catalogue,application_type,application_type_system_of_record_not_null,n,NOT NULL system_of_record
+catalogue,application_type,application_type_valid_from_not_null,n,NOT NULL valid_from
+catalogue,application_type_status,application_type_status_pkey,p,"PRIMARY KEY (type_code, status_code)"
+catalogue,application_type_status,application_type_status_status_code_fkey,f,FOREIGN KEY (status_code) REFERENCES catalogue.status(code)
+catalogue,application_type_status,application_type_status_status_code_not_null,n,NOT NULL status_code
+catalogue,application_type_status,application_type_status_type_code_fkey,f,FOREIGN KEY (type_code) REFERENCES catalogue.application_type(code)
+catalogue,application_type_status,application_type_status_type_code_not_null,n,NOT NULL type_code
+catalogue,area_unit,area_unit_code_not_null,n,NOT NULL code
+catalogue,area_unit,area_unit_label_ms_not_null,n,NOT NULL label_ms
+catalogue,area_unit,area_unit_pkey,p,PRIMARY KEY (code)
+catalogue,attribute_definition,attribute_definition_access_level_check,c,"CHECK (((access_level)::text = ANY (ARRAY[('UMUM'::character varying)::text, ('DALAMAN'::character varying)::text, ('TERHAD'::character varying)::text])))"
+catalogue,attribute_definition,attribute_definition_access_level_not_null,n,NOT NULL access_level
+catalogue,attribute_definition,attribute_definition_check,c,CHECK ((((data_type)::text = 'CODE'::text) = (code_list IS NOT NULL)))
+catalogue,attribute_definition,attribute_definition_code_check,c,CHECK (((code)::text ~ '^[a-z][a-z0-9_]*$'::text))
+catalogue,attribute_definition,attribute_definition_code_list_check,c,CHECK (((code_list IS NULL) OR (jsonb_typeof(code_list) = 'array'::text)))
+catalogue,attribute_definition,attribute_definition_code_not_null,n,NOT NULL code
+catalogue,attribute_definition,attribute_definition_data_type_check,c,"CHECK (((data_type)::text = ANY (ARRAY[('TEXT'::character varying)::text, ('INTEGER'::character varying)::text, ('DECIMAL'::character varying)::text, ('DATE'::character varying)::text, ('BOOLEAN'::character varying)::text, ('CODE'::character varying)::text])))"
+catalogue,attribute_definition,attribute_definition_data_type_not_null,n,NOT NULL data_type
+catalogue,attribute_definition,attribute_definition_is_required_not_null,n,NOT NULL is_required
+catalogue,attribute_definition,attribute_definition_label_ms_not_null,n,NOT NULL label_ms
+catalogue,attribute_definition,attribute_definition_max_length_check,c,CHECK ((max_length > 0))
+catalogue,attribute_definition,attribute_definition_pkey,p,"PRIMARY KEY (type_code, code)"
+catalogue,attribute_definition,attribute_definition_sort_order_not_null,n,NOT NULL sort_order
+catalogue,attribute_definition,attribute_definition_type_code_fkey,f,FOREIGN KEY (type_code) REFERENCES catalogue.application_type(code)
+catalogue,attribute_definition,attribute_definition_type_code_not_null,n,NOT NULL type_code
+catalogue,condition_state,condition_state_code_not_null,n,NOT NULL code
+catalogue,condition_state,condition_state_is_met_not_null,n,NOT NULL is_met
+catalogue,condition_state,condition_state_label_ms_not_null,n,NOT NULL label_ms
+catalogue,condition_state,condition_state_pkey,p,PRIMARY KEY (code)
+catalogue,date_precision,date_precision_code_not_null,n,NOT NULL code
+catalogue,date_precision,date_precision_label_ms_not_null,n,NOT NULL label_ms
+catalogue,date_precision,date_precision_pkey,p,PRIMARY KEY (code)
+catalogue,decision_outcome,decision_outcome_code_fkey,f,FOREIGN KEY (code) REFERENCES catalogue.status(code)
+catalogue,decision_outcome,decision_outcome_code_not_null,n,NOT NULL code
+catalogue,decision_outcome,decision_outcome_label_ms_not_null,n,NOT NULL label_ms
+catalogue,decision_outcome,decision_outcome_pkey,p,PRIMARY KEY (code)
+catalogue,department,department_code_check,c,"CHECK (((code)::text ~ '^[A-Z]{2,10}$'::text))"
+catalogue,department,department_code_not_null,n,NOT NULL code
+catalogue,department,department_is_active_not_null,n,NOT NULL is_active
+catalogue,department,department_name_not_null,n,NOT NULL name
+catalogue,department,department_official_code_fkey,f,FOREIGN KEY (official_code) REFERENCES catalogue.department_domain(code)
+catalogue,department,department_official_code_key,u,UNIQUE (official_code)
+catalogue,department,department_pkey,p,PRIMARY KEY (code)
+catalogue,department_domain,department_domain_code_check,c,CHECK (((code)::text ~ '^[0-9]{3}$'::text))
+catalogue,department_domain,department_domain_code_not_null,n,NOT NULL code
+catalogue,department_domain,department_domain_is_active_not_null,n,NOT NULL is_active
+catalogue,department_domain,department_domain_name_not_null,n,NOT NULL name
+catalogue,department_domain,department_domain_pkey,p,PRIMARY KEY (code)
+catalogue,department_source_record,department_source_record_code_fkey,f,FOREIGN KEY (code) REFERENCES catalogue.department_domain(code)
+catalogue,department_source_record,department_source_record_code_not_null,n,NOT NULL code
+catalogue,department_source_record,department_source_record_name_not_null,n,NOT NULL name
+catalogue,department_source_record,department_source_record_pkey,p,"PRIMARY KEY (code, source_status)"
+catalogue,department_source_record,department_source_record_source_status_check,c,"CHECK (((source_status)::text = ANY (ARRAY[('aktif'::character varying)::text, ('tutup'::character varying)::text])))"
+catalogue,department_source_record,department_source_record_source_status_not_null,n,NOT NULL source_status
+catalogue,event_source,event_source_code_not_null,n,NOT NULL code
+catalogue,event_source,event_source_label_ms_not_null,n,NOT NULL label_ms
+catalogue,event_source,event_source_pkey,p,PRIMARY KEY (code)
+catalogue,event_type,event_type_code_check,c,CHECK (((code)::text ~ '^[A-Z_]+$'::text))
+catalogue,event_type,event_type_code_not_null,n,NOT NULL code
+catalogue,event_type,event_type_label_ms_not_null,n,NOT NULL label_ms
+catalogue,event_type,event_type_pkey,p,PRIMARY KEY (code)
+catalogue,geometry_role,geometry_role_code_not_null,n,NOT NULL code
+catalogue,geometry_role,geometry_role_entity_type_fkey,f,FOREIGN KEY (entity_type) REFERENCES entity_type(code)
+catalogue,geometry_role,geometry_role_entity_type_not_null,n,NOT NULL entity_type
+catalogue,geometry_role,geometry_role_label_ms_not_null,n,NOT NULL label_ms
+catalogue,geometry_role,geometry_role_pkey,p,"PRIMARY KEY (entity_type, code)"
+catalogue,locality_basis,locality_basis_code_not_null,n,NOT NULL code
+catalogue,locality_basis,locality_basis_label_ms_not_null,n,NOT NULL label_ms
+catalogue,locality_basis,locality_basis_pkey,p,PRIMARY KEY (code)
+catalogue,location_completeness,location_completeness_code_not_null,n,NOT NULL code
+catalogue,location_completeness,location_completeness_label_ms_not_null,n,NOT NULL label_ms
+catalogue,location_completeness,location_completeness_pkey,p,PRIMARY KEY (code)
+catalogue,location_method,location_method_code_not_null,n,NOT NULL code
+catalogue,location_method,location_method_label_ms_not_null,n,NOT NULL label_ms
+catalogue,location_method,location_method_pkey,p,PRIMARY KEY (code)
+catalogue,lot_kind,lot_kind_code_not_null,n,NOT NULL code
+catalogue,lot_kind,lot_kind_label_ms_not_null,n,NOT NULL label_ms
+catalogue,lot_kind,lot_kind_pkey,p,PRIMARY KEY (code)
+catalogue,lot_match_state,lot_match_state_code_not_null,n,NOT NULL code
+catalogue,lot_match_state,lot_match_state_label_ms_not_null,n,NOT NULL label_ms
+catalogue,lot_match_state,lot_match_state_pkey,p,PRIMARY KEY (code)
+catalogue,lot_role,lot_role_code_not_null,n,NOT NULL code
+catalogue,lot_role,lot_role_label_ms_not_null,n,NOT NULL label_ms
+catalogue,lot_role,lot_role_pkey,p,PRIMARY KEY (code)
+catalogue,party_role,party_role_code_not_null,n,NOT NULL code
+catalogue,party_role,party_role_label_ms_not_null,n,NOT NULL label_ms
+catalogue,party_role,party_role_pkey,p,PRIMARY KEY (code)
+catalogue,party_type,party_type_code_not_null,n,NOT NULL code
+catalogue,party_type,party_type_label_ms_not_null,n,NOT NULL label_ms
+catalogue,party_type,party_type_pkey,p,PRIMARY KEY (code)
+catalogue,relationship_type,relationship_type_code_not_null,n,NOT NULL code
+catalogue,relationship_type,relationship_type_from_type_fkey,f,FOREIGN KEY (from_type) REFERENCES entity_type(code)
+catalogue,relationship_type,relationship_type_from_type_not_null,n,NOT NULL from_type
+catalogue,relationship_type,relationship_type_label_ms_not_null,n,NOT NULL label_ms
+catalogue,relationship_type,relationship_type_pkey,p,PRIMARY KEY (code)
+catalogue,relationship_type,relationship_type_to_type_fkey,f,FOREIGN KEY (to_type) REFERENCES entity_type(code)
+catalogue,relationship_type,relationship_type_to_type_not_null,n,NOT NULL to_type
+catalogue,status,status_code_check,c,CHECK (((code)::text ~ '^[A-Z_]+$'::text))
+catalogue,status,status_code_not_null,n,NOT NULL code
+catalogue,status,status_colour_family_not_null,n,NOT NULL colour_family
+catalogue,status,status_hex_check,c,CHECK ((hex ~ '^#[0-9A-F]{6}$'::text))
+catalogue,status,status_hex_key,u,UNIQUE (hex)
+catalogue,status,status_hex_not_null,n,NOT NULL hex
+catalogue,status,status_label_ms_key,u,UNIQUE (label_ms)
+catalogue,status,status_label_ms_not_null,n,NOT NULL label_ms
+catalogue,status,status_pkey,p,PRIMARY KEY (code)
+catalogue,status,status_sort_order_key,u,UNIQUE (sort_order)
+catalogue,status,status_sort_order_not_null,n,NOT NULL sort_order
+catalogue,status_rule,status_rule_description_not_null,n,NOT NULL description
+catalogue,status_rule,status_rule_pkey,p,PRIMARY KEY (rule_version)
+catalogue,status_rule,status_rule_rule_version_not_null,n,NOT NULL rule_version
+catalogue,status_rule,status_rule_valid_from_not_null,n,NOT NULL valid_from
+catalogue,status_rule_event,status_rule_event_check,c,CHECK (((status_code IS NOT NULL) OR (flag IS NOT NULL)))
+catalogue,status_rule_event,status_rule_event_event_type_fkey,f,FOREIGN KEY (event_type) REFERENCES catalogue.event_type(code)
+catalogue,status_rule_event,status_rule_event_event_type_not_null,n,NOT NULL event_type
+catalogue,status_rule_event,status_rule_event_pkey,p,"PRIMARY KEY (rule_version, event_type)"
+catalogue,status_rule_event,status_rule_event_rule_version_fkey,f,FOREIGN KEY (rule_version) REFERENCES catalogue.status_rule(rule_version)
+catalogue,status_rule_event,status_rule_event_rule_version_not_null,n,NOT NULL rule_version
+catalogue,status_rule_event,status_rule_event_status_code_fkey,f,FOREIGN KEY (status_code) REFERENCES catalogue.status(code)
+catalogue,upi_district,upi_district_code_check,c,CHECK (((code)::text ~ '^[0-9]{2}$'::text))
+catalogue,upi_district,upi_district_code_not_null,n,NOT NULL code
+catalogue,upi_district,upi_district_name_not_null,n,NOT NULL name
+catalogue,upi_district,upi_district_pkey,p,"PRIMARY KEY (state_code, code)"
+catalogue,upi_district,upi_district_state_code_fkey,f,FOREIGN KEY (state_code) REFERENCES catalogue.upi_state(code)
+catalogue,upi_district,upi_district_state_code_not_null,n,NOT NULL state_code
+catalogue,upi_mukim,upi_mukim_code_check,c,CHECK (((code)::text ~ '^[0-9]{2}$'::text))
+catalogue,upi_mukim,upi_mukim_code_not_null,n,NOT NULL code
+catalogue,upi_mukim,upi_mukim_district_code_not_null,n,NOT NULL district_code
+catalogue,upi_mukim,upi_mukim_name_not_null,n,NOT NULL name
+catalogue,upi_mukim,upi_mukim_pkey,p,"PRIMARY KEY (state_code, district_code, code)"
+catalogue,upi_mukim,upi_mukim_state_code_district_code_fkey,f,"FOREIGN KEY (state_code, district_code) REFERENCES catalogue.upi_district(state_code, code)"
+catalogue,upi_mukim,upi_mukim_state_code_not_null,n,NOT NULL state_code
+catalogue,upi_section,upi_section_code_check,c,CHECK (((code)::text ~ '^[0-9]{3}$'::text))
+catalogue,upi_section,upi_section_code_not_null,n,NOT NULL code
+catalogue,upi_section,upi_section_district_code_not_null,n,NOT NULL district_code
+catalogue,upi_section,upi_section_mukim_code_not_null,n,NOT NULL mukim_code
+catalogue,upi_section,upi_section_name_not_null,n,NOT NULL name
+catalogue,upi_section,upi_section_pkey,p,"PRIMARY KEY (state_code, district_code, mukim_code, code)"
+catalogue,upi_section,upi_section_state_code_district_code_mukim_code_fkey,f,"FOREIGN KEY (state_code, district_code, mukim_code) REFERENCES catalogue.upi_mukim(state_code, district_code, code)"
+catalogue,upi_section,upi_section_state_code_not_null,n,NOT NULL state_code
+catalogue,upi_state,upi_state_code_check,c,CHECK (((code)::text ~ '^[0-9]{2}$'::text))
+catalogue,upi_state,upi_state_code_not_null,n,NOT NULL code
+catalogue,upi_state,upi_state_name_not_null,n,NOT NULL name
+catalogue,upi_state,upi_state_pkey,p,PRIMARY KEY (code)
+catalogue,verification_state,verification_state_code_not_null,n,NOT NULL code
+catalogue,verification_state,verification_state_label_ms_not_null,n,NOT NULL label_ms
+catalogue,verification_state,verification_state_pkey,p,PRIMARY KEY (code)
+core,accepted_submissions,accepted_submission_clearance,c,"CHECK ((((clearance_kind)::text = ANY ((ARRAY['paid'::character varying, 'waived'::character varying])::text[])) AND (length(TRIM(BOTH FROM payment_clearance_reference)) > 0) AND (payment_cleared_at <= accepted_at) AND (((clearance_kind)::text <> 'waived'::text) OR (cleared_by IS NOT NULL))))"
+core,accepted_submissions,accepted_submissions_accepted_at_not_null,n,NOT NULL accepted_at
+core,accepted_submissions,accepted_submissions_application_id_not_null,n,NOT NULL application_id
+core,accepted_submissions,accepted_submissions_clearance_kind_not_null,n,NOT NULL clearance_kind
+core,accepted_submissions,accepted_submissions_created_at_not_null,n,NOT NULL created_at
+core,accepted_submissions,accepted_submissions_document_manifest_not_null,n,NOT NULL document_manifest
+core,accepted_submissions,accepted_submissions_document_set_hash_not_null,n,NOT NULL document_set_hash
+core,accepted_submissions,accepted_submissions_id_not_null,n,NOT NULL id
+core,accepted_submissions,accepted_submissions_missing_required_documents_not_null,n,NOT NULL missing_required_documents
+core,accepted_submissions,accepted_submissions_payment_clearance_reference_not_null,n,NOT NULL payment_clearance_reference
+core,accepted_submissions,accepted_submissions_payment_cleared_at_not_null,n,NOT NULL payment_cleared_at
+core,accepted_submissions,accepted_submissions_pkey,p,PRIMARY KEY (id)
+core,accepted_submissions,core_accepted_submissions_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,accepted_submissions,core_accepted_submissions_cleared_by_foreign,f,FOREIGN KEY (cleared_by) REFERENCES users(id) ON DELETE RESTRICT
+core,accepted_submissions,core_accepted_submissions_payment_clearance_reference_unique,u,UNIQUE (payment_clearance_reference)
+core,amira_conversations,amira_conversations_id_not_null,n,NOT NULL id
+core,amira_conversations,amira_conversations_pkey,p,PRIMARY KEY (id)
+core,amira_conversations,amira_conversations_user_id_not_null,n,NOT NULL user_id
+core,amira_conversations,core_amira_conversations_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE CASCADE
+core,amira_conversations,core_amira_conversations_user_id_draft_id_unique,u,"UNIQUE (user_id, draft_id)"
+core,amira_conversations,core_amira_conversations_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+core,amira_guidance_turns,amira_guidance_turns_context_not_null,n,NOT NULL context
+core,amira_guidance_turns,amira_guidance_turns_created_at_not_null,n,NOT NULL created_at
+core,amira_guidance_turns,amira_guidance_turns_heading_not_null,n,NOT NULL heading
+core,amira_guidance_turns,amira_guidance_turns_id_not_null,n,NOT NULL id
+core,amira_guidance_turns,amira_guidance_turns_pkey,p,PRIMARY KEY (id)
+core,amira_guidance_turns,amira_guidance_turns_reply_not_null,n,NOT NULL reply
+core,amira_guidance_turns,amira_guidance_turns_request_id_not_null,n,NOT NULL request_id
+core,amira_guidance_turns,amira_guidance_turns_user_id_not_null,n,NOT NULL user_id
+core,amira_guidance_turns,core_amira_guidance_turns_user_id_context_request_id_unique,u,"UNIQUE (user_id, context, request_id)"
+core,amira_guidance_turns,core_amira_guidance_turns_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+core,amira_messages,amira_messages_body_not_null,n,NOT NULL body
+core,amira_messages,amira_messages_conversation_id_not_null,n,NOT NULL conversation_id
+core,amira_messages,amira_messages_created_at_not_null,n,NOT NULL created_at
+core,amira_messages,amira_messages_fallback_not_null,n,NOT NULL fallback
+core,amira_messages,amira_messages_id_not_null,n,NOT NULL id
+core,amira_messages,amira_messages_mentions_outcome_not_null,n,NOT NULL mentions_outcome
+core,amira_messages,amira_messages_pkey,p,PRIMARY KEY (id)
+core,amira_messages,amira_messages_role_check,c,"CHECK (((role)::text = ANY ((ARRAY['psp'::character varying, 'amira'::character varying])::text[])))"
+core,amira_messages,amira_messages_role_not_null,n,NOT NULL role
+core,amira_messages,core_amira_messages_conversation_id_foreign,f,FOREIGN KEY (conversation_id) REFERENCES amira_conversations(id) ON DELETE CASCADE
+core,applicant_draft_documents,applicant_draft_documents_draft_id_not_null,n,NOT NULL draft_id
+core,applicant_draft_documents,applicant_draft_documents_id_not_null,n,NOT NULL id
+core,applicant_draft_documents,applicant_draft_documents_mime_not_null,n,NOT NULL mime
+core,applicant_draft_documents,applicant_draft_documents_ocr_unavailable_not_null,n,NOT NULL ocr_unavailable
+core,applicant_draft_documents,applicant_draft_documents_ocr_used_not_null,n,NOT NULL ocr_used
+core,applicant_draft_documents,applicant_draft_documents_original_name_not_null,n,NOT NULL original_name
+core,applicant_draft_documents,applicant_draft_documents_path_not_null,n,NOT NULL path
+core,applicant_draft_documents,applicant_draft_documents_pkey,p,PRIMARY KEY (id)
+core,applicant_draft_documents,applicant_draft_documents_precheck_status_not_null,n,NOT NULL precheck_status
+core,applicant_draft_documents,applicant_draft_documents_scan_pending_not_null,n,NOT NULL scan_pending
+core,applicant_draft_documents,applicant_draft_documents_sequence_not_null,n,NOT NULL sequence
+core,applicant_draft_documents,applicant_draft_documents_sha256_not_null,n,NOT NULL sha256
+core,applicant_draft_documents,applicant_draft_documents_size_bytes_not_null,n,NOT NULL size_bytes
+core,applicant_draft_documents,applicant_draft_documents_uploaded_by_not_null,n,NOT NULL uploaded_by
+core,applicant_draft_documents,core_applicant_draft_documents_document_type_id_foreign,f,FOREIGN KEY (document_type_id) REFERENCES document_types(id) ON DELETE RESTRICT
+core,applicant_draft_documents,core_applicant_draft_documents_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+core,applicant_draft_documents,core_applicant_draft_documents_draft_id_item_code_sequence_uniq,u,"UNIQUE (draft_id, item_code, sequence)"
+core,applicant_draft_documents,core_applicant_draft_documents_uploaded_by_foreign,f,FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE RESTRICT
+core,applicant_draft_revisions,applicant_draft_revisions_actor_id_not_null,n,NOT NULL actor_id
+core,applicant_draft_revisions,applicant_draft_revisions_created_at_not_null,n,NOT NULL created_at
+core,applicant_draft_revisions,applicant_draft_revisions_draft_id_not_null,n,NOT NULL draft_id
+core,applicant_draft_revisions,applicant_draft_revisions_id_not_null,n,NOT NULL id
+core,applicant_draft_revisions,applicant_draft_revisions_pkey,p,PRIMARY KEY (id)
+core,applicant_draft_revisions,applicant_draft_revisions_snapshot_not_null,n,NOT NULL snapshot
+core,applicant_draft_revisions,applicant_draft_revisions_version_not_null,n,NOT NULL version
+core,applicant_draft_revisions,core_applicant_draft_revisions_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+core,applicant_draft_revisions,core_applicant_draft_revisions_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+core,applicant_draft_revisions,core_applicant_draft_revisions_draft_id_version_unique,u,"UNIQUE (draft_id, version)"
+core,applicant_drafts,applicant_drafts_id_not_null,n,NOT NULL id
+core,applicant_drafts,applicant_drafts_pkey,p,PRIMARY KEY (id)
+core,applicant_drafts,applicant_drafts_title_not_null,n,NOT NULL title
+core,applicant_drafts,applicant_drafts_title_provisional_not_null,n,NOT NULL title_provisional
+core,applicant_drafts,applicant_drafts_user_id_not_null,n,NOT NULL user_id
+core,applicant_drafts,applicant_drafts_version_not_null,n,NOT NULL version
+core,applicant_drafts,core_applicant_drafts_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE RESTRICT
+core,applicant_drafts,core_applicant_drafts_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+core,application_documents,application_document_revision_unique,u,"UNIQUE (application_id, document_type_id, revision_number)"
+core,application_documents,application_documents_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+core,application_documents,application_documents_application_id_not_null,n,NOT NULL application_id
+core,application_documents,application_documents_checksum_sha256_not_null,n,NOT NULL checksum_sha256
+core,application_documents,application_documents_document_type_id_foreign,f,FOREIGN KEY (document_type_id) REFERENCES document_types(id) ON DELETE RESTRICT
+core,application_documents,application_documents_document_type_id_not_null,n,NOT NULL document_type_id
+core,application_documents,application_documents_id_not_null,n,NOT NULL id
+core,application_documents,application_documents_is_current_not_null,n,NOT NULL is_current
+core,application_documents,application_documents_mime_type_not_null,n,NOT NULL mime_type
+core,application_documents,application_documents_original_name_not_null,n,NOT NULL original_name
+core,application_documents,application_documents_pkey,p,PRIMARY KEY (id)
+core,application_documents,application_documents_revision_number_not_null,n,NOT NULL revision_number
+core,application_documents,application_documents_scan_status_not_null,n,NOT NULL scan_status
+core,application_documents,application_documents_size_bytes_not_null,n,NOT NULL size_bytes
+core,application_documents,application_documents_storage_path_not_null,n,NOT NULL storage_path
+core,application_documents,application_documents_supersedes_id_foreign,f,FOREIGN KEY (supersedes_id) REFERENCES application_documents(id) ON DELETE SET NULL
+core,application_documents,application_documents_uploaded_at_not_null,n,NOT NULL uploaded_at
+core,application_documents,application_documents_uploaded_by_foreign,f,FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL
+core,application_documents,application_documents_verification_status_not_null,n,NOT NULL verification_status
+core,application_documents,application_documents_verified_by_foreign,f,FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL
+core,application_letter_drafts,application_letter_drafts_content_hash_not_null,n,NOT NULL content_hash
+core,application_letter_drafts,application_letter_drafts_content_snapshot_not_null,n,NOT NULL content_snapshot
+core,application_letter_drafts,application_letter_drafts_created_at_not_null,n,NOT NULL created_at
+core,application_letter_drafts,application_letter_drafts_id_not_null,n,NOT NULL id
+core,application_letter_drafts,application_letter_drafts_pkey,p,PRIMARY KEY (id)
+core,application_letter_drafts,application_letter_drafts_recommendation_id_not_null,n,NOT NULL recommendation_id
+core,application_letter_drafts,application_letter_drafts_template_key_not_null,n,NOT NULL template_key
+core,application_letter_drafts,application_letter_drafts_template_version_not_null,n,NOT NULL template_version
+core,application_letter_drafts,core_application_letter_drafts_recommendation_id_foreign,f,FOREIGN KEY (recommendation_id) REFERENCES application_recommendations(id) ON DELETE RESTRICT
+core,application_letter_drafts,core_application_letter_drafts_recommendation_id_unique,u,UNIQUE (recommendation_id)
+core,application_lots,application_lots_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+core,application_lots,application_lots_application_id_lot_id_unique,u,"UNIQUE (application_id, lot_id)"
+core,application_lots,application_lots_application_id_not_null,n,NOT NULL application_id
+core,application_lots,application_lots_id_not_null,n,NOT NULL id
+core,application_lots,application_lots_lot_id_foreign,f,FOREIGN KEY (lot_id) REFERENCES lots(id) ON DELETE RESTRICT
+core,application_lots,application_lots_lot_id_not_null,n,NOT NULL lot_id
+core,application_lots,application_lots_pkey,p,PRIMARY KEY (id)
+core,application_parties,application_parties_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+core,application_parties,application_parties_application_id_not_null,n,NOT NULL application_id
+core,application_parties,application_parties_application_id_party_id_role_unique,u,"UNIQUE (application_id, party_id, role)"
+core,application_parties,application_parties_id_not_null,n,NOT NULL id
+core,application_parties,application_parties_is_primary_not_null,n,NOT NULL is_primary
+core,application_parties,application_parties_party_id_foreign,f,FOREIGN KEY (party_id) REFERENCES parties(id) ON DELETE RESTRICT
+core,application_parties,application_parties_party_id_not_null,n,NOT NULL party_id
+core,application_parties,application_parties_pkey,p,PRIMARY KEY (id)
+core,application_parties,application_parties_role_not_null,n,NOT NULL role
+core,application_parties,application_parties_submitted_snapshot_not_null,n,NOT NULL submitted_snapshot
+core,application_recommendations,application_recommendations_actor_id_not_null,n,NOT NULL actor_id
+core,application_recommendations,application_recommendations_application_id_not_null,n,NOT NULL application_id
+core,application_recommendations,application_recommendations_created_at_not_null,n,NOT NULL created_at
+core,application_recommendations,application_recommendations_evidence_references_not_null,n,NOT NULL evidence_references
+core,application_recommendations,application_recommendations_id_not_null,n,NOT NULL id
+core,application_recommendations,application_recommendations_outcome_not_null,n,NOT NULL outcome
+core,application_recommendations,application_recommendations_pkey,p,PRIMARY KEY (id)
+core,application_recommendations,application_recommendations_reasons_not_null,n,NOT NULL reasons
+core,application_recommendations,application_recommendations_revision_not_null,n,NOT NULL revision
+core,application_recommendations,application_recommendations_source_hash_not_null,n,NOT NULL source_hash
+core,application_recommendations,application_recommendations_source_snapshot_not_null,n,NOT NULL source_snapshot
+core,application_recommendations,core_application_recommendations_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+core,application_recommendations,core_application_recommendations_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,application_recommendations,core_application_recommendations_application_id_revision_unique,u,"UNIQUE (application_id, revision)"
+core,application_sites,application_sites_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+core,application_sites,application_sites_application_id_not_null,n,NOT NULL application_id
+core,application_sites,application_sites_application_id_site_id_unique,u,"UNIQUE (application_id, site_id)"
+core,application_sites,application_sites_id_not_null,n,NOT NULL id
+core,application_sites,application_sites_is_primary_not_null,n,NOT NULL is_primary
+core,application_sites,application_sites_pkey,p,PRIMARY KEY (id)
+core,application_sites,application_sites_site_id_foreign,f,FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE RESTRICT
+core,application_sites,application_sites_site_id_not_null,n,NOT NULL site_id
+core,application_types,application_types_id_not_null,n,NOT NULL id
+core,application_types,application_types_is_active_not_null,n,NOT NULL is_active
+core,application_types,application_types_name_not_null,n,NOT NULL name
+core,application_types,application_types_pkey,p,PRIMARY KEY (id)
+core,application_types,application_types_primary_department_id_foreign,f,FOREIGN KEY (primary_department_id) REFERENCES departments(id)
+core,application_types,application_types_primary_department_id_not_null,n,NOT NULL primary_department_id
+core,applications,applications_application_reference_not_null,n,NOT NULL application_reference
+core,applications,applications_application_reference_unique,u,UNIQUE (application_reference)
+core,applications,applications_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id)
+core,applications,applications_application_type_id_not_null,n,NOT NULL application_type_id
+core,applications,applications_assigned_to_foreign,f,FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
+core,applications,applications_current_stage_not_null,n,NOT NULL current_stage
+core,applications,applications_current_status_not_null,n,NOT NULL current_status
+core,applications,applications_development_case_id_foreign,f,FOREIGN KEY (development_case_id) REFERENCES development_cases(id) ON DELETE SET NULL
+core,applications,applications_id_not_null,n,NOT NULL id
+core,applications,applications_pkey,p,PRIMARY KEY (id)
+core,applications,applications_priority_not_null,n,NOT NULL priority
+core,applications,applications_responsible_department_id_foreign,f,FOREIGN KEY (responsible_department_id) REFERENCES departments(id)
+core,applications,applications_responsible_department_id_not_null,n,NOT NULL responsible_department_id
+core,applications,applications_row_version_not_null,n,NOT NULL row_version
+core,applications,applications_submission_date_not_null,n,NOT NULL submission_date
+core,applications,applications_submission_year_not_null,n,NOT NULL submission_year
+core,applications,applications_title_not_null,n,NOT NULL title
+core,applications,applications_workflow_template_id_foreign,f,FOREIGN KEY (workflow_template_id) REFERENCES workflow_templates(id)
+core,audit_event,audit_event_action_not_null,n,NOT NULL action
+core,audit_event,audit_event_id_not_null,n,NOT NULL id
+core,audit_event,audit_event_occurred_at_not_null,n,NOT NULL occurred_at
+core,audit_event,audit_event_pkey,p,PRIMARY KEY (id)
+core,audit_event,audit_event_subject_type_not_null,n,NOT NULL subject_type
+core,audit_logs,audit_logs_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+core,audit_logs,audit_logs_auditable_id_not_null,n,NOT NULL auditable_id
+core,audit_logs,audit_logs_auditable_type_not_null,n,NOT NULL auditable_type
+core,audit_logs,audit_logs_created_at_not_null,n,NOT NULL created_at
+core,audit_logs,audit_logs_event_not_null,n,NOT NULL event
+core,audit_logs,audit_logs_id_not_null,n,NOT NULL id
+core,audit_logs,audit_logs_pkey,p,PRIMARY KEY (id)
+core,check_payments,check_payment_status,c,"CHECK ((((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'cancelled'::character varying])::text[])) AND (((status)::text <> 'paid'::text) OR ((paid_at IS NOT NULL) AND (gateway_event_id IS NOT NULL)))))"
+core,check_payments,check_payment_waiver,c,"CHECK ((((clearance_kind)::text = ANY ((ARRAY['paid'::character varying, 'waived'::character varying])::text[])) AND (((clearance_kind)::text <> 'waived'::text) OR ((waived_by IS NOT NULL) AND (waiver_reason IS NOT NULL) AND (amount_sen = 0)))))"
+core,check_payments,check_payments_amount_sen_not_null,n,NOT NULL amount_sen
+core,check_payments,check_payments_clearance_kind_not_null,n,NOT NULL clearance_kind
+core,check_payments,check_payments_draft_id_not_null,n,NOT NULL draft_id
+core,check_payments,check_payments_gateway_not_null,n,NOT NULL gateway
+core,check_payments,check_payments_id_not_null,n,NOT NULL id
+core,check_payments,check_payments_pkey,p,PRIMARY KEY (id)
+core,check_payments,check_payments_reference_not_null,n,NOT NULL reference
+core,check_payments,check_payments_status_not_null,n,NOT NULL status
+core,check_payments,check_payments_user_id_not_null,n,NOT NULL user_id
+core,check_payments,core_check_payments_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+core,check_payments,core_check_payments_gateway_event_id_unique,u,UNIQUE (gateway_event_id)
+core,check_payments,core_check_payments_reference_unique,u,UNIQUE (reference)
+core,check_payments,core_check_payments_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+core,check_payments,core_check_payments_waived_by_foreign,f,FOREIGN KEY (waived_by) REFERENCES users(id) ON DELETE RESTRICT
+core,complete_cadastral,complete_cadastral_fid_not_null,n,NOT NULL fid
+core,complete_cadastral,complete_cadastral_pk,p,PRIMARY KEY (fid)
+core,completeness_items,app_pkm_completeness_items_checked_by_foreign,f,FOREIGN KEY (checked_by) REFERENCES users(id) ON DELETE SET NULL
+core,completeness_items,app_pkm_completeness_items_document_requirement_id_foreign,f,FOREIGN KEY (document_requirement_id) REFERENCES document_requirements(id) ON DELETE SET NULL
+core,completeness_items,app_pkm_completeness_items_document_type_id_foreign,f,FOREIGN KEY (document_type_id) REFERENCES document_types(id) ON DELETE RESTRICT
+core,completeness_items,app_pkm_completeness_items_document_type_id_not_null,n,NOT NULL document_type_id
+core,completeness_items,app_pkm_completeness_items_id_not_null,n,NOT NULL id
+core,completeness_items,app_pkm_completeness_items_is_required_not_null,n,NOT NULL is_required
+core,completeness_items,app_pkm_completeness_items_pkey,p,PRIMARY KEY (id)
+core,completeness_items,app_pkm_completeness_items_requirement_name_not_null,n,NOT NULL requirement_name
+core,completeness_items,app_pkm_completeness_items_review_id_document_type_id_unique,u,"UNIQUE (review_id, document_type_id)"
+core,completeness_items,app_pkm_completeness_items_review_id_foreign,f,FOREIGN KEY (review_id) REFERENCES completeness_reviews(id) ON DELETE RESTRICT
+core,completeness_items,app_pkm_completeness_items_review_id_not_null,n,NOT NULL review_id
+core,completeness_items,app_pkm_completeness_items_status_not_null,n,NOT NULL status
+core,completeness_reviews,app_pkm_completeness_reviews_application_id_cycle_number_unique,u,"UNIQUE (application_id, cycle_number)"
+core,completeness_reviews,app_pkm_completeness_reviews_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,completeness_reviews,app_pkm_completeness_reviews_application_id_not_null,n,NOT NULL application_id
+core,completeness_reviews,app_pkm_completeness_reviews_cycle_number_not_null,n,NOT NULL cycle_number
+core,completeness_reviews,app_pkm_completeness_reviews_decided_by_foreign,f,FOREIGN KEY (decided_by) REFERENCES users(id) ON DELETE SET NULL
+core,completeness_reviews,app_pkm_completeness_reviews_id_not_null,n,NOT NULL id
+core,completeness_reviews,app_pkm_completeness_reviews_opened_at_not_null,n,NOT NULL opened_at
+core,completeness_reviews,app_pkm_completeness_reviews_opened_by_foreign,f,FOREIGN KEY (opened_by) REFERENCES users(id) ON DELETE SET NULL
+core,completeness_reviews,app_pkm_completeness_reviews_pkey,p,PRIMARY KEY (id)
+core,completeness_reviews,app_pkm_completeness_reviews_status_not_null,n,NOT NULL status
+core,departments,departments_id_not_null,n,NOT NULL id
+core,departments,departments_is_active_not_null,n,NOT NULL is_active
+core,departments,departments_name_not_null,n,NOT NULL name
+core,departments,departments_pkey,p,PRIMARY KEY (id)
+core,development_cases,development_cases_id_not_null,n,NOT NULL id
+core,development_cases,development_cases_overall_status_not_null,n,NOT NULL overall_status
+core,development_cases,development_cases_pkey,p,PRIMARY KEY (id)
+core,development_cases,development_cases_reference_not_null,n,NOT NULL reference
+core,development_cases,development_cases_reference_unique,u,UNIQUE (reference)
+core,development_cases,development_cases_title_not_null,n,NOT NULL title
+core,document_catalogues,core_document_catalogues_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE RESTRICT
+core,document_catalogues,core_document_catalogues_confirmed_by_foreign,f,FOREIGN KEY (confirmed_by) REFERENCES users(id) ON DELETE RESTRICT
+core,document_catalogues,document_catalogues_application_type_id_not_null,n,NOT NULL application_type_id
+core,document_catalogues,document_catalogues_confirmed_at_not_null,n,NOT NULL confirmed_at
+core,document_catalogues,document_catalogues_confirmed_by_not_null,n,NOT NULL confirmed_by
+core,document_catalogues,document_catalogues_pkey,p,PRIMARY KEY (application_type_id)
+core,document_catalogues,document_catalogues_source_reference_not_null,n,NOT NULL source_reference
+core,document_catalogues,document_catalogues_version_not_null,n,NOT NULL version
+core,document_checklist_items,core_document_checklist_items_checked_by_foreign,f,FOREIGN KEY (checked_by) REFERENCES users(id) ON DELETE RESTRICT
+core,document_checklist_items,core_document_checklist_items_checklist_id_document_type_id_uni,u,"UNIQUE (checklist_id, document_type_id)"
+core,document_checklist_items,core_document_checklist_items_checklist_id_foreign,f,FOREIGN KEY (checklist_id) REFERENCES document_checklists(id) ON DELETE RESTRICT
+core,document_checklist_items,core_document_checklist_items_document_id_foreign,f,FOREIGN KEY (document_id) REFERENCES application_documents(id) ON DELETE RESTRICT
+core,document_checklist_items,core_document_checklist_items_document_type_id_foreign,f,FOREIGN KEY (document_type_id) REFERENCES document_types(id) ON DELETE RESTRICT
+core,document_checklist_items,document_checklist_items_allowed_extensions_not_null,n,NOT NULL allowed_extensions
+core,document_checklist_items,document_checklist_items_checklist_id_not_null,n,NOT NULL checklist_id
+core,document_checklist_items,document_checklist_items_document_name_not_null,n,NOT NULL document_name
+core,document_checklist_items,document_checklist_items_document_type_id_not_null,n,NOT NULL document_type_id
+core,document_checklist_items,document_checklist_items_id_not_null,n,NOT NULL id
+core,document_checklist_items,document_checklist_items_is_required_not_null,n,NOT NULL is_required
+core,document_checklist_items,document_checklist_items_max_file_size_kb_not_null,n,NOT NULL max_file_size_kb
+core,document_checklist_items,document_checklist_items_pkey,p,PRIMARY KEY (id)
+core,document_checklist_items,document_checklist_items_sort_order_not_null,n,NOT NULL sort_order
+core,document_checklist_items,document_checklist_items_status_not_null,n,NOT NULL status
+core,document_checklists,core_document_checklists_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,document_checklists,core_document_checklists_application_id_unique,u,UNIQUE (application_id)
+core,document_checklists,core_document_checklists_opened_by_foreign,f,FOREIGN KEY (opened_by) REFERENCES users(id) ON DELETE RESTRICT
+core,document_checklists,document_checklists_application_id_not_null,n,NOT NULL application_id
+core,document_checklists,document_checklists_catalogue_version_not_null,n,NOT NULL catalogue_version
+core,document_checklists,document_checklists_id_not_null,n,NOT NULL id
+core,document_checklists,document_checklists_opened_at_not_null,n,NOT NULL opened_at
+core,document_checklists,document_checklists_opened_by_not_null,n,NOT NULL opened_by
+core,document_checklists,document_checklists_pkey,p,PRIMARY KEY (id)
+core,document_checklists,document_checklists_source_reference_not_null,n,NOT NULL source_reference
+core,document_checklists,document_checklists_status_not_null,n,NOT NULL status
+core,document_requirements,document_requirements_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE CASCADE
+core,document_requirements,document_requirements_application_type_id_not_null,n,NOT NULL application_type_id
+core,document_requirements,document_requirements_document_type_id_foreign,f,FOREIGN KEY (document_type_id) REFERENCES document_types(id) ON DELETE CASCADE
+core,document_requirements,document_requirements_document_type_id_not_null,n,NOT NULL document_type_id
+core,document_requirements,document_requirements_id_not_null,n,NOT NULL id
+core,document_requirements,document_requirements_is_active_not_null,n,NOT NULL is_active
+core,document_requirements,document_requirements_is_required_not_null,n,NOT NULL is_required
+core,document_requirements,document_requirements_max_files_not_null,n,NOT NULL max_files
+core,document_requirements,document_requirements_pkey,p,PRIMARY KEY (id)
+core,document_requirements,document_requirements_sort_order_not_null,n,NOT NULL sort_order
+core,document_types,document_types_allowed_extensions_not_null,n,NOT NULL allowed_extensions
+core,document_types,document_types_code_not_null,n,NOT NULL code
+core,document_types,document_types_code_unique,u,UNIQUE (code)
+core,document_types,document_types_id_not_null,n,NOT NULL id
+core,document_types,document_types_is_active_not_null,n,NOT NULL is_active
+core,document_types,document_types_max_file_size_kb_not_null,n,NOT NULL max_file_size_kb
+core,document_types,document_types_name_not_null,n,NOT NULL name
+core,document_types,document_types_pkey,p,PRIMARY KEY (id)
+core,entity_type,entity_type_code_check,c,"CHECK (((code)::text ~ '^[A-Z]{2,5}$'::text))"
+core,entity_type,entity_type_code_not_null,n,NOT NULL code
+core,entity_type,entity_type_geometry_rule_check,c,"CHECK (((geometry_rule)::text = ANY (ARRAY[('POLYGON'::character varying)::text, ('POINT'::character varying)::text, ('LINE'::character varying)::text, ('NONE'::character varying)::text, ('ANY'::character varying)::text])))"
+core,entity_type,entity_type_geometry_rule_not_null,n,NOT NULL geometry_rule
+core,entity_type,entity_type_is_active_not_null,n,NOT NULL is_active
+core,entity_type,entity_type_name_not_null,n,NOT NULL name
+core,entity_type,entity_type_pkey,p,PRIMARY KEY (code)
+core,external_identities,core_external_identities_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id)
+core,external_identities,external_identities_active_not_null,n,NOT NULL active
+core,external_identities,external_identities_environment_not_null,n,NOT NULL environment
+core,external_identities,external_identities_id_not_null,n,NOT NULL id
+core,external_identities,external_identities_issuer_not_null,n,NOT NULL issuer
+core,external_identities,external_identities_official_name_not_null,n,NOT NULL official_name
+core,external_identities,external_identities_pkey,p,PRIMARY KEY (id)
+core,external_identities,external_identities_provider_not_null,n,NOT NULL provider
+core,external_identities,external_identities_subject_not_null,n,NOT NULL subject
+core,external_identities,external_identities_user_id_not_null,n,NOT NULL user_id
+core,external_identities,identity_provider_subject_unique,u,"UNIQUE (provider, issuer, subject)"
+core,external_identities,identity_user_environment_unique,u,"UNIQUE (user_id, provider, environment)"
+core,geometry_version,geometry_version_check,c,CHECK (((valid_to IS NULL) OR (valid_to > valid_from)))
+core,geometry_version,geometry_version_check1,c,CHECK (((NOT is_current) OR (valid_to IS NULL)))
+core,geometry_version,geometry_version_entity_type_not_null,n,NOT NULL entity_type
+core,geometry_version,geometry_version_entity_type_role_fkey,f,"FOREIGN KEY (entity_type, role) REFERENCES catalogue.geometry_role(entity_type, code)"
+core,geometry_version,geometry_version_geom_not_null,n,NOT NULL geom
+core,geometry_version,geometry_version_id_not_null,n,NOT NULL id
+core,geometry_version,geometry_version_is_current_not_null,n,NOT NULL is_current
+core,geometry_version,geometry_version_master_id_entity_type_fkey,f,"FOREIGN KEY (master_id, entity_type) REFERENCES master_entity(master_id, entity_type)"
+core,geometry_version,geometry_version_master_id_not_null,n,NOT NULL master_id
+core,geometry_version,geometry_version_pkey,p,PRIMARY KEY (id)
+core,geometry_version,geometry_version_point_role,c,CHECK ((((role)::text <> 'TITIK_ANGGARAN'::text) OR (geometrytype(geom) = 'POINT'::text)))
+core,geometry_version,geometry_version_role_not_null,n,NOT NULL role
+core,geometry_version,geometry_version_source_crs_not_null,n,NOT NULL source_crs
+core,geometry_version,geometry_version_source_not_null,n,NOT NULL source
+core,geometry_version,geometry_version_valid_from_not_null,n,NOT NULL valid_from
+core,gis_features,core_gis_features_snapshot_id_foreign,f,FOREIGN KEY (snapshot_id) REFERENCES gis_layer_snapshots(id) ON DELETE CASCADE
+core,gis_features,gis_features_attributes_not_null,n,NOT NULL attributes
+core,gis_features,gis_features_geom_not_null,n,NOT NULL geom
+core,gis_features,gis_features_geom_web_not_null,n,NOT NULL geom_web
+core,gis_features,gis_features_id_not_null,n,NOT NULL id
+core,gis_features,gis_features_pkey,p,PRIMARY KEY (id)
+core,gis_features,gis_features_snapshot_id_not_null,n,NOT NULL snapshot_id
+core,gis_layer_snapshots,core_gis_layer_snapshots_layer_id_foreign,f,FOREIGN KEY (layer_id) REFERENCES gis_layers(id) ON DELETE CASCADE
+core,gis_layer_snapshots,core_gis_layer_snapshots_triggered_by_foreign,f,FOREIGN KEY (triggered_by) REFERENCES users(id) ON DELETE SET NULL
+core,gis_layer_snapshots,gis_layer_snapshots_feature_count_not_null,n,NOT NULL feature_count
+core,gis_layer_snapshots,gis_layer_snapshots_id_not_null,n,NOT NULL id
+core,gis_layer_snapshots,gis_layer_snapshots_layer_id_not_null,n,NOT NULL layer_id
+core,gis_layer_snapshots,gis_layer_snapshots_pkey,p,PRIMARY KEY (id)
+core,gis_layer_snapshots,gis_layer_snapshots_status_not_null,n,NOT NULL status
+core,gis_layers,core_gis_layers_active_snapshot_id_foreign,f,FOREIGN KEY (active_snapshot_id) REFERENCES gis_layer_snapshots(id) ON DELETE SET NULL
+core,gis_layers,gis_layers_id_not_null,n,NOT NULL id
+core,gis_layers,gis_layers_is_active_not_null,n,NOT NULL is_active
+core,gis_layers,gis_layers_kind_not_null,n,NOT NULL kind
+core,gis_layers,gis_layers_label_not_null,n,NOT NULL label
+core,gis_layers,gis_layers_pkey,p,PRIMARY KEY (id)
+core,gis_layers,gis_layers_sort_order_not_null,n,NOT NULL sort_order
+core,gis_layers,gis_layers_source_url_not_null,n,NOT NULL source_url
+core,gis_layers,gis_layers_where_clause_not_null,n,NOT NULL where_clause
+core,identity_challenges,core_identity_challenges_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id)
+core,identity_challenges,identity_challenges_active_not_null,n,NOT NULL active
+core,identity_challenges,identity_challenges_attempts_not_null,n,NOT NULL attempts
+core,identity_challenges,identity_challenges_browser_not_null,n,NOT NULL browser
+core,identity_challenges,identity_challenges_created_at_not_null,n,NOT NULL created_at
+core,identity_challenges,identity_challenges_digest_not_null,n,NOT NULL digest
+core,identity_challenges,identity_challenges_expires_at_not_null,n,NOT NULL expires_at
+core,identity_challenges,identity_challenges_id_not_null,n,NOT NULL id
+core,identity_challenges,identity_challenges_key_version_not_null,n,NOT NULL key_version
+core,identity_challenges,identity_challenges_lookup_not_null,n,NOT NULL lookup
+core,identity_challenges,identity_challenges_pkey,p,PRIMARY KEY (id)
+core,identity_challenges,identity_challenges_purpose_not_null,n,NOT NULL purpose
+core,identity_login_contacts,core_identity_login_contacts_lookup_unique,u,UNIQUE (lookup)
+core,identity_login_contacts,core_identity_login_contacts_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id)
+core,identity_login_contacts,core_identity_login_contacts_user_id_unique,u,UNIQUE (user_id)
+core,identity_login_contacts,identity_login_contacts_active_not_null,n,NOT NULL active
+core,identity_login_contacts,identity_login_contacts_destination_not_null,n,NOT NULL destination
+core,identity_login_contacts,identity_login_contacts_id_not_null,n,NOT NULL id
+core,identity_login_contacts,identity_login_contacts_key_version_not_null,n,NOT NULL key_version
+core,identity_login_contacts,identity_login_contacts_lookup_not_null,n,NOT NULL lookup
+core,identity_login_contacts,identity_login_contacts_pkey,p,PRIMARY KEY (id)
+core,identity_login_contacts,identity_login_contacts_user_id_not_null,n,NOT NULL user_id
+core,identity_login_contacts,identity_login_contacts_verified_at_not_null,n,NOT NULL verified_at
+core,identity_transactions,core_identity_transactions_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id)
+core,identity_transactions,identity_transactions_browser_not_null,n,NOT NULL browser
+core,identity_transactions,identity_transactions_expires_at_not_null,n,NOT NULL expires_at
+core,identity_transactions,identity_transactions_id_not_null,n,NOT NULL id
+core,identity_transactions,identity_transactions_intent_not_null,n,NOT NULL intent
+core,identity_transactions,identity_transactions_payload_not_null,n,NOT NULL payload
+core,identity_transactions,identity_transactions_pkey,p,PRIMARY KEY (id)
+core,identity_transactions,identity_transactions_stage_not_null,n,NOT NULL stage
+core,import_batch,import_batch_batch_id_not_null,n,NOT NULL batch_id
+core,import_batch,import_batch_dataset_id_fkey,f,FOREIGN KEY (dataset_id) REFERENCES source_dataset(id)
+core,import_batch,import_batch_dataset_id_not_null,n,NOT NULL dataset_id
+core,import_batch,import_batch_pkey,p,PRIMARY KEY (batch_id)
+core,import_batch,import_batch_rows_failed_check,c,CHECK ((rows_failed >= 0))
+core,import_batch,import_batch_rows_loaded_check,c,CHECK ((rows_loaded >= 0))
+core,import_batch,import_batch_rows_read_check,c,CHECK ((rows_read >= 0))
+core,import_batch,import_batch_rows_skipped_check,c,CHECK ((rows_skipped >= 0))
+core,import_batch,import_batch_source_sha256_check,c,CHECK ((source_sha256 ~ '^[0-9a-f]{64}$'::text))
+core,import_batch,import_batch_started_at_not_null,n,NOT NULL started_at
+core,import_batch,import_batch_status_check,c,"CHECK (((status)::text = ANY (ARRAY[('BERJALAN'::character varying)::text, ('SIAP'::character varying)::text, ('GAGAL'::character varying)::text])))"
+core,import_batch,import_batch_status_not_null,n,NOT NULL status
+core,library_chunks,core_library_chunks_version_id_chunk_no_unique,u,"UNIQUE (version_id, chunk_no)"
+core,library_chunks,core_library_chunks_version_id_foreign,f,FOREIGN KEY (version_id) REFERENCES library_document_versions(id) ON DELETE CASCADE
+core,library_chunks,library_chunks_body_not_null,n,NOT NULL body
+core,library_chunks,library_chunks_chunk_no_not_null,n,NOT NULL chunk_no
+core,library_chunks,library_chunks_document_id_not_null,n,NOT NULL document_id
+core,library_chunks,library_chunks_id_not_null,n,NOT NULL id
+core,library_chunks,library_chunks_pkey,p,PRIMARY KEY (id)
+core,library_chunks,library_chunks_version_id_not_null,n,NOT NULL version_id
+core,library_document_application_types,core_library_document_application_types_application_type_id_for,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE RESTRICT
+core,library_document_application_types,core_library_document_application_types_document_id_foreign,f,FOREIGN KEY (document_id) REFERENCES library_documents(id) ON DELETE CASCADE
+core,library_document_application_types,library_document_application_types_application_type_id_not_null,n,NOT NULL application_type_id
+core,library_document_application_types,library_document_application_types_document_id_not_null,n,NOT NULL document_id
+core,library_document_application_types,library_document_application_types_pkey,p,"PRIMARY KEY (document_id, application_type_id)"
+core,library_document_versions,core_library_document_versions_document_id_foreign,f,FOREIGN KEY (document_id) REFERENCES library_documents(id) ON DELETE RESTRICT
+core,library_document_versions,core_library_document_versions_document_id_version_unique,u,"UNIQUE (document_id, version)"
+core,library_document_versions,core_library_document_versions_uploaded_by_foreign,f,FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE RESTRICT
+core,library_document_versions,library_document_versions_created_at_not_null,n,NOT NULL created_at
+core,library_document_versions,library_document_versions_document_id_not_null,n,NOT NULL document_id
+core,library_document_versions,library_document_versions_id_not_null,n,NOT NULL id
+core,library_document_versions,library_document_versions_original_name_not_null,n,NOT NULL original_name
+core,library_document_versions,library_document_versions_path_not_null,n,NOT NULL path
+core,library_document_versions,library_document_versions_pkey,p,PRIMARY KEY (id)
+core,library_document_versions,library_document_versions_sha256_not_null,n,NOT NULL sha256
+core,library_document_versions,library_document_versions_size_bytes_not_null,n,NOT NULL size_bytes
+core,library_document_versions,library_document_versions_uploaded_by_not_null,n,NOT NULL uploaded_by
+core,library_document_versions,library_document_versions_version_not_null,n,NOT NULL version
+core,library_documents,core_library_documents_created_by_foreign,f,FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
+core,library_documents,core_library_documents_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE RESTRICT
+core,library_documents,core_library_documents_retired_by_foreign,f,FOREIGN KEY (retired_by) REFERENCES users(id) ON DELETE RESTRICT
+core,library_documents,library_documents_category_not_null,n,NOT NULL category
+core,library_documents,library_documents_created_by_not_null,n,NOT NULL created_by
+core,library_documents,library_documents_current_version_not_null,n,NOT NULL current_version
+core,library_documents,library_documents_department_id_not_null,n,NOT NULL department_id
+core,library_documents,library_documents_id_not_null,n,NOT NULL id
+core,library_documents,library_documents_pkey,p,PRIMARY KEY (id)
+core,library_documents,library_documents_status_check,c,"CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'retired'::character varying])::text[])))"
+core,library_documents,library_documents_status_not_null,n,NOT NULL status
+core,library_documents,library_documents_title_not_null,n,NOT NULL title
+core,library_documents,library_documents_visibility_check,c,"CHECK (((visibility)::text = ANY ((ARRAY['public'::character varying, 'internal'::character varying])::text[])))"
+core,library_documents,library_documents_visibility_not_null,n,NOT NULL visibility
+core,lots,lots_district_not_null,n,NOT NULL district
+core,lots,lots_id_not_null,n,NOT NULL id
+core,lots,lots_land_area_unit_not_null,n,NOT NULL land_area_unit
+core,lots,lots_lot_number_not_null,n,NOT NULL lot_number
+core,lots,lots_mukim_not_null,n,NOT NULL mukim
+core,lots,lots_pkey,p,PRIMARY KEY (id)
+core,lots,lots_state_not_null,n,NOT NULL state
+core,master_entity,master_entity_check,c,"CHECK ((split_part((master_id)::text, '-'::text, 2) = (entity_type)::text))"
+core,master_entity,master_entity_check1,c,CHECK ((((lifecycle_state)::text = 'BERSARA'::text) = (retired_at IS NOT NULL)))
+core,master_entity,master_entity_check2,c,CHECK (((replaced_by IS NULL) OR ((replaced_by)::text <> (master_id)::text)))
+core,master_entity,master_entity_created_at_not_null,n,NOT NULL created_at
+core,master_entity,master_entity_entity_type_fkey,f,FOREIGN KEY (entity_type) REFERENCES entity_type(code)
+core,master_entity,master_entity_entity_type_not_null,n,NOT NULL entity_type
+core,master_entity,master_entity_lifecycle_state_check,c,"CHECK (((lifecycle_state)::text = ANY (ARRAY[('AKTIF'::character varying)::text, ('BERSARA'::character varying)::text])))"
+core,master_entity,master_entity_lifecycle_state_not_null,n,NOT NULL lifecycle_state
+core,master_entity,master_entity_master_id_check,c,"CHECK (((master_id)::text ~ '^MBSP-[A-Z]{2,5}-[0-9]{8}$'::text))"
+core,master_entity,master_entity_master_id_entity_type_key,u,"UNIQUE (master_id, entity_type)"
+core,master_entity,master_entity_master_id_not_null,n,NOT NULL master_id
+core,master_entity,master_entity_pkey,p,PRIMARY KEY (master_id)
+core,master_entity,master_entity_replaced_by_fkey,f,FOREIGN KEY (replaced_by) REFERENCES master_entity(master_id)
+core,master_id_counter,master_id_counter_entity_type_fkey,f,FOREIGN KEY (entity_type) REFERENCES entity_type(code)
+core,master_id_counter,master_id_counter_entity_type_not_null,n,NOT NULL entity_type
+core,master_id_counter,master_id_counter_last_number_check,c,CHECK (((last_number >= 0) AND (last_number <= 99999999)))
+core,master_id_counter,master_id_counter_last_number_not_null,n,NOT NULL last_number
+core,master_id_counter,master_id_counter_pkey,p,PRIMARY KEY (entity_type)
+core,merge_event,merge_event_approver_not_null,n,NOT NULL approver
+core,merge_event,merge_event_created_at_not_null,n,NOT NULL created_at
+core,merge_event,merge_event_id_not_null,n,NOT NULL id
+core,merge_event,merge_event_merged_check,c,CHECK ((cardinality(merged) > 0))
+core,merge_event,merge_event_merged_not_null,n,NOT NULL merged
+core,merge_event,merge_event_pkey,p,PRIMARY KEY (id)
+core,merge_event,merge_event_reason_not_null,n,NOT NULL reason
+core,merge_event,merge_event_reversal_of_fkey,f,FOREIGN KEY (reversal_of) REFERENCES merge_event(id)
+core,merge_event,merge_event_survivor_fkey,f,FOREIGN KEY (survivor) REFERENCES master_entity(master_id)
+core,merge_event,merge_event_survivor_not_null,n,NOT NULL survivor
+core,officer_task_actions,core_officer_task_actions_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+core,officer_task_actions,core_officer_task_actions_task_id_foreign,f,FOREIGN KEY (task_id) REFERENCES officer_tasks(id) ON DELETE RESTRICT
+core,officer_task_actions,core_officer_task_actions_task_id_revision_unique,u,"UNIQUE (task_id, revision)"
+core,officer_task_actions,officer_task_actions_action_not_null,n,NOT NULL action
+core,officer_task_actions,officer_task_actions_actor_id_not_null,n,NOT NULL actor_id
+core,officer_task_actions,officer_task_actions_after_values_not_null,n,NOT NULL after_values
+core,officer_task_actions,officer_task_actions_before_values_not_null,n,NOT NULL before_values
+core,officer_task_actions,officer_task_actions_created_at_not_null,n,NOT NULL created_at
+core,officer_task_actions,officer_task_actions_evidence_not_null,n,NOT NULL evidence
+core,officer_task_actions,officer_task_actions_id_not_null,n,NOT NULL id
+core,officer_task_actions,officer_task_actions_pkey,p,PRIMARY KEY (id)
+core,officer_task_actions,officer_task_actions_revision_not_null,n,NOT NULL revision
+core,officer_task_actions,officer_task_actions_task_id_not_null,n,NOT NULL task_id
+core,officer_task_evidence,core_officer_task_evidence_action_id_foreign,f,FOREIGN KEY (action_id) REFERENCES officer_task_actions(id) ON DELETE RESTRICT
+core,officer_task_evidence,core_officer_task_evidence_document_id_foreign,f,FOREIGN KEY (document_id) REFERENCES application_documents(id) ON DELETE RESTRICT
+core,officer_task_evidence,officer_task_evidence_action_id_not_null,n,NOT NULL action_id
+core,officer_task_evidence,officer_task_evidence_document_id_not_null,n,NOT NULL document_id
+core,officer_task_evidence,officer_task_evidence_pkey,p,"PRIMARY KEY (action_id, document_id)"
+core,officer_tasks,core_officer_tasks_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,officer_tasks,core_officer_tasks_assignee_id_foreign,f,FOREIGN KEY (assignee_id) REFERENCES users(id) ON DELETE RESTRICT
+core,officer_tasks,core_officer_tasks_created_by_foreign,f,FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
+core,officer_tasks,core_officer_tasks_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE RESTRICT
+core,officer_tasks,officer_tasks_application_id_not_null,n,NOT NULL application_id
+core,officer_tasks,officer_tasks_assignee_id_not_null,n,NOT NULL assignee_id
+core,officer_tasks,officer_tasks_created_by_not_null,n,NOT NULL created_by
+core,officer_tasks,officer_tasks_department_id_not_null,n,NOT NULL department_id
+core,officer_tasks,officer_tasks_id_not_null,n,NOT NULL id
+core,officer_tasks,officer_tasks_pkey,p,PRIMARY KEY (id)
+core,officer_tasks,officer_tasks_revision_not_null,n,NOT NULL revision
+core,officer_tasks,officer_tasks_status_check,c,"CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))"
+core,officer_tasks,officer_tasks_status_not_null,n,NOT NULL status
+core,officer_tasks,officer_tasks_title_not_null,n,NOT NULL title
+core,osc_agenda_item_papers,core_osc_agenda_item_papers_agenda_item_id_foreign,f,FOREIGN KEY (agenda_item_id) REFERENCES osc_agenda_items(id) ON DELETE RESTRICT
+core,osc_agenda_item_papers,core_osc_agenda_item_papers_agenda_item_id_version_unique,u,"UNIQUE (agenda_item_id, version)"
+core,osc_agenda_item_papers,core_osc_agenda_item_papers_uploaded_by_foreign,f,FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_agenda_item_papers,osc_agenda_item_papers_agenda_item_id_not_null,n,NOT NULL agenda_item_id
+core,osc_agenda_item_papers,osc_agenda_item_papers_id_not_null,n,NOT NULL id
+core,osc_agenda_item_papers,osc_agenda_item_papers_mime_type_not_null,n,NOT NULL mime_type
+core,osc_agenda_item_papers,osc_agenda_item_papers_original_name_not_null,n,NOT NULL original_name
+core,osc_agenda_item_papers,osc_agenda_item_papers_path_not_null,n,NOT NULL path
+core,osc_agenda_item_papers,osc_agenda_item_papers_pkey,p,PRIMARY KEY (id)
+core,osc_agenda_item_papers,osc_agenda_item_papers_sha256_not_null,n,NOT NULL sha256
+core,osc_agenda_item_papers,osc_agenda_item_papers_size_bytes_not_null,n,NOT NULL size_bytes
+core,osc_agenda_item_papers,osc_agenda_item_papers_uploaded_by_not_null,n,NOT NULL uploaded_by
+core,osc_agenda_item_papers,osc_agenda_item_papers_version_not_null,n,NOT NULL version
+core,osc_agenda_items,core_osc_agenda_items_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_meeting_id_foreign,f,FOREIGN KEY (meeting_id) REFERENCES osc_meetings(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_presenter_id_foreign,f,FOREIGN KEY (presenter_id) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_previous_item_id_foreign,f,FOREIGN KEY (previous_item_id) REFERENCES osc_agenda_items(id) ON DELETE RESTRICT
+core,osc_agenda_items,core_osc_agenda_items_proposed_by_foreign,f,FOREIGN KEY (proposed_by) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_agenda_items,osc_agenda_items_department_id_not_null,n,NOT NULL department_id
+core,osc_agenda_items,osc_agenda_items_id_not_null,n,NOT NULL id
+core,osc_agenda_items,osc_agenda_items_meeting_id_not_null,n,NOT NULL meeting_id
+core,osc_agenda_items,osc_agenda_items_pkey,p,PRIMARY KEY (id)
+core,osc_agenda_items,osc_agenda_items_presenter_id_not_null,n,NOT NULL presenter_id
+core,osc_agenda_items,osc_agenda_items_proposed_by_not_null,n,NOT NULL proposed_by
+core,osc_agenda_items,osc_agenda_items_purpose_not_null,n,NOT NULL purpose
+core,osc_agenda_items,osc_agenda_items_row_version_not_null,n,NOT NULL row_version
+core,osc_agenda_items,osc_agenda_items_status_not_null,n,NOT NULL status
+core,osc_agenda_items,osc_agenda_items_subject_check,c,CHECK (((application_id IS NOT NULL) OR (standalone_type IS NOT NULL)))
+core,osc_agenda_items,osc_agenda_items_title_not_null,n,NOT NULL title
+core,osc_agenda_versions,core_osc_agenda_versions_meeting_id_foreign,f,FOREIGN KEY (meeting_id) REFERENCES osc_meetings(id) ON DELETE RESTRICT
+core,osc_agenda_versions,core_osc_agenda_versions_meeting_id_version_unique,u,"UNIQUE (meeting_id, version)"
+core,osc_agenda_versions,core_osc_agenda_versions_published_by_foreign,f,FOREIGN KEY (published_by) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_agenda_versions,osc_agenda_versions_changes_not_null,n,NOT NULL changes
+core,osc_agenda_versions,osc_agenda_versions_id_not_null,n,NOT NULL id
+core,osc_agenda_versions,osc_agenda_versions_items_not_null,n,NOT NULL items
+core,osc_agenda_versions,osc_agenda_versions_meeting_id_not_null,n,NOT NULL meeting_id
+core,osc_agenda_versions,osc_agenda_versions_pkey,p,PRIMARY KEY (id)
+core,osc_agenda_versions,osc_agenda_versions_published_at_not_null,n,NOT NULL published_at
+core,osc_agenda_versions,osc_agenda_versions_published_by_not_null,n,NOT NULL published_by
+core,osc_agenda_versions,osc_agenda_versions_version_not_null,n,NOT NULL version
+core,osc_department_settings,core_osc_department_settings_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE RESTRICT
+core,osc_department_settings,core_osc_department_settings_updated_by_foreign,f,FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_department_settings,osc_department_settings_department_id_not_null,n,NOT NULL department_id
+core,osc_department_settings,osc_department_settings_pkey,p,PRIMARY KEY (department_id)
+core,osc_department_settings,osc_department_settings_requires_endorsement_not_null,n,NOT NULL requires_endorsement
+core,osc_layout_images,core_osc_layout_images_placed_by_foreign,f,FOREIGN KEY (placed_by) REFERENCES users(id) ON DELETE SET NULL
+core,osc_layout_images,osc_layout_images_corners_not_null,n,NOT NULL corners
+core,osc_layout_images,osc_layout_images_height_not_null,n,NOT NULL height
+core,osc_layout_images,osc_layout_images_id_not_null,n,NOT NULL id
+core,osc_layout_images,osc_layout_images_mime_type_not_null,n,NOT NULL mime_type
+core,osc_layout_images,osc_layout_images_owner_id_not_null,n,NOT NULL owner_id
+core,osc_layout_images,osc_layout_images_owner_type_check,c,"CHECK (((owner_type)::text = ANY ((ARRAY['legacy'::character varying, 'application'::character varying, 'agenda_item'::character varying])::text[])))"
+core,osc_layout_images,osc_layout_images_owner_type_not_null,n,NOT NULL owner_type
+core,osc_layout_images,osc_layout_images_path_not_null,n,NOT NULL path
+core,osc_layout_images,osc_layout_images_pkey,p,PRIMARY KEY (id)
+core,osc_layout_images,osc_layout_images_row_version_not_null,n,NOT NULL row_version
+core,osc_layout_images,osc_layout_images_sha256_not_null,n,NOT NULL sha256
+core,osc_layout_images,osc_layout_images_width_not_null,n,NOT NULL width
+core,osc_legacy_papers,osc_legacy_papers_id_not_null,n,NOT NULL id
+core,osc_legacy_papers,osc_legacy_papers_imported_at_not_null,n,NOT NULL imported_at
+core,osc_legacy_papers,osc_legacy_papers_pkey,p,PRIMARY KEY (id)
+core,osc_legacy_papers,osc_legacy_papers_title_not_null,n,NOT NULL title
+core,osc_meeting_members,core_osc_meeting_members_meeting_id_foreign,f,FOREIGN KEY (meeting_id) REFERENCES osc_meetings(id) ON DELETE CASCADE
+core,osc_meeting_members,core_osc_meeting_members_meeting_id_user_id_role_unique,u,"UNIQUE (meeting_id, user_id, role)"
+core,osc_meeting_members,core_osc_meeting_members_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_meeting_members,osc_meeting_members_id_not_null,n,NOT NULL id
+core,osc_meeting_members,osc_meeting_members_meeting_id_not_null,n,NOT NULL meeting_id
+core,osc_meeting_members,osc_meeting_members_pkey,p,PRIMARY KEY (id)
+core,osc_meeting_members,osc_meeting_members_role_not_null,n,NOT NULL role
+core,osc_meeting_members,osc_meeting_members_user_id_not_null,n,NOT NULL user_id
+core,osc_meetings,core_osc_meetings_created_by_foreign,f,FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
+core,osc_meetings,core_osc_meetings_meeting_type_number_unique,u,"UNIQUE (meeting_type, number)"
+core,osc_meetings,osc_meetings_agenda_version_not_null,n,NOT NULL agenda_version
+core,osc_meetings,osc_meetings_created_by_not_null,n,NOT NULL created_by
+core,osc_meetings,osc_meetings_id_not_null,n,NOT NULL id
+core,osc_meetings,osc_meetings_meeting_type_not_null,n,NOT NULL meeting_type
+core,osc_meetings,osc_meetings_number_not_null,n,NOT NULL number
+core,osc_meetings,osc_meetings_paper_cutoff_at_not_null,n,NOT NULL paper_cutoff_at
+core,osc_meetings,osc_meetings_pkey,p,PRIMARY KEY (id)
+core,osc_meetings,osc_meetings_proposal_cutoff_at_not_null,n,NOT NULL proposal_cutoff_at
+core,osc_meetings,osc_meetings_row_version_not_null,n,NOT NULL row_version
+core,osc_meetings,osc_meetings_scheduled_at_not_null,n,NOT NULL scheduled_at
+core,osc_meetings,osc_meetings_status_not_null,n,NOT NULL status
+core,osc_meetings,osc_meetings_venue_not_null,n,NOT NULL venue
+core,paid_check_journeys,core_paid_check_journeys_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,paid_check_journeys,core_paid_check_journeys_application_id_unique,u,UNIQUE (application_id)
+core,paid_check_journeys,core_paid_check_journeys_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+core,paid_check_journeys,core_paid_check_journeys_draft_id_unique,u,UNIQUE (draft_id)
+core,paid_check_journeys,core_paid_check_journeys_payment_id_foreign,f,FOREIGN KEY (payment_id) REFERENCES check_payments(id) ON DELETE RESTRICT
+core,paid_check_journeys,core_paid_check_journeys_payment_id_unique,u,UNIQUE (payment_id)
+core,paid_check_journeys,paid_check_journeys_application_id_not_null,n,NOT NULL application_id
+core,paid_check_journeys,paid_check_journeys_draft_id_not_null,n,NOT NULL draft_id
+core,paid_check_journeys,paid_check_journeys_id_not_null,n,NOT NULL id
+core,paid_check_journeys,paid_check_journeys_payment_id_not_null,n,NOT NULL payment_id
+core,paid_check_journeys,paid_check_journeys_pkey,p,PRIMARY KEY (id)
+core,paid_check_journeys,paid_check_journeys_state_not_null,n,NOT NULL state
+core,paid_check_journeys,paid_check_state,c,"CHECK ((((state)::text = ANY ((ARRAY['CHECK_1_RUNNING'::character varying, 'AWAITING_APPLICANT'::character varying, 'CHECK_2_RUNNING'::character varying, 'HANDED_OVER'::character varying])::text[])) AND ((final_check_number IS NULL) OR (final_check_number = ANY (ARRAY[1, 2])))))"
+core,parties,parties_id_not_null,n,NOT NULL id
+core,parties,parties_name_not_null,n,NOT NULL name
+core,parties,parties_party_type_not_null,n,NOT NULL party_type
+core,parties,parties_pkey,p,PRIMARY KEY (id)
+core,permissions,permissions_label_not_null,n,NOT NULL label
+core,permissions,permissions_name_not_null,n,NOT NULL name
+core,permissions,permissions_pkey,p,PRIMARY KEY (name)
+core,public_access_tokens,core_public_access_tokens_user_id_foreign,f,FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+core,public_access_tokens,core_public_access_tokens_user_id_purpose_unique,u,"UNIQUE (user_id, purpose)"
+core,public_access_tokens,public_access_tokens_expires_at_not_null,n,NOT NULL expires_at
+core,public_access_tokens,public_access_tokens_pkey,p,PRIMARY KEY (token_hash)
+core,public_access_tokens,public_access_tokens_purpose_not_null,n,NOT NULL purpose
+core,public_access_tokens,public_access_tokens_token_hash_not_null,n,NOT NULL token_hash
+core,public_access_tokens,public_access_tokens_user_id_not_null,n,NOT NULL user_id
+core,public_holidays,public_holidays_date_not_null,n,NOT NULL date
+core,public_holidays,public_holidays_name_not_null,n,NOT NULL name
+core,public_holidays,public_holidays_pkey,p,PRIMARY KEY (date)
+core,reference_sequences,reference_sequences_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id)
+core,reference_sequences,reference_sequences_application_type_id_not_null,n,NOT NULL application_type_id
+core,reference_sequences,reference_sequences_last_number_not_null,n,NOT NULL last_number
+core,reference_sequences,reference_sequences_pkey,p,"PRIMARY KEY (application_type_id, year)"
+core,reference_sequences,reference_sequences_year_not_null,n,NOT NULL year
+core,relationship,relationship_check,c,CHECK (((from_id)::text <> (to_id)::text))
+core,relationship,relationship_check1,c,CHECK (((valid_to IS NULL) OR (valid_from IS NULL) OR (valid_to >= valid_from)))
+core,relationship,relationship_confidence_check,c,CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))
+core,relationship,relationship_created_at_not_null,n,NOT NULL created_at
+core,relationship,relationship_from_id_fkey,f,FOREIGN KEY (from_id) REFERENCES master_entity(master_id)
+core,relationship,relationship_from_id_not_null,n,NOT NULL from_id
+core,relationship,relationship_id_not_null,n,NOT NULL id
+core,relationship,relationship_pkey,p,PRIMARY KEY (id)
+core,relationship,relationship_relationship_type_fkey,f,FOREIGN KEY (relationship_type) REFERENCES catalogue.relationship_type(code)
+core,relationship,relationship_relationship_type_not_null,n,NOT NULL relationship_type
+core,relationship,relationship_source_not_null,n,NOT NULL source
+core,relationship,relationship_to_id_fkey,f,FOREIGN KEY (to_id) REFERENCES master_entity(master_id)
+core,relationship,relationship_to_id_not_null,n,NOT NULL to_id
+core,review_item,review_item_created_at_not_null,n,NOT NULL created_at
+core,review_item,review_item_evidence_not_null,n,NOT NULL evidence
+core,review_item,review_item_id_not_null,n,NOT NULL id
+core,review_item,review_item_pkey,p,PRIMARY KEY (id)
+core,review_item,review_item_priority_check,c,CHECK (((priority >= 1) AND (priority <= 5)))
+core,review_item,review_item_priority_not_null,n,NOT NULL priority
+core,review_item,review_item_reason_not_null,n,NOT NULL reason
+core,review_item,review_item_state_check,c,"CHECK (((state)::text = ANY (ARRAY[('TERBUKA'::character varying)::text, ('DALAM_SEMAKAN'::character varying)::text, ('SELESAI'::character varying)::text, ('DITOLAK'::character varying)::text])))"
+core,review_item,review_item_state_not_null,n,NOT NULL state
+core,review_item,review_item_subject_id_not_null,n,NOT NULL subject_id
+core,review_item,review_item_subject_type_not_null,n,NOT NULL subject_type
+core,role_permissions,core_role_permissions_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id) ON DELETE CASCADE
+core,role_permissions,core_role_permissions_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE
+core,role_permissions,core_role_permissions_permission_name_foreign,f,FOREIGN KEY (permission_name) REFERENCES permissions(name) ON DELETE CASCADE
+core,role_permissions,core_role_permissions_role_id_foreign,f,FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+core,role_permissions,core_role_permissions_unique_scope,u,"UNIQUE (role_id, permission_name, department_id, application_type_id)"
+core,role_permissions,role_permissions_id_not_null,n,NOT NULL id
+core,role_permissions,role_permissions_permission_name_not_null,n,NOT NULL permission_name
+core,role_permissions,role_permissions_pkey,p,PRIMARY KEY (id)
+core,role_permissions,role_permissions_role_id_not_null,n,NOT NULL role_id
+core,roles,roles_account_type_not_null,n,NOT NULL account_type
+core,roles,roles_id_not_null,n,NOT NULL id
+core,roles,roles_is_active_not_null,n,NOT NULL is_active
+core,roles,roles_label_not_null,n,NOT NULL label
+core,roles,roles_pkey,p,PRIMARY KEY (id)
+core,sites,core_sites_boundary_verified_by_foreign,f,FOREIGN KEY (boundary_verified_by) REFERENCES users(id) ON DELETE SET NULL
+core,sites,sites_arcgis_global_id_unique,u,UNIQUE (arcgis_global_id)
+core,sites,sites_boundary_status_not_null,n,NOT NULL boundary_status
+core,sites,sites_development_address_not_null,n,NOT NULL development_address
+core,sites,sites_district_not_null,n,NOT NULL district
+core,sites,sites_id_not_null,n,NOT NULL id
+core,sites,sites_mukim_not_null,n,NOT NULL mukim
+core,sites,sites_pkey,p,PRIMARY KEY (id)
+core,sites,sites_site_area_unit_not_null,n,NOT NULL site_area_unit
+core,sites,sites_state_not_null,n,NOT NULL state
+core,source_dataset,source_dataset_id_not_null,n,NOT NULL id
+core,source_dataset,source_dataset_name_not_null,n,NOT NULL name
+core,source_dataset,source_dataset_native_key_fields_not_null,n,NOT NULL native_key_fields
+core,source_dataset,source_dataset_pkey,p,PRIMARY KEY (id)
+core,source_dataset,source_dataset_source_system_code_fkey,f,FOREIGN KEY (source_system_code) REFERENCES source_system(code)
+core,source_dataset,source_dataset_source_system_code_name_key,u,"UNIQUE (source_system_code, name)"
+core,source_dataset,source_dataset_source_system_code_not_null,n,NOT NULL source_system_code
+core,source_link,source_link_created_at_not_null,n,NOT NULL created_at
+core,source_link,source_link_id_not_null,n,NOT NULL id
+core,source_link,source_link_master_id_fkey,f,FOREIGN KEY (master_id) REFERENCES master_entity(master_id)
+core,source_link,source_link_master_id_not_null,n,NOT NULL master_id
+core,source_link,source_link_method_not_null,n,NOT NULL method
+core,source_link,source_link_pkey,p,PRIMARY KEY (id)
+core,source_link,source_link_score_check,c,CHECK (((score >= (0)::numeric) AND (score <= (1)::numeric)))
+core,source_link,source_link_source_record_id_fkey,f,FOREIGN KEY (source_record_id) REFERENCES source_record(id)
+core,source_link,source_link_source_record_id_not_null,n,NOT NULL source_record_id
+core,source_link,source_link_state_check,c,"CHECK (((state)::text = ANY (ARRAY[('CANDIDATE'::character varying)::text, ('CONFIRMED'::character varying)::text, ('REJECTED'::character varying)::text, ('SUPERSEDED'::character varying)::text])))"
+core,source_link,source_link_state_not_null,n,NOT NULL state
+core,source_record,source_record_batch_id_fkey,f,FOREIGN KEY (batch_id) REFERENCES import_batch(batch_id)
+core,source_record,source_record_batch_id_native_key_key,u,"UNIQUE (batch_id, native_key)"
+core,source_record,source_record_batch_id_not_null,n,NOT NULL batch_id
+core,source_record,source_record_id_not_null,n,NOT NULL id
+core,source_record,source_record_loaded_at_not_null,n,NOT NULL loaded_at
+core,source_record,source_record_native_key_not_null,n,NOT NULL native_key
+core,source_record,source_record_pkey,p,PRIMARY KEY (id)
+core,source_record,source_record_raw_payload_not_null,n,NOT NULL raw_payload
+core,source_system,source_system_code_not_null,n,NOT NULL code
+core,source_system,source_system_is_active_not_null,n,NOT NULL is_active
+core,source_system,source_system_name_not_null,n,NOT NULL name
+core,source_system,source_system_pkey,p,PRIMARY KEY (code)
+core,stage_histories,stage_histories_action_not_null,n,NOT NULL action
+core,stage_histories,stage_histories_actor_id_foreign,f,FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+core,stage_histories,stage_histories_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+core,stage_histories,stage_histories_application_id_not_null,n,NOT NULL application_id
+core,stage_histories,stage_histories_id_not_null,n,NOT NULL id
+core,stage_histories,stage_histories_new_stage_not_null,n,NOT NULL new_stage
+core,stage_histories,stage_histories_new_status_not_null,n,NOT NULL new_status
+core,stage_histories,stage_histories_pkey,p,PRIMARY KEY (id)
+core,staging_document,staging_document_batch_id_fkey,f,FOREIGN KEY (batch_id) REFERENCES import_batch(batch_id)
+core,staging_document,staging_document_batch_id_not_null,n,NOT NULL batch_id
+core,staging_document,staging_document_doc_check,c,"CHECK (((doc ->> 'kind'::text) = ANY (ARRAY['application'::text, 'source_only'::text])))"
+core,staging_document,staging_document_doc_not_null,n,NOT NULL doc
+core,staging_document,staging_document_pkey,p,"PRIMARY KEY (batch_id, seq)"
+core,staging_document,staging_document_seq_not_null,n,NOT NULL seq
+core,workflow_templates,core_workflow_templates_application_type_id_foreign,f,FOREIGN KEY (application_type_id) REFERENCES application_types(id)
+core,workflow_templates,core_workflow_templates_application_type_id_version_unique,u,"UNIQUE (application_type_id, version)"
+core,workflow_templates,core_workflow_templates_registration_permission_foreign,f,FOREIGN KEY (registration_permission) REFERENCES permissions(name)
+core,workflow_templates,workflow_templates_application_type_id_not_null,n,NOT NULL application_type_id
+core,workflow_templates,workflow_templates_id_not_null,n,NOT NULL id
+core,workflow_templates,workflow_templates_initial_stage_not_null,n,NOT NULL initial_stage
+core,workflow_templates,workflow_templates_initial_status_not_null,n,NOT NULL initial_status
+core,workflow_templates,workflow_templates_is_active_not_null,n,NOT NULL is_active
+core,workflow_templates,workflow_templates_pkey,p,PRIMARY KEY (id)
+core,workflow_templates,workflow_templates_registration_permission_not_null,n,NOT NULL registration_permission
+core,workflow_templates,workflow_templates_version_not_null,n,NOT NULL version
+core,workflow_transitions,core_workflow_transitions_permission_name_foreign,f,FOREIGN KEY (permission_name) REFERENCES permissions(name)
+core,workflow_transitions,core_workflow_transitions_workflow_template_id_foreign,f,FOREIGN KEY (workflow_template_id) REFERENCES workflow_templates(id)
+core,workflow_transitions,workflow_transition_source_unique,u,"UNIQUE (workflow_template_id, action, from_stage, from_status)"
+core,workflow_transitions,workflow_transitions_action_not_null,n,NOT NULL action
+core,workflow_transitions,workflow_transitions_from_stage_not_null,n,NOT NULL from_stage
+core,workflow_transitions,workflow_transitions_from_status_not_null,n,NOT NULL from_status
+core,workflow_transitions,workflow_transitions_id_not_null,n,NOT NULL id
+core,workflow_transitions,workflow_transitions_label_not_null,n,NOT NULL label
+core,workflow_transitions,workflow_transitions_permission_name_not_null,n,NOT NULL permission_name
+core,workflow_transitions,workflow_transitions_pkey,p,PRIMARY KEY (id)
+core,workflow_transitions,workflow_transitions_to_stage_not_null,n,NOT NULL to_stage
+core,workflow_transitions,workflow_transitions_to_status_not_null,n,NOT NULL to_status
+core,workflow_transitions,workflow_transitions_workflow_template_id_not_null,n,NOT NULL workflow_template_id
+kejuruteraan,app_ljup_applications,app_ljup_applications_application_id_not_null,n,NOT NULL application_id
+kejuruteraan,app_ljup_applications,app_ljup_applications_pkey,p,PRIMARY KEY (application_id)
+kejuruteraan,app_ljup_applications,kejuruteraan_app_ljup_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+kejuruteraan,app_ljup_check_particulars,app_ljup_check_particulars_journey_id_not_null,n,NOT NULL journey_id
+kejuruteraan,app_ljup_check_particulars,app_ljup_check_particulars_lighting_types_not_null,n,NOT NULL lighting_types
+kejuruteraan,app_ljup_check_particulars,app_ljup_check_particulars_pkey,p,PRIMARY KEY (journey_id)
+kejuruteraan,app_ljup_check_particulars,kejuruteraan_app_ljup_check_particulars_journey_id_foreign,f,FOREIGN KEY (journey_id) REFERENCES paid_check_journeys(id) ON DELETE RESTRICT
+kejuruteraan,app_ljup_draft_particulars,app_ljup_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+kejuruteraan,app_ljup_draft_particulars,app_ljup_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+kejuruteraan,app_ljup_draft_particulars,kejuruteraan_app_ljup_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+kejuruteraan,app_pkp_applications,app_pkp_applications_application_id_not_null,n,NOT NULL application_id
+kejuruteraan,app_pkp_applications,app_pkp_applications_pkey,p,PRIMARY KEY (application_id)
+kejuruteraan,app_pkp_applications,kejuruteraan_app_pkp_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+kejuruteraan,app_pkp_draft_particulars,app_pkp_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+kejuruteraan,app_pkp_draft_particulars,app_pkp_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+kejuruteraan,app_pkp_draft_particulars,kejuruteraan_app_pkp_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+kejuruteraan,app_pkt_applications,app_pkt_applications_application_id_not_null,n,NOT NULL application_id
+kejuruteraan,app_pkt_applications,app_pkt_applications_pkey,p,PRIMARY KEY (application_id)
+kejuruteraan,app_pkt_applications,kejuruteraan_app_pkt_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+kejuruteraan,app_pkt_draft_particulars,app_pkt_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+kejuruteraan,app_pkt_draft_particulars,app_pkt_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+kejuruteraan,app_pkt_draft_particulars,kejuruteraan_app_pkt_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+landskap,app_pl_applications,app_pl_applications_application_id_not_null,n,NOT NULL application_id
+landskap,app_pl_applications,app_pl_applications_pkey,p,PRIMARY KEY (application_id)
+landskap,app_pl_applications,landskap_app_pl_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+landskap,app_pl_draft_particulars,app_pl_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+landskap,app_pl_draft_particulars,app_pl_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+landskap,app_pl_draft_particulars,landskap_app_pl_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+perancang,app_pkm_applications,app_pkm_applications_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT
+perancang,app_pkm_applications,app_pkm_applications_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_applications,app_pkm_applications_existing_land_use_not_null,n,NOT NULL existing_land_use
+perancang,app_pkm_applications,app_pkm_applications_is_appeal_not_null,n,NOT NULL is_appeal
+perancang,app_pkm_applications,app_pkm_applications_permission_category_not_null,n,NOT NULL permission_category
+perancang,app_pkm_applications,app_pkm_applications_permission_type_not_null,n,NOT NULL permission_type
+perancang,app_pkm_applications,app_pkm_applications_pkey,p,PRIMARY KEY (application_id)
+perancang,app_pkm_applications,app_pkm_applications_proposed_land_use_not_null,n,NOT NULL proposed_land_use
+perancang,app_pkm_applications,perancang_app_pkm_applications_legacy_mjkp_id_unique,u,UNIQUE (legacy_mjkp_id)
+perancang,app_pkm_components,app_pkm_components_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE RESTRICT
+perancang,app_pkm_components,app_pkm_components_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_components,app_pkm_components_id_not_null,n,NOT NULL id
+perancang,app_pkm_components,app_pkm_components_name_not_null,n,NOT NULL name
+perancang,app_pkm_components,app_pkm_components_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_components,app_pkm_components_sort_order_not_null,n,NOT NULL sort_order
+perancang,app_pkm_conditions,app_pkm_conditions_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_conditions,app_pkm_conditions_condition_number_not_null,n,NOT NULL condition_number
+perancang,app_pkm_conditions,app_pkm_conditions_condition_text_not_null,n,NOT NULL condition_text
+perancang,app_pkm_conditions,app_pkm_conditions_id_not_null,n,NOT NULL id
+perancang,app_pkm_conditions,app_pkm_conditions_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_conditions,app_pkm_conditions_source_not_null,n,NOT NULL source
+perancang,app_pkm_conditions,perancang_app_pkm_conditions_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE CASCADE
+perancang,app_pkm_draft_particulars,app_pkm_draft_particulars_draft_id_not_null,n,NOT NULL draft_id
+perancang,app_pkm_draft_particulars,app_pkm_draft_particulars_pkey,p,PRIMARY KEY (draft_id)
+perancang,app_pkm_draft_particulars,perancang_app_pkm_draft_particulars_draft_id_foreign,f,FOREIGN KEY (draft_id) REFERENCES applicant_drafts(id) ON DELETE RESTRICT
+perancang,app_pkm_facilities,app_pkm_facilities_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_facilities,app_pkm_facilities_facility_type_not_null,n,NOT NULL facility_type
+perancang,app_pkm_facilities,app_pkm_facilities_id_not_null,n,NOT NULL id
+perancang,app_pkm_facilities,app_pkm_facilities_name_not_null,n,NOT NULL name
+perancang,app_pkm_facilities,app_pkm_facilities_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_facilities,app_pkm_facilities_sort_order_not_null,n,NOT NULL sort_order
+perancang,app_pkm_facilities,perancang_app_pkm_facilities_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE CASCADE
+perancang,app_pkm_issues,app_pkm_issues_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_issues,app_pkm_issues_description_not_null,n,NOT NULL description
+perancang,app_pkm_issues,app_pkm_issues_id_not_null,n,NOT NULL id
+perancang,app_pkm_issues,app_pkm_issues_issue_category_not_null,n,NOT NULL issue_category
+perancang,app_pkm_issues,app_pkm_issues_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_issues,app_pkm_issues_sort_order_not_null,n,NOT NULL sort_order
+perancang,app_pkm_issues,app_pkm_issues_subject_or_agency_not_null,n,NOT NULL subject_or_agency
+perancang,app_pkm_issues,perancang_app_pkm_issues_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE CASCADE
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_has_objection_not_null,n,NOT NULL has_objection
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_id_not_null,n,NOT NULL id
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_lot_number_not_null,n,NOT NULL lot_number
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_neighbour_notices,app_pkm_neighbour_notices_sort_order_not_null,n,NOT NULL sort_order
+perancang,app_pkm_neighbour_notices,perancang_app_pkm_neighbour_notices_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE CASCADE
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_agency_code_not_null,n,NOT NULL agency_code
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_agency_name_not_null,n,NOT NULL agency_name
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_application_id_not_null,n,NOT NULL application_id
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_id_not_null,n,NOT NULL id
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_is_osc_online_not_null,n,NOT NULL is_osc_online
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_pkey,p,PRIMARY KEY (id)
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_sort_order_not_null,n,NOT NULL sort_order
+perancang,app_pkm_technical_reviews,app_pkm_technical_reviews_stance_not_null,n,NOT NULL stance
+perancang,app_pkm_technical_reviews,perancang_app_pkm_technical_reviews_application_id_foreign,f,FOREIGN KEY (application_id) REFERENCES app_pkm_applications(application_id) ON DELETE CASCADE
+public,cache,cache_expiration_not_null,n,NOT NULL expiration
+public,cache,cache_key_not_null,n,NOT NULL key
+public,cache,cache_pkey,p,PRIMARY KEY (key)
+public,cache,cache_value_not_null,n,NOT NULL value
+public,cache_locks,cache_locks_expiration_not_null,n,NOT NULL expiration
+public,cache_locks,cache_locks_key_not_null,n,NOT NULL key
+public,cache_locks,cache_locks_owner_not_null,n,NOT NULL owner
+public,cache_locks,cache_locks_pkey,p,PRIMARY KEY (key)
+public,failed_jobs,failed_jobs_connection_not_null,n,NOT NULL connection
+public,failed_jobs,failed_jobs_exception_not_null,n,NOT NULL exception
+public,failed_jobs,failed_jobs_failed_at_not_null,n,NOT NULL failed_at
+public,failed_jobs,failed_jobs_id_not_null,n,NOT NULL id
+public,failed_jobs,failed_jobs_payload_not_null,n,NOT NULL payload
+public,failed_jobs,failed_jobs_pkey,p,PRIMARY KEY (id)
+public,failed_jobs,failed_jobs_queue_not_null,n,NOT NULL queue
+public,failed_jobs,failed_jobs_uuid_not_null,n,NOT NULL uuid
+public,failed_jobs,failed_jobs_uuid_unique,u,UNIQUE (uuid)
+public,job_batches,job_batches_created_at_not_null,n,NOT NULL created_at
+public,job_batches,job_batches_failed_job_ids_not_null,n,NOT NULL failed_job_ids
+public,job_batches,job_batches_failed_jobs_not_null,n,NOT NULL failed_jobs
+public,job_batches,job_batches_id_not_null,n,NOT NULL id
+public,job_batches,job_batches_name_not_null,n,NOT NULL name
+public,job_batches,job_batches_pending_jobs_not_null,n,NOT NULL pending_jobs
+public,job_batches,job_batches_pkey,p,PRIMARY KEY (id)
+public,job_batches,job_batches_total_jobs_not_null,n,NOT NULL total_jobs
+public,jobs,jobs_attempts_not_null,n,NOT NULL attempts
+public,jobs,jobs_available_at_not_null,n,NOT NULL available_at
+public,jobs,jobs_created_at_not_null,n,NOT NULL created_at
+public,jobs,jobs_id_not_null,n,NOT NULL id
+public,jobs,jobs_payload_not_null,n,NOT NULL payload
+public,jobs,jobs_pkey,p,PRIMARY KEY (id)
+public,jobs,jobs_queue_not_null,n,NOT NULL queue
+public,midr_schema_migration,midr_schema_migration_applied_at_not_null,n,NOT NULL applied_at
+public,midr_schema_migration,midr_schema_migration_pkey,p,PRIMARY KEY (version)
+public,midr_schema_migration,midr_schema_migration_sha256_not_null,n,NOT NULL sha256
+public,midr_schema_migration,midr_schema_migration_version_not_null,n,NOT NULL version
+public,migrations,migrations_batch_not_null,n,NOT NULL batch
+public,migrations,migrations_id_not_null,n,NOT NULL id
+public,migrations,migrations_migration_not_null,n,NOT NULL migration
+public,migrations,migrations_pkey,p,PRIMARY KEY (id)
+public,password_reset_tokens,password_reset_tokens_email_not_null,n,NOT NULL email
+public,password_reset_tokens,password_reset_tokens_pkey,p,PRIMARY KEY (email)
+public,password_reset_tokens,password_reset_tokens_token_not_null,n,NOT NULL token
+public,sessions,sessions_id_not_null,n,NOT NULL id
+public,sessions,sessions_last_activity_not_null,n,NOT NULL last_activity
+public,sessions,sessions_payload_not_null,n,NOT NULL payload
+public,sessions,sessions_pkey,p,PRIMARY KEY (id)
+public,users,users_account_type_not_null,n,NOT NULL account_type
+public,users,users_department_id_foreign,f,FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL
+public,users,users_email_not_null,n,NOT NULL email
+public,users,users_email_unique,u,UNIQUE (email)
+public,users,users_google_subject_unique,u,UNIQUE (google_subject)
+public,users,users_has_password_not_null,n,NOT NULL has_password
+public,users,users_id_not_null,n,NOT NULL id
+public,users,users_is_active_not_null,n,NOT NULL is_active
+public,users,users_name_not_null,n,NOT NULL name
+public,users,users_password_not_null,n,NOT NULL password
+public,users,users_pkey,p,PRIMARY KEY (id)
+public,users,users_role_not_null,n,NOT NULL role
+public,users,users_staff_number_unique,u,UNIQUE (staff_number)

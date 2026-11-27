@@ -39,7 +39,7 @@ final class AmiraChatController extends Controller
             if ($question !== null && ! is_string($question)) {
                 throw ValidationException::withMessages(['question' => 'Soalan mesti berupa teks.']);
             }
-            $this->conversations->ask($request->user(), $owned, (string) $question);
+            $this->conversations->ask($request->user(), $owned, (string) $question, $this->intakeStep($request->input('intake_step')));
         } catch (ConflictHttpException $exception) {
             return response()->json(['message' => $exception->getMessage()], 409);
         } catch (HttpException $exception) {
@@ -63,6 +63,24 @@ final class AmiraChatController extends Controller
         }
 
         return redirect()->back()->with('status', 'Terima kasih. AMIRA kini boleh membantu menggunakan maklumat akaun anda.');
+    }
+
+    /** Guided start (ADR-414): the question a typed answer is meant for; anything not from AMIRA's script is dropped. */
+    private function intakeStep(mixed $step): ?array
+    {
+        $keys = array_column((array) config('kaunter.intake.steps', []), 'key');
+        if (! is_array($step) || ! is_string($step['key'] ?? null) || ! in_array($step['key'], $keys, true)
+            || ! is_string($step['question'] ?? null) || ! is_array($step['options'] ?? null)) {
+            return null;
+        }
+        $options = [];
+        foreach (array_slice(array_values($step['options']), 0, 60) as $option) {
+            if (is_array($option) && is_scalar($option['value'] ?? null) && is_scalar($option['label'] ?? null)) {
+                $options[] = ['value' => mb_substr((string) $option['value'], 0, 40), 'label' => mb_substr((string) $option['label'], 0, 255)];
+            }
+        }
+
+        return ['key' => $step['key'], 'question' => mb_substr($step['question'], 0, 255), 'options' => $options];
     }
 
     private function draft(Request $request, ?string $draft): ?ApplicantDraft

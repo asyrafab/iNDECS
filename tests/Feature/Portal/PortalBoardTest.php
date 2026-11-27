@@ -20,11 +20,11 @@ class PortalBoardTest extends TestCase
         $this->seedPortalTypes();
     }
 
-    public function test_unverified_user_gets_verify_todo_and_alert_mood(): void
+    public function test_unverified_user_keeps_verify_todo_and_normal_mood(): void
     {
         $board = app(PortalBoard::class)->for($this->applicant(verified: false));
 
-        $this->assertSame(AmiraMood::Alert, $board['mood']);
+        $this->assertSame(AmiraMood::Calm, $board['mood']);
         $this->assertSame('Sahkan emel anda untuk mula menyediakan permohonan.', $board['todos'][0]['text']);
         $this->assertSame(route('portal.account'), $board['todos'][0]['href']);
     }
@@ -48,9 +48,9 @@ class PortalBoardTest extends TestCase
         $this->assertSame([], $board['todos']);
     }
 
-    public function test_just_saved_makes_amira_happy(): void
+    public function test_just_saved_keeps_amira_normal(): void
     {
-        $this->assertSame(AmiraMood::Happy, app(PortalBoard::class)->for($this->applicant(), justSaved: true)['mood']);
+        $this->assertSame(AmiraMood::Calm, app(PortalBoard::class)->for($this->applicant(), justSaved: true)['mood']);
     }
 
     public function test_greeting_names_the_user(): void

@@ -38,6 +38,48 @@ return [
             'report' => false,
         ],
 
+        'mjkp_legacy' => [
+            'driver' => 'local',
+            'root' => env('MJKP_LEGACY_WEB_ROOT', 'O:\\Projects\\mjkp\\web'),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'osc_minutes' => [
+            'driver' => 'local',
+            'root' => base_path('output/osc-minutes'),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'osc_papers' => [
+            'driver' => 'local',
+            'root' => base_path('output/osc-papers'),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'jkppp_landskap' => [
+            'driver' => 'local',
+            'root' => base_path('output/jkppp-landskap'),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'bantahan_hearings' => [
+            'driver' => 'local',
+            'root' => base_path('output/bantahan-hearings'),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'surat_agensi' => [
+            'driver' => 'local',
+            'root' => base_path('output/agency-clearances'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

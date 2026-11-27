@@ -7,6 +7,8 @@ namespace Tests\Feature\PaidCheck;
 use App\Airs\Contracts\DocumentProcessor;
 use App\Airs\Models\ReviewFinding;
 use App\Airs\Models\ReviewVersion;
+use App\Enums\AmiraMood;
+use App\Enums\ApplicationStatus;
 use App\Enums\PaidCheckState;
 use App\Models\ApplicantDraft;
 use App\Models\ApplicationDocument;
@@ -140,6 +142,42 @@ final class ApplicantCheckResultTest extends TestCase
         $draft = $this->paidDraft();
         $board = app(PortalBoard::class)->for($this->owner($draft));
         $this->assertContains($draft->title.': keputusan semakan AIRS sedia', array_column($board['todos'], 'text'));
+        $this->assertSame(AmiraMood::Calm, $board['mood']);
+    }
+
+    public function test_only_an_official_return_changes_amira_and_is_scoped_to_owner_and_focus(): void
+    {
+        $draft = $this->paidDraft();
+        $owner = $this->owner($draft);
+        $application = $draft->journey()->firstOrFail()->application;
+        // Fixture: simulate the authoritative status supplied by an officer workflow.
+        $application->forceFill(['current_status' => ApplicationStatus::ReturnedForAmendment])->save();
+        $board = app(PortalBoard::class);
+        $this->assertSame(AmiraMood::Alert, $board->for($owner)['mood']);
+        $this->assertSame(AmiraMood::Alert, $board->for($owner, justSaved: true, focus: $draft)['mood']);
+        $normal = $this->ljupDraft($owner);
+        $this->assertSame(AmiraMood::Calm, $board->for($owner, focus: $normal)['mood']);
+        $other = $this->applicant('other@example.test');
+        $this->assertSame(AmiraMood::Calm, $board->for($other)['mood']);
+        $this->assertSame(AmiraMood::Calm, $board->for($other, focus: $draft)['mood']);
+
+        $application->forceFill(['current_status' => ApplicationStatus::InReview])->save();
+        $this->assertSame(AmiraMood::Calm, $board->for($owner)['mood']);
+    }
+
+    public function test_returned_application_beyond_the_board_display_limit_still_changes_home_mood(): void
+    {
+        $draft = $this->paidDraft();
+        $owner = $this->owner($draft);
+        $draft->journey()->firstOrFail()->application->forceFill(['current_status' => ApplicationStatus::ReturnedForAmendment])->save();
+        $draft->forceFill(['updated_at' => now()->subDay()])->save();
+        for ($i = 0; $i < PortalBoard::ACTIVE_LIMIT; $i++) {
+            $this->ljupDraft($owner);
+        }
+        $board = app(PortalBoard::class)->for($owner);
+        $this->assertSame(AmiraMood::Alert, $board['mood']);
+        $this->assertFalse($board['sections']['active']->contains('id', $draft->id));
+        $this->assertFalse($board['sections']['action']->contains('id', $draft->id));
     }
 
     public function test_awaiting_applicant_shows_deadline_and_actions(): void

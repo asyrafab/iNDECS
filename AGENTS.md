@@ -544,6 +544,13 @@ or repurpose internal catalogue files. Closing returns focus to the download ico
 
 ## AMIRA conversation (2026-11-06)
 
+ADR-415: AMIRA stays normal teal during preparation, saving, precheck and chat.
+Only an owned linked official application's `ReturnedForAmendment` status turns
+her orange. On draft pages use that draft only; on home check owned drafts beyond
+the board display limit. Do not infer a return from tasks, optional AIRS amendments
+or scores. Keep task notices and existing speaking motion. Orange is the avatar's
+alert token palette; status badges retain their existing semantic colours.
+
 ADR-369 and `docs/runbooks/amira-chat.md`.
 
 - Conversation logic lives in the AMIRA backend (stateless). iNDECS stores the conversations, enforces the limits
@@ -568,6 +575,46 @@ ADR-382 refines the opening garden with `.building-garden-edging`, `.building-ga
 
 
 ## Standard department database structure (2026-11-17)
+
+ADR-423 imports local `DRTSP2030.gdb` (`DD3210_Zoning_Local_Plan_Draft_Jun2026EDITED_ExportFeatures`)
+as reference layer `drtsp2030` (**Zon DRTSP 2030**) via `gis:import-drtsp-zoning` and
+`DrtspZoningImportService`. Apply `DRTSP2030.lyrx`'s 24 `legend` unique-value fills/strokes
+through `--color-drtsp-*` tokens (owner-approved cartographic exception; never hex in JS),
+scale-gated italic `[no_lot]` labels, initial hidden visibility and colour-swatched
+two-column popups across all maps (`osc/map`, `gis-boundary-field`, `osc/layout`).
+Exclude SDE editor fields and keep `local://` sources out of ArcGIS replication.
+
+ADR-420 derives DUN/Parlimen through `Application::electoralSites()` and
+`HasElectoralAreas`, using actual site WGS84 coordinates and active/ready snapshots.
+Use `ST_Covers`; multiple matches are review-required, never guessed. Preserve
+explicit missing/invalid/unmatched outcomes and every site's association. Detail
+pages and selectable Excel columns share the same labels; eager-load the projection
+for exports. This is read-only geography, not a workflow/district/assignment change.
+
+ADR-419 imports local DUN/Parlimen polygon snapshots through
+`gis:import-electoral-boundaries` and `ElectoralBoundaryImportService`. Keep both
+promotions atomic, validate nonempty MBSP-region polygons, retain 4326/3857 geometry,
+and use allowlisted name/area/GlobalID attributes. Map overlays are off by default,
+token-coloured dashed linework without fills. Only these small layers allow zoom 9;
+other layers keep zoom-12 guards and all existing GIS permissions.
+
+ADR-417 adds the allowlisted `ApplicationExportColumns` catalogue and grouped native
+column picker to the shared Excel export. Preserve submitted party snapshots, actual
+coordinates and selected column order; use the continuation sheet for oversized
+cells. Never turn request values into column/relation paths or silently truncate detail.
+
+ADR-418 merges the mirrored Bangunan register additively through
+`BangunanLegacyMergeService` / `bangunan:merge-legacy`. One PmnID is one core record;
+shared file references never deduplicate applications. Preserve immutable provenance,
+unmatched children, file-level CCC ambiguity, scoped access, audit/history and original
+mirrors. Reruns skip existing records and report source changes. Imported records have
+no active workflow template; do not fabricate payments, letters, coordinates or parents.
+
+ADR-416 adds `*.export` downloads to the four departmental application lists through
+`ApplicationExcelExport` and `partials/application-excel-download.blade.php`.
+Reuse the list's authorised, filtered query before pagination; preserve district,
+type and separate LJUP permissions. Exports are private, read-only `.xlsx` registers,
+with explicit text cells and temporary-file cleanup, never a database dump.
 
 ADR-393 standardises storage across all four departments. Operational applications,
 parties, sites, lots, documents, requirements, references, histories and audit live in
@@ -627,3 +674,72 @@ ADR-403 removes the floating tool reset/legend and Home reset shortcut, shortens
 ADR-404 is retired: its temporary colour/status preview controls and overrides are removed. The floating tool uses only server-derived score bands, task status and saved progress in every environment.
 
 ADR-405 supersedes page-local-only positioning with a versioned, per-officer localStorage preference containing only open/closed state and numeric viewport coordinates. Restore and clamp after save/next or reload; cancelled drags must not overwrite it. Missing/corrupt/blocked storage must leave the tool usable. Never store comments, scores, application/document identifiers or URLs.
+
+## Guided start (2026-11-19)
+
+ADR-414.
+- Drafts may be untyped. Every reader of `application_type_id` must treat null as "not ready": no checklist,
+  particulars, payment or AIRS.
+- Never choose a type for the PSP; suggest it (`DraftTypeSuggester`) and let them confirm it (`DraftTypeService`).
+- Untyped drafts keep answers in `intake_answers` until the type exists.
+- AMIRA's questions are data in `config/kaunter.php` → `intake`. Answers are cleaned with `IntakeAnswers::clean`.
+- A skipped answer must never drop a conditional checklist item (`ChecklistSheet`).
+
+## File dossiers (2026-11-26)
+
+ADR-427 derives `core.applications.base_file_reference` for navigation across related
+submissions. General DDMS administrative files are excluded. Grouping never confirms
+application identity or changes MIDR mappings. Only exact Phase 0 punctuation duplicate
+representations in PKT/PKP/PL receive audited canonical links. Preserve all original
+ULIDs, routes, document/minute FKs, raw references and history; expose source records
+through separately authorised links. Default departmental lists/metrics omit marked
+technical duplicates without a global model scope. Shared dossier UI reuses existing
+card/table/note classes and restricts out-of-scope siblings to plain references.
+See `docs/runbooks/file-dossier-grouping.md`.
+
+## Department file references and site review (2026-11-27)
+
+ADR-428 makes `<x-application-reference>` the shared reference presentation in departmental
+lists, dashboards, application headings and document pages. Rujukan Fail Induk leads;
+the generated iNDECS reference is labelled secondary. `fileReferenceLabel()` reports
+missing file metadata explicitly; never fabricate a file number or change record URLs.
+`.application-reference` in `indecs.css` uses shared type/spacing tokens.
+
+`ApplicationSiteRelations` exposes related applications only for equal complete, nonempty
+lot sets, preserving state, district, mukim, section and lot type. Unknown/zero lots do
+not qualify. The shared related-lot partial checks each target's access and otherwise
+renders only its reference. This is a navigation relationship, not a verified boundary,
+a new application identity or authority to move documents/history. Reconciliation reports
+keep overlapping lots, coordinate reuse and attachment conflicts for review.
+
+## E-Surat reconciliation (2026-11-27)
+
+ADR-429 authorises the owner-requested, source-pinned correction batch through
+`osc:reconcile-esurat-files`. It updates derived file-anatomy fields and previously
+unassigned development-case links only. Native/generated references, ULIDs, canonical
+representation links, workflow, source evidence, geometry and original relationships
+remain intact. Existing case conflicts are held, never overwritten.
+
+Known complete bare departmental references and spacing/separator errors may be
+normalised. Council spelling aliases need registry corroboration. General DDMS folders
+stay excluded. `esurat_file_reference_reconciled` audit events protect accepted metadata
+from the older raw-reference grouping replay. Reference/source/lot revisions are checked
+before apply; attachment-based authority pins and rechecks the current document bytes.
+Use the source snapshot and staged plan, with zero-change replay and preservation checks.
+See `docs/runbooks/esurat-file-reconciliation.md`.
+
+ADR-430 covers explicit source-backed PKM boundary repairs separately from reference-only
+reconciliation. Select the proposal's development lots, not form mastheads or objector
+lots; preserve temporary-lot types and uncertain ranges. A reviewed repair pins the
+owned source bytes, expected record/lot state and unique cadastral matches, preserves
+original IDs/FKs and audits before/after values. Rebuilt extents stay `needs_review`
+until officer confirmation. Candidates outside an explicitly authorised repair cohort
+remain read-only review findings;
+never use bulk import or destructive lot resynchronisation to repair one record.
+See `docs/runbooks/pkm-source-boundary-repair.md`.
+
+ADR-431 adds PKM list sorting before pagination/export and primary-site ordering.
+`.application-list-table`, `.table-controls` and `.table-column-resize` provide independent
+column widths using shared tokens and `table-columns.js`. Preserve keyboard/pointer
+resizing, bounded numeric-only browser preferences and reset controls; sorting remains
+usable without JavaScript. No record content belongs in saved table preferences.

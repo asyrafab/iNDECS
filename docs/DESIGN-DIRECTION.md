@@ -428,6 +428,13 @@ popup; close/Escape/backdrop returns focus to the selected download icon.
 
 ## 16. Kaunter Maya counter and AMIRA avatar (ADR-361, 2026-11-05)
 
+ADR-415 supersedes the earlier mood triggers: normal teal throughout preparation,
+saving, precheck and conversation. Orange applies only to an owned official
+application explicitly returned for amendment. A focused draft uses its own
+linked application; home checks all owned draft links. Waiting for a chat reply
+does not change the colour. The avatar's alert palette uses dedicated orange
+tokens without changing other attention badges.
+
 Superseding section 15's entrance, the portal home and draft editor use
 `x-portal-counter`. `.counter-amira` is a persistent navy panel on the left
 (`--color-amira-panel-*`, `--width-counter-amira`). `.counter-file` on the

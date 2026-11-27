@@ -27,8 +27,8 @@ class ReplicateLayers implements ShouldQueue
     public function handle(LayerReplicationService $service): void
     {
         $failed = [];
-        // Legacy-paper layers refresh only through osc:import-legacy --points, which also rebuilds core.osc_legacy_papers.
-        foreach (GisLayer::query()->where('is_active', true)->where('kind', '!=', 'legacy_papers')->orderBy('sort_order')->orderBy('id')->get() as $layer) {
+        // Legacy-paper layers refresh via osc:import-legacy, and local:// FileGDB layers refresh via local import commands.
+        foreach (GisLayer::query()->where('is_active', true)->where('kind', '!=', 'legacy_papers')->where('source_url', 'not like', 'local://%')->orderBy('sort_order')->orderBy('id')->get() as $layer) {
             try {
                 $service->replicate($layer, $this->actor);
             } catch (Throwable) {

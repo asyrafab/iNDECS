@@ -30,26 +30,26 @@ class BoardProgressTest extends TestCase
         $this->assertCount(0, $board['sections']['active']);
         $this->assertSame('Menara telekomunikasi: 1 dokumen perlu tindakan', $board['todos'][0]['text']);
         $this->assertSame(route('portal.drafts.edit', $draft).'#dokumen', $board['todos'][0]['href']);
-        $this->assertSame(AmiraMood::Alert, $board['mood']);
+        $this->assertSame(AmiraMood::Calm, $board['mood']);
         $this->assertSame(['ready' => 0, 'total' => 2], $board['progress'][$draft->id]);
     }
 
-    public function test_focus_draft_pending_makes_amira_think(): void
+    public function test_focus_draft_pending_keeps_amira_normal(): void
     {
         $owner = $this->applicant();
         $draft = $this->telDraft($owner);
         $this->draftDocument($draft, 'geran', ['precheck_status' => 'pending', 'readable' => null]);
-        $this->assertSame(AmiraMood::Think, app(PortalBoard::class)->for($owner, focus: $draft)['mood']);
+        $this->assertSame(AmiraMood::Calm, app(PortalBoard::class)->for($owner, focus: $draft)['mood']);
     }
 
-    public function test_focus_draft_ready_makes_amira_happy(): void
+    public function test_focus_draft_ready_keeps_amira_normal(): void
     {
         $owner = $this->applicant();
         $draft = $this->telDraft($owner);
         $this->draftDocument($draft, 'geran', ['matched_keywords' => ['HAKMILIK']]);
         $this->draftDocument($draft, 'pelan_lantai');
         $board = app(PortalBoard::class)->for($owner, focus: $draft);
-        $this->assertSame(AmiraMood::Happy, $board['mood']);
+        $this->assertSame(AmiraMood::Calm, $board['mood']);
         $this->assertSame(['ready' => 2, 'total' => 2], $board['progress'][$draft->id]);
     }
 

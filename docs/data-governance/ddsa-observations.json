@@ -1,0 +1,22 @@
+{
+  "checked_on": "2026-11-24",
+  "method": "Authenticated read-only DDSA catalogue UI; signed out afterwards. No credentials or account/profile content retained.",
+  "source": "https://sddsa.jdn.gov.my/dashboard.php",
+  "identifier_note": "portal_element_id is the observed data-idelemen catalogue record identifier, not a verified official Kod DDSA value. Element detail showed no effective date/version. Specifications below are observations, not instructions to truncate data.",
+  "entries": [
+    {"portal_element_id":"22","category":"Data Generik / Biodata","element":"Nama","field_name":"Nama","alias":"Name","observed_size":"150 varchar","meaning":"Personal name from identity document.","owner_displayed":"Jabatan Pendaftaran Negara (JPN)","applicability":"Persons only; shared party name also stores companies.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=1"},
+    {"portal_element_id":"1","category":"Data Generik / Biodata","element":"Nombor Kad Pengenalan Baru","field_name":"No_KP","alias":"IC_Number","observed_size":"12 alpha numeric characters","meaning":"JPN individual identifier.","owner_displayed":"Jabatan Pendaftaran Negara (JPN)","applicability":"Conditional identity scheme; generic registration_number is ambiguous.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=1"},
+    {"portal_element_id":"43","category":"Data Generik / Biodata","element":"No Tel Bimbit","field_name":"NoTelBimbit","alias":"COHPhoneNo","observed_size":"15 characters","meaning":"Mobile telephone contact.","owner_displayed":"Jabatan Perkhidmatan Awam","applicability":"Mobile-only reference; our phone field has no contact subtype.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=1"},
+    {"portal_element_id":"7","category":"Data Generik / Biodata","element":"Poskod","field_name":"Poskod","alias":"Postcode","observed_size":"5 alpha numeric characters","meaning":"Malaysian postal-area code.","owner_displayed":"Jabatan Yang Tiada Berkementerian","applicability":"Proposed structured address field; do not apply to foreign postcodes.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=1"},
+    {"portal_element_id":"4541","category":"Data Generik / Biodata","element":"Negeri","field_name":"Negeri","alias":"State","observed_size":"40 alphanumeric characters","meaning":"State name.","owner_displayed":"Belum Ditetapkan","applicability":"Display-name candidate; not a state-code specification.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=1"},
+    {"portal_element_id":"4210","category":"Data Generik / Data Syarikat","element":"Nama Syarikat","field_name":"Nama Syarikat","alias":"vchcompanyname","observed_size":"100","meaning":"SSM-registered company name.","owner_displayed":"Kementerian Perdagangan Dalam Negeri, Koperasi dan Kepenggunaan","applicability":"Company subset only; confirm current owner/format before exchange constraints.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=461"},
+    {"portal_element_id":"4208","category":"Data Generik / Data Syarikat","element":"Nombor Syarikat","field_name":"Nombor Syarikat","alias":"vchcompanyno","observed_size":"7","meaning":"Company-number component; catalogue describes separate check character.","owner_displayed":"Kementerian Perdagangan Dalam Negeri, Koperasi dan Kepenggunaan","applicability":"Conflict with SSM 12-digit format; preserve both schemes and confirm updated DDSA element.","category_url":"https://sddsa.jdn.gov.my/module/service/elemen.php?idskd=461"}
+  ],
+  "gis_category_observation": {
+    "category_url":"https://sddsa.jdn.gov.my/module/service/subkategoridata.php?id=4&jenis=1",
+    "finding":"Tanah dan GIS displayed one external UPI reference instead of a local field catalogue.",
+    "upi_reference":"https://mygos.mygeoportal.gov.my/upi/",
+    "limitation":"Target UPI catalogue and individual code values were not verified in this review."
+  },
+  "ssm_conflict_reference":"https://www.ssm.com.my/Lists/Announcement/AnnouncementDetails.aspx?ID=134"
+}

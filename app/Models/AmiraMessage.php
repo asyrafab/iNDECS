@@ -14,11 +14,11 @@ class AmiraMessage extends Model
 
     protected $table = 'core.amira_messages';
 
-    protected $fillable = ['role', 'body', 'sources', 'proposal', 'fallback', 'mentions_outcome', 'model', 'latency_ms'];
+    protected $fillable = ['role', 'body', 'sources', 'proposal', 'fallback', 'mentions_outcome', 'model', 'latency_ms', 'intake_step'];
 
     protected function casts(): array
     {
-        return ['sources' => 'array', 'proposal' => 'array', 'fallback' => 'boolean', 'mentions_outcome' => 'boolean', 'created_at' => 'datetime'];
+        return ['sources' => 'array', 'proposal' => 'array', 'fallback' => 'boolean', 'mentions_outcome' => 'boolean', 'intake_step' => 'array', 'created_at' => 'datetime'];
     }
 
     public function conversation(): BelongsTo

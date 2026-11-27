@@ -19,11 +19,165 @@
         return m ? 'rgba(' + m[0] + ',' + m[1] + ',' + m[2] + ',' + alpha + ')' : rgb;
     }
 
+    /* DRTSP2030.lyrx CIMUniqueValueRenderer classes (field: legend), referencing tokens.css custom properties only. */
+    const DRTSP_CLASSES = [
+        { label: 'Perumahan Terancang', fillToken: '--color-drtsp-perumahan-terancang' },
+        { label: 'Kampung', fillToken: '--color-drtsp-kampung' },
+        { label: 'Perniagaan dan Perkhidmatan', fillToken: '--color-drtsp-perniagaan' },
+        { label: 'Industri', fillToken: '--color-drtsp-industri' },
+        { label: 'Pembangunan Bercampur', fillToken: '--color-drtsp-bercampur' },
+        { label: 'Pendidikan', fillToken: '--color-drtsp-pendidikan', strokeToken: '--color-drtsp-stroke-pendidikan', wide: true },
+        { label: 'Keagamaan', fillToken: '--color-drtsp-keagamaan', strokeToken: '--color-drtsp-stroke-keagamaan', wide: true },
+        { label: 'Perkuburan', fillToken: '--color-drtsp-perkuburan' },
+        { label: 'Keselamatan', fillToken: '--color-drtsp-keselamatan' },
+        { label: 'Kesihatan', fillToken: '--color-drtsp-kesihatan' },
+        { label: 'Kegunaan Kerajaan', fillToken: '--color-drtsp-kerajaan' },
+        { label: 'Kemudahan Awam', fillToken: '--color-drtsp-kemudahan-awam' },
+        { label: 'Rumah Kebajikan', fillToken: '--color-drtsp-kebajikan' },
+        { label: 'Rumah Persatuan / Pertubuhan', fillToken: '--color-drtsp-persatuan' },
+        { label: 'Tanah Lapang dan Rekreasi', fillToken: '--color-drtsp-tanah-lapang' },
+        { label: 'Pengangkutan', fillToken: '--color-drtsp-pengangkutan' },
+        { label: 'Infrastruktur dan Utiliti', fillToken: '--color-drtsp-infrastruktur', strokeToken: '--color-drtsp-stroke-infrastruktur', wide: true },
+        { label: 'Jelapang Padi', fillToken: '--color-drtsp-jelapang-padi' },
+        { label: 'Lain-lain Pertanian', fillToken: '--color-drtsp-pertanian-lain' },
+        { label: 'Penternakan', fillToken: '--color-drtsp-penternakan' },
+        { label: 'Akuakultur', fillToken: '--color-drtsp-akuakultur' },
+        { label: 'Hutan', fillToken: '--color-drtsp-hutan' },
+        { label: 'Hutan Simpanan Kekal', fillToken: '--color-drtsp-hutan-simpanan' },
+        { label: 'Badan Air', fillToken: '--color-drtsp-badan-air' },
+    ];
+
+    const DAERAH_NAMES = {
+        '0701': '0701 · Seberang Perai Tengah',
+        '0702': '0702 · Seberang Perai Utara',
+        '0703': '0703 · Seberang Perai Selatan',
+    };
+
     function formatLength(metres) {
         return metres >= 1000 ? (metres / 1000).toFixed(2) + ' km' : Math.round(metres * 10) / 10 + ' m';
     }
     function formatArea(squareMetres) {
         return squareMetres >= 10000 ? (squareMetres / 10000).toFixed(2) + ' ha' : Math.round(squareMetres) + ' m²';
+    }
+
+    function cleanText(val) {
+        if (val === undefined || val === null) return '';
+        const s = String(val).trim();
+        return s === '' ? '' : s;
+    }
+
+    /* Populate a <ul> with the 24 DRTSP2030.lyrx colour swatches using resolved palette colours. */
+    function renderDrtspLegendItems(listEl, palette) {
+        if (!listEl || !palette || !palette.drtsp) return;
+        listEl.replaceChildren();
+        DRTSP_CLASSES.forEach(cls => {
+            const spec = palette.drtsp[cls.label] || palette.drtspDefault;
+            const li = document.createElement('li');
+            li.className = 'map-legend-item';
+            const swatch = document.createElement('span');
+            swatch.className = 'map-popup-swatch';
+            swatch.style.backgroundColor = spec.fill;
+            swatch.style.borderColor = spec.stroke;
+            if (spec.wide) swatch.style.borderWidth = '1.5px';
+            const text = document.createElement('span');
+            text.textContent = cls.label;
+            li.append(swatch, text);
+            listEl.append(li);
+        });
+    }
+
+    /* Build the DRTSP2030.lyrx TwoColumnTable popup section using textContent only. */
+    function buildDrtspPopupSection(props, palette) {
+        if (!props) return null;
+        const wrap = document.createElement('div');
+        wrap.className = 'map-popup-zoning';
+
+        const legendLabel = cleanText(props.legend) || cleanText(props.gtn1) || 'Zon DRTSP 2030';
+        const spec = (palette && palette.drtsp && palette.drtsp[legendLabel]) || (palette && palette.drtspDefault) || null;
+
+        const head = document.createElement('div');
+        head.className = 'map-popup-zoning-head';
+        if (spec) {
+            const swatch = document.createElement('span');
+            swatch.className = 'map-popup-swatch';
+            swatch.style.backgroundColor = spec.fill;
+            swatch.style.borderColor = spec.stroke;
+            if (spec.wide) swatch.style.borderWidth = '1.5px';
+            head.append(swatch);
+        }
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'map-popup-zoning-title';
+        const title = document.createElement('strong');
+        title.textContent = legendLabel;
+        const subtitle = document.createElement('small');
+        subtitle.textContent = cleanText(props.nama_rt) || 'Draf Rancangan Tempatan Seberang Perai 2030';
+        titleWrap.append(title, subtitle);
+        head.append(titleWrap);
+        wrap.append(head);
+
+        const luasVal = Number(props.luas_h);
+        const luasText = isFinite(luasVal) && luasVal > 0 ? Number(luasVal.toFixed(4)) + ' ha' : '';
+        const bpkParts = [cleanText(props.nama_bp), cleanText(props.nama_bpk)].filter(Boolean);
+        const kodDensit = cleanText(props.kod_densit);
+        const densiti = Number(props.densiti);
+        const makDensit = Number(props.mak_densit);
+        const nisbPlot = Number(props.nisb_plot);
+        const makNisb = Number(props.mak_nisb_p);
+        const daerahCode = cleanText(props.daerah_id);
+
+        const rows = [
+            ['Kelas zon', cleanText(props.legend)],
+            ['Kod guna tanah', cleanText(props.kod_gtn)],
+            ['Guna tanah 1', cleanText(props.gtn1)],
+            ['Guna tanah 2', cleanText(props.gtn2)],
+            ['Guna tanah 3', cleanText(props.gtn3)],
+            ['Status', cleanText(props.status)],
+            ['Nama', cleanText(props.nama)],
+            ['No. lot', cleanText(props.no_lot)],
+            ['UPI', cleanText(props.upi)],
+            ['Keluasan', luasText],
+            ['Blok Perancangan', cleanText(props.nama_bp) || cleanText(props.bp_id)],
+            ['BPK', cleanText(props.nama_bpk) || (Number(props.bpk_id) > 0 ? String(props.bpk_id) : '')],
+            ['Kod densiti', kodDensit !== '0' ? kodDensit : ''],
+            ['Densiti', isFinite(densiti) && densiti > 0 ? String(densiti) : ''],
+            ['Densiti maks.', isFinite(makDensit) && makDensit > 0 ? String(makDensit) : ''],
+            ['Nisbah plot', isFinite(nisbPlot) && nisbPlot > 0 ? String(nisbPlot) : ''],
+            ['Nisbah plot maks.', isFinite(makNisb) && makNisb > 0 ? String(makNisb) : ''],
+            ['Kawalan plinth', cleanText(props.kaw_plinth)],
+            ['Had ketinggian', cleanText(props.had_tinggi)],
+            ['Kawalan khas', cleanText(props.kwln_khas)],
+            ['Daerah', DAERAH_NAMES[daerahCode] || daerahCode],
+            ['Kod mukim', cleanText(props.mukim_id)],
+            ['Kod seksyen', cleanText(props.seksyen_id)],
+            ['Parlimen / DUN', [cleanText(props.parlim_id), cleanText(props.dun_id)].filter(Boolean).join(' / ')],
+        ].filter(([, value]) => value !== '');
+
+        if (rows.length > 0) {
+            const tableWrap = document.createElement('div');
+            tableWrap.className = 'map-popup-table-wrap';
+            const table = document.createElement('table');
+            table.className = 'map-popup-table';
+            const tbody = document.createElement('tbody');
+            rows.forEach(([label, value]) => {
+                const tr = document.createElement('tr');
+                const th = document.createElement('th');
+                th.scope = 'row';
+                th.textContent = label;
+                const td = document.createElement('td');
+                td.textContent = value;
+                tr.append(th, td);
+                tbody.append(tr);
+            });
+            table.append(tbody);
+            tableWrap.append(table);
+            wrap.append(tableWrap);
+        } else if (bpkParts.length > 0) {
+            const p = document.createElement('p');
+            p.textContent = bpkParts.join(' · ');
+            wrap.append(p);
+        }
+
+        return wrap;
     }
 
     function create(element, config) {
@@ -49,6 +203,72 @@
             palette.surface = token('--color-surface');
             palette.measure = token('--color-accent-600');
             palette.measureFill = token('--color-accent-600', 0.15);
+            palette.boundaryHalo = token('--color-on-accent', 0.62);
+            palette.boundary = token('--status-critical');
+            palette.boundaryFill = token('--status-critical', 0.08);
+            palette.otherBoundaryHalo = token('--color-on-accent', 0.45);
+            palette.otherBoundary = token('--status-info');
+            palette.otherBoundaryFill = token('--status-info', 0.05);
+            palette.highlightHalo = token('--color-on-accent', 0.95);
+            palette.highlightStroke = token('--status-attention');
+            palette.highlightFill = token('--status-attention', 0.14);
+            palette.labelText = token('--color-sidebar-bg');
+            palette.labelHalo = token('--color-on-accent', 0.92);
+            palette.pkmLabelHalo = token('--color-map-pkm-label-halo', 0.95);
+            palette.road = token('--color-map-road');
+            palette.roadCasing = token('--color-on-accent', 0.85);
+            palette.dun = token('--color-accent-700');
+            palette.parlimen = token('--color-navy');
+            palette.departments = {
+                perancang: {
+                    halo: token('--color-department-perancang-light', 0.85),
+                    otherHalo: token('--color-department-perancang-light', 0.68),
+                    stroke: token('--color-department-perancang-deep'),
+                    fill: token('--color-department-perancang-light', 0.09),
+                    otherFill: token('--color-department-perancang-light', 0.05),
+                    labelText: token('--color-department-perancang-frame'),
+                    labelHalo: token('--color-department-perancang-line', 0.96),
+                },
+                bangunan: {
+                    halo: token('--color-department-bangunan-light', 0.85),
+                    otherHalo: token('--color-department-bangunan-light', 0.68),
+                    stroke: token('--color-department-bangunan-deep'),
+                    fill: token('--color-department-bangunan-light', 0.09),
+                    otherFill: token('--color-department-bangunan-light', 0.05),
+                    labelText: token('--color-department-bangunan-frame'),
+                    labelHalo: token('--color-department-bangunan-line', 0.96),
+                },
+                kejuruteraan: {
+                    halo: token('--color-department-kejuruteraan-light', 0.85),
+                    otherHalo: token('--color-department-kejuruteraan-light', 0.68),
+                    stroke: token('--color-department-kejuruteraan-deep'),
+                    fill: token('--color-department-kejuruteraan-light', 0.09),
+                    otherFill: token('--color-department-kejuruteraan-light', 0.05),
+                    labelText: token('--color-department-kejuruteraan-frame'),
+                    labelHalo: token('--color-department-kejuruteraan-line', 0.96),
+                },
+                landskap: {
+                    halo: token('--color-department-landskap-light', 0.85),
+                    otherHalo: token('--color-department-landskap-light', 0.68),
+                    stroke: token('--color-department-landskap-deep'),
+                    fill: token('--color-department-landskap-light', 0.09),
+                    otherFill: token('--color-department-landskap-light', 0.05),
+                    labelText: token('--color-department-landskap-frame'),
+                    labelHalo: token('--color-department-landskap-line', 0.96),
+                },
+            };
+            const defaultStroke = token('--color-drtsp-stroke-default');
+            palette.drtspDefault = { fill: token('--color-drtsp-default'), stroke: defaultStroke, wide: false };
+            palette.drtspLabelText = token('--color-drtsp-label-text');
+            palette.drtspLabelHalo = token('--color-drtsp-label-halo');
+            palette.drtsp = {};
+            DRTSP_CLASSES.forEach(cls => {
+                palette.drtsp[cls.label] = {
+                    fill: token(cls.fillToken),
+                    stroke: cls.strokeToken ? token(cls.strokeToken) : defaultStroke,
+                    wide: cls.wide === true,
+                };
+            });
         }
         refreshPalette();
 
@@ -78,7 +298,8 @@
         /* Layer switcher: one checkbox and one opacity slider per layer. Layers are registered with a sort position,
            top to bottom, so the list matches the stacking order. Every layer except the base maps can be reordered by
            dragging its handle or with its up and down buttons; base maps always stay at the bottom. */
-        const listEl = document.querySelector('[data-map-layers]');
+        const containerEl = element.parentElement;
+        const listEl = (containerEl && containerEl.querySelector('[data-map-layers]')) || document.querySelector('[data-map-layers]');
         const REORDER_FLOOR = 20; // reordered layers take z-indexes just above this, under measuring (100)
         const spriteUrl = ((document.querySelector('svg.icon use') || { getAttribute: () => '' }).getAttribute('href') || '').split('#')[0];
         function icon(name) {
@@ -201,6 +422,17 @@
                     renderSwitcher();
                 });
                 row.append(grip, label, range, moves);
+                if (entry.id === 'drtsp2030') {
+                    const details = document.createElement('details');
+                    details.className = 'map-layer-legend';
+                    const summary = document.createElement('summary');
+                    summary.textContent = 'Petunjuk warna (24 kelas)';
+                    const legendUl = document.createElement('ul');
+                    legendUl.className = 'map-legend-list';
+                    renderDrtspLegendItems(legendUl, palette);
+                    details.append(summary, legendUl);
+                    row.append(details);
+                }
                 listEl.append(row);
             });
             if (focus) {
@@ -212,7 +444,7 @@
         }
 
         /* Floating layer panel: the layers button at the bottom left of the map opens and closes it; Escape closes it. */
-        const layersToggle = document.querySelector('[data-map-layers-toggle]');
+        const layersToggle = (containerEl && containerEl.querySelector('[data-map-layers-toggle]')) || document.querySelector('[data-map-layers-toggle]');
         const layersPanel = layersToggle && document.getElementById(layersToggle.getAttribute('aria-controls'));
         function setLayersPanel(open) {
             layersPanel.dataset.open = String(open);
@@ -230,7 +462,11 @@
 
         /* Base layers (bottom of the stack). */
         (config.imagery || []).forEach((src, index) => {
-            const source = new ol.source.XYZ({ url: src.url, attributions: src.attribution, maxZoom: 19, crossOrigin: 'anonymous' });
+            const xyzOpts = { url: src.url, attributions: src.attribution, maxZoom: 20 };
+            if (src.crossOrigin !== null) {
+                xyzOpts.crossOrigin = src.crossOrigin || 'anonymous';
+            }
+            const source = new ol.source.XYZ(xyzOpts);
             source.on('tileloaderror', onTileError);
             const layer = new ol.layer.Tile({ source: source });
             layers.imagery[src.key] = layer;
@@ -238,11 +474,114 @@
         });
 
         /* Reference layers: cadastral lots above other layers, which sit above imagery. */
-        function styleFor(id) {
+        function styleFor(id, getLayer) {
             const kind = id === 'lots' ? 'lot' : (id === 'zoning' ? 'zoning' : 'utility');
             const width = id === 'lots' ? 1 : 1.5;
             const cache = {};
-            return function (feature) {
+            const labelCache = {};
+            return function (feature, resolution) {
+                const targetLayer = getLayer ? getLayer() : null;
+                if (id === 'dun' || id === 'parlimen') {
+                    if (!cache.boundary) {
+                        cache.boundary = new ol.style.Style({
+                            stroke: new ol.style.Stroke({ color: palette[id], width: id === 'parlimen' ? 2.5 : 1.5, lineDash: id === 'parlimen' ? [10, 5] : [4, 4] }),
+                        });
+                    }
+                    return cache.boundary;
+                }
+                if (id === 'lots' && feature.get('layer') === 'lots_labels') {
+                    if (!targetLayer || targetLayer.get('showLabels') !== true || resolution > 3.5) {
+                        return null;
+                    }
+                    const lotText = String(feature.get('lot') || '').trim();
+                    if (!lotText) return null;
+                    if (!labelCache[lotText]) {
+                        labelCache[lotText] = new ol.style.Style({
+                            text: new ol.style.Text({
+                                text: lotText,
+                                font: '500 10px "Google Sans", "Segoe UI", system-ui, sans-serif',
+                                fill: new ol.style.Fill({ color: palette.labelText }),
+                                stroke: new ol.style.Stroke({ color: palette.labelHalo, width: 3 }),
+                                overflow: false,
+                            }),
+                        });
+                    }
+                    return labelCache[lotText];
+                }
+                if (id === 'roads') {
+                    const rdc = Number(feature.get('rdc') || 9);
+                    const major = rdc > 0 && rdc <= 2;
+                    const roadKey = major ? 'road-major' : 'road-local';
+                    if (!cache[roadKey]) {
+                        cache[roadKey] = [
+                            new ol.style.Style({
+                                stroke: new ol.style.Stroke({ color: palette.roadCasing, width: major ? 4.4 : 3.0, lineCap: 'round', lineJoin: 'round' }),
+                            }),
+                            new ol.style.Style({
+                                stroke: new ol.style.Stroke({ color: palette.road, width: major ? 2.4 : 1.5, lineCap: 'round', lineJoin: 'round' }),
+                            }),
+                        ];
+                    }
+                    if (targetLayer && targetLayer.get('showLabels') === true && resolution <= 6) {
+                        const roadName = String(feature.get('nama') || '').trim();
+                        if (roadName) {
+                            const labelKey = roadKey + ':' + roadName;
+                            if (!labelCache[labelKey]) {
+                                labelCache[labelKey] = cache[roadKey].concat(new ol.style.Style({
+                                    text: new ol.style.Text({
+                                        text: roadName,
+                                        placement: 'line',
+                                        maxAngle: Math.PI / 4,
+                                        overflow: false,
+                                        font: (major ? '600 10px' : '500 10px') + ' "Google Sans", "Segoe UI", system-ui, sans-serif',
+                                        fill: new ol.style.Fill({ color: palette.labelText }),
+                                        stroke: new ol.style.Stroke({ color: palette.labelHalo, width: 3 }),
+                                    }),
+                                }));
+                            }
+                            return labelCache[labelKey];
+                        }
+                    }
+                    return cache[roadKey];
+                }
+                if (id === 'drtsp2030') {
+                    const clsName = cleanText(feature.get('legend'));
+                    const spec = (palette.drtsp && palette.drtsp[clsName]) || palette.drtspDefault;
+                    const baseKey = clsName || '__default__';
+                    if (!cache[baseKey]) {
+                        cache[baseKey] = new ol.style.Style({
+                            fill: new ol.style.Fill({ color: spec.fill }),
+                            stroke: new ol.style.Stroke({
+                                color: spec.stroke,
+                                width: spec.wide ? 1.25 : 0.45,
+                                lineCap: 'round',
+                                lineJoin: 'round',
+                            }),
+                        });
+                    }
+                    if (targetLayer && targetLayer.get('showLabels') === true && resolution <= 2.8) {
+                        const noLot = cleanText(feature.get('no_lot'));
+                        if (noLot) {
+                            const lKey = baseKey + ':' + noLot;
+                            if (!labelCache[lKey]) {
+                                labelCache[lKey] = [
+                                    cache[baseKey],
+                                    new ol.style.Style({
+                                        text: new ol.style.Text({
+                                            text: noLot,
+                                            font: 'italic 500 10px "Google Sans", "Segoe UI", system-ui, sans-serif',
+                                            fill: new ol.style.Fill({ color: palette.drtspLabelText }),
+                                            stroke: new ol.style.Stroke({ color: palette.drtspLabelHalo, width: 2.5 }),
+                                            overflow: false,
+                                        }),
+                                    }),
+                                ];
+                            }
+                            return labelCache[lKey];
+                        }
+                    }
+                    return cache[baseKey];
+                }
                 const type = feature.getGeometry().getType();
                 const key = kind + type;
                 if (!cache[key]) {
@@ -255,16 +594,31 @@
         }
         (config.layers || []).forEach(def => {
             const isLots = def.id === 'lots';
-            const source = new ol.source.VectorTile({ format: new ol.format.MVT(), url: def.tileUrlTemplate, maxZoom: 19, minZoom: 12 });
-            const style = styleFor(def.id);
-            const layer = new ol.layer.VectorTile({ source: source, style: style, declutter: false, minZoom: isLots ? 15 : 13, renderMode: 'hybrid' });
+            const isRoads = def.id === 'roads';
+            const isDrtsp = def.id === 'drtsp2030';
+            const isElectoral = def.id === 'dun' || def.id === 'parlimen';
+            const source = new ol.source.VectorTile({ format: new ol.format.MVT(), url: def.tileUrlTemplate, maxZoom: 19, minZoom: isElectoral ? 9 : 12 });
+            let layer = null;
+            const style = styleFor(def.id, () => layer);
+            layer = new ol.layer.VectorTile({ source: source, style: style, declutter: isLots || isRoads || isDrtsp, minZoom: isElectoral ? 9 : (isLots ? 15 : (isDrtsp ? 12 : 13)), renderMode: 'hybrid' });
             layer.set('referenceId', def.id);
+            layer.set('showLabels', isDrtsp);
             layers.reference[def.id] = layer;
-            refreshers.push(() => { layer.setStyle(styleFor(def.id)); });
-            addLayer({ id: def.id, label: isLots ? (labels.cadastre || def.label) : def.label, layer: layer, zIndex: isLots ? 30 : 20, visible: isLots, opacity: isLots ? 1 : 0.8 });
+            refreshers.push(() => { layer.setStyle(styleFor(def.id, () => layer)); });
+            addLayer({
+                id: def.id,
+                label: isLots ? (labels.cadastre || def.label) : def.label,
+                layer: layer,
+                zIndex: isRoads ? 35 : (isLots ? 30 : (def.id === 'parlimen' ? 27 : (def.id === 'dun' ? 26 : (isDrtsp ? 22 : 20)))),
+                visible: isLots || isRoads,
+                opacity: isLots || isRoads ? 1 : 0.78,
+            });
         });
 
         /* Re-read the tokens when the theme changes. */
+        refreshers.push(() => {
+            if (listEl) listEl.querySelectorAll('.map-legend-list').forEach(ul => renderDrtspLegendItems(ul, palette));
+        });
         new MutationObserver(() => { refreshPalette(); refreshers.forEach(fn => fn()); map.render(); })
             .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
         if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { refreshPalette(); refreshers.forEach(fn => fn()); map.render(); });
@@ -371,8 +725,21 @@
             fit(geometry);
         }
 
-        return { map: map, layers: layers, setFocus: setFocus, fit: fit, addLayer: addLayer, addSwipeLayer: addSwipeLayer, palette: palette, refreshers: refreshers, regionExtent: regionExtent, token: token };
+        function setBasemap(key) {
+            Object.entries(layers.imagery).forEach(([k, tileLayer]) => {
+                tileLayer.setVisible(k === key);
+            });
+        }
+
+        return { map: map, layers: layers, setFocus: setFocus, fit: fit, setBasemap: setBasemap, addLayer: addLayer, addSwipeLayer: addSwipeLayer, palette: palette, refreshers: refreshers, regionExtent: regionExtent, token: token };
     }
 
-    window.GisMap = { create: create, formatLength: formatLength, formatArea: formatArea };
+    window.GisMap = {
+        create: create,
+        formatLength: formatLength,
+        formatArea: formatArea,
+        DRTSP_CLASSES: DRTSP_CLASSES,
+        renderDrtspLegendItems: renderDrtspLegendItems,
+        buildDrtspPopupSection: buildDrtspPopupSection,
+    };
 })();

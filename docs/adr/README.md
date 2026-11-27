@@ -1,5 +1,17 @@
 # Architecture Decision Records
 
+- [ADR-426: Workshop attendance layout](ADR-426-workshop-attendance-layout.md)
+
+- [ADR-425: Workshop MBSP staff directory](ADR-425-workshop-mbsp-staff-directory.md)
+
+- [ADR-424: Friday workshop session for Unit OSC](ADR-424-workshop-osc-friday-session.md)
+
+- [ADR-422: Workshop linked staff name lookup](ADR-422-workshop-linked-staff-name.md)
+
+- [ADR-421: Workshop attendee name lookup](ADR-421-workshop-attendee-name-lookup.md)
+
+- [ADR-415: AMIRA normal unless returned for amendment](ADR-415-amira-normal-unless-returned-for-amendment.md)
+
 > **AI ecosystem alignment — 9 November 2026:** [Current roles and integration boundaries](../integration/ai-ecosystem.md). AMIRA remains application assistance; MATRIX is the planned document specialist; MINDA is internal intelligence. Existing authority, free-precheck and payment gates remain.
 
 
@@ -197,3 +209,20 @@ Date: YYYY-MM-DD. Status: Proposed | Accepted | Superseded by ADR-MMM.
 - [ADR-412: Shared departmental workspace menu](ADR-412-shared-department-workspace-menu.md)
 
 - [ADR-413: Engineering officer registration](ADR-413-engineering-officer-registration.md)
+- [ADR-414: Guided start for a new application](ADR-414-guided-start.md)
+- [ADR-416: Department record Excel download](ADR-416-department-record-excel-download.md)
+- [ADR-417: Selectable detailed record exports](ADR-417-selectable-detailed-record-exports.md)
+- [ADR-418: Merge the Building legacy register](ADR-418-merge-building-legacy-register.md)
+- [ADR-419: Local DUN and Parliament boundaries](ADR-419-local-dun-parliament-boundaries.md)
+- [ADR-420: Automatic application DUN and Parliament identification](ADR-420-application-dun-parliament-identification.md)
+- [ADR-423: Local DRTSP 2030 zoning layer and `.lyrx` symbology](ADR-423-local-drtsp-zoning-layer.md)
+
+- [ADR-427: File dossiers and technical duplicate representations](ADR-427-file-dossier-grouping.md)
+
+- [ADR-428: Department file references first and site review](ADR-428-file-reference-first-and-site-review.md)
+
+- [ADR-429: Evidence-pinned E-Surat file and site reconciliation](ADR-429-esurat-reference-and-site-reconciliation.md)
+
+- [ADR-430: Source-backed PKM lot extraction and boundary repair](ADR-430-source-backed-pkm-boundary-repair.md)
+
+- [ADR-431: PKM list sorting and adjustable columns](ADR-431-pkm-list-sorting-and-column-widths.md)

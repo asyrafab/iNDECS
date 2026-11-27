@@ -32,6 +32,7 @@ final class DashboardController extends Controller
         } else {
             $base->visibleTo($actor);
         }
+        $base->withoutTechnicalDuplicates();
         $counts = (clone $base)->selectRaw('current_status, count(*) as aggregate')->groupBy('current_status')->pluck('aggregate', 'current_status');
 
         $metrics = [

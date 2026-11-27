@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AmiraChatController;
+use App\Http\Controllers\PortalChecklistController;
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\PublicAccessController;
 use App\Http\Controllers\PortalCheckPaymentController;
@@ -14,7 +15,7 @@ Route::view('/tentang-indecs', 'public.about')->name('about');
 
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
-        Route::get('/login', [PublicAccessController::class, 'page'])->name('login');
+        Route::get('/login', [PublicAccessController::class, 'loginPage'])->name('login');
         Route::get('/register', fn () => app(PublicAccessController::class)->page('register'))->name('register');
         Route::get('/email', fn () => app(PublicAccessController::class)->page('email'))->name('email');
         Route::get('/forgot-password', fn () => app(PublicAccessController::class)->page('forgot'))->name('forgot');
@@ -39,6 +40,10 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         // ADR-363: owner-only uploads and free pre-check on a draft.
         // Upload-first drafts: drop files, a folder or one ZIP; AIRS's free local check sorts them, the rest wait in the tray.
         Route::post('/drafts/drop', [PortalDraftDocumentController::class, 'drop'])->middleware('throttle:20,1')->name('drafts.drop');
+        // Guided start (ADR-414): the required-document checklist, general or tailored to the PSP's answers.
+        Route::get('/checklist/{type}', [PortalChecklistController::class, 'show'])->where('type', '[A-Z]{2,10}')->middleware('throttle:60,1')->name('checklist');
+        Route::get('/intake/checklist/{type}', [PortalChecklistController::class, 'json'])->where('type', '[A-Z]{2,10}')->middleware('throttle:60,1')->name('intake.checklist');
+        Route::post('/drafts/{draft}/type', [PortalDraftDocumentController::class, 'confirmType'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.type.confirm');
         Route::post('/drafts/{draft}/documents', [PortalDraftDocumentController::class, 'add'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.documents.add');
         Route::post('/drafts/{draft}/documents/{document}/assign', [PortalDraftDocumentController::class, 'assign'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.assign');
         Route::delete('/drafts/{draft}/documents/{document}', [PortalDraftDocumentController::class, 'remove'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.remove');

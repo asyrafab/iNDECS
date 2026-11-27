@@ -11,7 +11,7 @@
     <script src="{{ asset('js/theme.js') }}"></script>
     <script>
         // Establish the entrance before the first paint, with a bounded recovery.
-        if (!document.documentElement.hasAttribute('data-skip-welcome-introduction') && !@json(auth()->check() || ($errors->any() && old('_welcome_login') === '1')) && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.motion !== 'reduced') {
+        if (!document.documentElement.hasAttribute('data-skip-welcome-introduction') && !@json(auth()->check() || session('open_welcome_login') || ($errors->any() && old('_welcome_login') === '1')) && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.motion !== 'reduced') {
             document.documentElement.dataset.welcome = 'pending';
             window.indecsWelcomeRecovery = setTimeout(function () {
                 delete document.documentElement.dataset.welcome;
@@ -58,7 +58,6 @@
                         <button class="button button-secondary" type="button" aria-haspopup="dialog" aria-controls="application-launcher" data-application-launcher-open><x-icon name="layout-dashboard" />Pilih aplikasi</button>
                         @else
                         <a class="button button-secondary" href="{{ route('portal.login') }}" aria-haspopup="dialog" aria-controls="welcome-login" data-welcome-login>Log Masuk <x-icon name="arrow-right" /></a>
-                        <noscript><a class="text-link" href="{{ route('login') }}">Log masuk kakitangan</a></noscript>
                         @endauth
                     </div>
                     @auth

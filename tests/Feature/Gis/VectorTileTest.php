@@ -177,6 +177,41 @@ final class VectorTileTest extends TestCase
         $this->assertContains('throttle:600,1', $route->gatherMiddleware());
     }
 
+    public function test_lots_tile_encodes_single_point_label_sublayer(): void
+    {
+        $layer = $this->layer('lots');
+        $active = $this->snapshot($layer);
+        $this->feature($active, 100.40, 5.40, ['lot' => '539']);
+        $layer->update(['active_snapshot_id' => $active->id]);
+
+        [$x, $y] = $this->tileFor(100.40025, 5.40025, 17);
+        $response = $this->actingAs($this->secretary)->get("/gis/tiles/lots/17/$x/$y.pbf");
+        $response->assertOk();
+        $this->assertSame('"'.$active->id.'-v2"', $response->headers->get('ETag'));
+        $body = $response->baseResponse->getContent();
+        $this->assertStringContainsString('lots_labels', $body);
+        $this->assertStringContainsString('539', $body);
+    }
+
+    public function test_roads_tile_encodes_nama_and_rdc_only(): void
+    {
+        $layer = $this->layer('roads');
+        $active = $this->snapshot($layer);
+        $wkt = 'MULTILINESTRING((100.40 5.40,100.401 5.401))';
+        DB::insert(
+            'INSERT INTO core.gis_features (snapshot_id, attributes, geom, geom_web)
+             VALUES (?, ?::jsonb, ST_GeomFromText(?, 4326), ST_Transform(ST_GeomFromText(?, 4326), 3857))',
+            [$active->id, json_encode(['nama' => 'Jalan Allen', 'rdc' => 9, 'kemasukan' => 'FAH']), $wkt, $wkt],
+        );
+        $layer->update(['active_snapshot_id' => $active->id]);
+
+        [$x, $y] = $this->tileFor(100.4005, 5.4005, 16);
+        $body = $this->actingAs($this->secretary)->get("/gis/tiles/roads/16/$x/$y.pbf")->assertOk()->baseResponse->getContent();
+        $this->assertStringContainsString('roads', $body);
+        $this->assertStringContainsString('Jalan Allen', $body);
+        $this->assertStringNotContainsString('kemasukan', $body);
+    }
+
     public function test_tiles_require_osc_access(): void
     {
         $layer = $this->layer('zoning');

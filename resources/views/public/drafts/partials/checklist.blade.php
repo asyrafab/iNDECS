@@ -9,7 +9,9 @@
         <div class="form-section-heading">
             <div><h2>Dokumen diperlukan</h2><p><strong>{{ $checklist['required_ready'] }}/{{ $checklist['required_total'] }} dokumen wajib sedia</strong></p></div>
         </div>
-        <p class="precheck-note">Pilih nama dokumen untuk melihat penerangan atau memuat naik fail.</p>
+        <p class="precheck-note">Pilih nama dokumen untuk melihat penerangan atau memuat naik fail.
+            {{-- ADR-414: the checklist for this draft's saved details, printable as PDF. --}}
+            <a href="{{ route('portal.checklist', [$draft->application_type_id, 'a' => 1, ...\App\Services\Intake\IntakeAnswers::toQuery(\App\Services\Intake\IntakeAnswers::clean(array_filter($draft->particulars() + ['lighting_types' => $draft->lighting_types], fn ($value) => $value !== null && $value !== [])))]) }}" target="_blank" rel="noopener"><x-icon name="download" />Muat turun senarai semak</a></p>
         @foreach (['Wajib' => true, 'Pilihan' => false] as $group => $required)
         @php($groupItems = array_filter($checklist['items'], fn ($item) => $item['is_required'] === $required))
         @continue($groupItems === [])

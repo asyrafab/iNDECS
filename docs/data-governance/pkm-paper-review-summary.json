@@ -1,0 +1,57 @@
+{
+  "review_date": "2026-11-24",
+  "groups": 71,
+  "application_records": 144,
+  "route_counts": {
+    "SERVICE_SCOPE": 16,
+    "OBJECTION_PAPERS": 13,
+    "APPEAL_PAPERS": 16,
+    "SEPARATE_IDENTITY_REVIEW": 12,
+    "RELATED_ACTIONS": 9,
+    "PAPER_HISTORY": 5
+  },
+  "route_application_counts": {
+    "SERVICE_SCOPE": 33,
+    "OBJECTION_PAPERS": 26,
+    "APPEAL_PAPERS": 32,
+    "SEPARATE_IDENTITY_REVIEW": 24,
+    "RELATED_ACTIONS": 19,
+    "PAPER_HISTORY": 10
+  },
+  "stored_lot_comparison_counts": {
+    "equal_stored_sets": 49,
+    "disjoint_stored_sets": 19,
+    "overlapping_stored_sets": 3
+  },
+  "groups_with_brief_evidence_hold": [
+    "G019",
+    "G055",
+    "G056",
+    "G063"
+  ],
+  "dependency_rows": {
+    "core.application_documents": 389,
+    "core.application_lots": 369,
+    "core.application_parties": 389,
+    "core.application_sites": 144,
+    "core.stage_histories": 144,
+    "perancang.app_pkm_applications": 144,
+    "perancang.app_pkm_components": 96,
+    "perancang.app_pkm_conditions": 1278,
+    "perancang.app_pkm_facilities": 88,
+    "perancang.app_pkm_issues": 29,
+    "perancang.app_pkm_neighbour_notices": 279,
+    "perancang.app_pkm_technical_reviews": 653
+  },
+  "document_rows": 389,
+  "polymorphic_application_audit_rows": 0,
+  "brief_extraction_states": {
+    "extracted": 140,
+    "error": 1,
+    "unreadable_or_empty": 1,
+    "not_recorded": 2
+  },
+  "approved_dispositions": 0,
+  "database_records_changed": 0,
+  "evidence_sha256": "5fa18432527b44156c5efc45cecefd0b1b72db5e1a180833e63fd5687dc98b10"
+}

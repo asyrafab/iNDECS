@@ -68,10 +68,11 @@ final class DropUploadPagesTest extends TestCase
         $this->assertSame(1, ApplicantDraftDocument::query()->whereNull('item_code')->count());
     }
 
-    public function test_drop_requires_a_type_and_files(): void
+    /** Guided start (ADR-414): files are required; the type is optional (the system suggests it, the PSP confirms). */
+    public function test_drop_requires_files_and_a_known_type_when_given(): void
     {
         $this->actingAs($this->applicant())->post(route('portal.drafts.drop'), ['application_type_id' => 'TEL'])->assertSessionHasErrors('files');
-        $this->actingAs($this->applicant('b@example.test'))->post(route('portal.drafts.drop'), ['files' => [$this->pdf('a.pdf')]])->assertSessionHasErrors('application_type_id');
+        $this->actingAs($this->applicant('b@example.test'))->post(route('portal.drafts.drop'), ['application_type_id' => 'XX', 'files' => [$this->pdf('a.pdf')]])->assertSessionHasErrors('application_type_id');
         $this->assertSame(0, ApplicantDraft::query()->count());
     }
 

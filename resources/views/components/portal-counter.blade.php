@@ -13,7 +13,7 @@
         data-amira-entrance @unless($chat) data-amira-session data-history-url="{{ route('portal.amira.history') }}" data-message-url="{{ route('portal.amira.messages') }}" data-draft-id="{{ $draft?->exists ? $draft->id : '' }}" @endunless>
         {{-- Desktop: drag (or arrow keys) to change the panel width; double-click resets. Shown by portal.js. --}}
         <div class="counter-resize" data-amira-resize role="separator" aria-orientation="vertical" aria-label="Ubah lebar panel AMIRA" tabindex="0" hidden></div>
-        @include('partials.amira-counter', ['board' => $board, 'chat' => $chat])
+        @include('partials.amira-counter', ['board' => $board, 'chat' => $chat, 'draft' => $draft])
     </aside>
     <section class="counter-file">{{ $file }}</section>
 </div>

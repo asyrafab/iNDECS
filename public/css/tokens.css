@@ -103,6 +103,9 @@
   --font-size-body: 15px; --font-size-lg: 16px; --font-size-xl: 18px; --font-size-title: 20px;
   --font-size-brand: 24px; --font-size-heading: 28px; --font-size-metric: 32px;
   --font-size-hero: 48px;
+  --width-list-reference: 220px; --width-list-title: 480px; --width-list-land-use: 280px;
+  --width-list-location: 180px; --width-list-stage: 180px; --width-list-status: 180px; --width-list-action: 64px;
+  --width-list-column-min: 128px; --width-list-action-min: 48px; --width-list-column-max: 1200px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
   --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
   --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-full: 999px;
@@ -176,8 +179,9 @@
   --color-amira-ai-deep: var(--status-ai-text);
   --color-amira-concern-light: var(--color-neutral-200);
   --color-amira-concern-deep: var(--color-neutral-700);
-  --color-amira-alert-light: var(--status-attention-bg);
-  --color-amira-alert-deep: var(--status-attention-text);
+  --color-amira-alert-light: #ffddb5;
+  --color-amira-alert-mid: #e98627;
+  --color-amira-alert-deep: #9a4a14;
   --size-amira-bubble: 224px;
   --size-amira-bubble-small: 40px;
   --size-amira-bubble-compact: 88px;
@@ -244,8 +248,6 @@
   --color-amira-ai-deep: var(--status-ai-bg);
   --color-amira-concern-light: var(--color-neutral-700);
   --color-amira-concern-deep: var(--color-neutral-200);
-  --color-amira-alert-light: var(--status-attention-text);
-  --color-amira-alert-deep: var(--status-attention-bg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -287,8 +289,6 @@
     --color-amira-ai-deep: var(--status-ai-bg);
     --color-amira-concern-light: var(--color-neutral-700);
     --color-amira-concern-deep: var(--color-neutral-200);
-    --color-amira-alert-light: var(--status-attention-text);
-    --color-amira-alert-deep: var(--status-attention-bg);
   }
 }
 :root[data-motion="reduced"] { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --scale-application-hover: 1; }
@@ -353,4 +353,45 @@
   --color-review-neutral-bg: #8eb9d5; --color-review-neutral-text: #000000;
   --color-review-glass-neutral: #8eb9d5cc;
   --color-review-gloss-attention-highlight: #ffffff33;
+}
+
+/* Map boundary label halo & road line tokens. */
+:root {
+  --color-map-pkm-label-halo: #ffdf00;
+  --color-map-road: #e09f3e;
+}
+
+/* ADR-423: owner-supplied DRTSP2030.lyrx cartographic symbology (sRGB IEC61966-2.1). */
+:root {
+  --color-drtsp-stroke-default: #000000;
+  --color-drtsp-stroke-pendidikan: #ff0000;
+  --color-drtsp-stroke-keagamaan: #005ce6;
+  --color-drtsp-stroke-infrastruktur: #e60000;
+  --color-drtsp-default: #828282;
+  --color-drtsp-perumahan-terancang: #ffcc00;
+  --color-drtsp-kampung: #b0956c;
+  --color-drtsp-perniagaan: #3075ff;
+  --color-drtsp-industri: #b57efa;
+  --color-drtsp-bercampur: #73004c;
+  --color-drtsp-pendidikan: #e9ffdb;
+  --color-drtsp-keagamaan: #ffcc99;
+  --color-drtsp-perkuburan: #a8a8a8;
+  --color-drtsp-keselamatan: #ff4045;
+  --color-drtsp-kesihatan: #ff878c;
+  --color-drtsp-kerajaan: #ff1446;
+  --color-drtsp-kemudahan-awam: #ffa6c9;
+  --color-drtsp-kebajikan: #f88379;
+  --color-drtsp-persatuan: #ff4045;
+  --color-drtsp-tanah-lapang: #adff2f;
+  --color-drtsp-pengangkutan: #ffffbe;
+  --color-drtsp-infrastruktur: #ffffff;
+  --color-drtsp-jelapang-padi: #97f5c5;
+  --color-drtsp-pertanian-lain: #d3ffbe;
+  --color-drtsp-penternakan: #93c572;
+  --color-drtsp-akuakultur: #00c5ff;
+  --color-drtsp-hutan: #38a800;
+  --color-drtsp-hutan-simpanan: #005000;
+  --color-drtsp-badan-air: #97dbf2;
+  --color-drtsp-label-text: #000000;
+  --color-drtsp-label-halo: #ffffffe6;
 }

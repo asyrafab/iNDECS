@@ -36,12 +36,12 @@ class ExampleTest extends TestCase
             ->assertSee('href="'.route('portal.login').'"', false)
             ->assertSee('href="'.route('portal.register').'"', false)
             ->assertSee('href="'.route('about').'"', false)
-            ->assertSee('href="'.route('login').'"', false)
             ->assertDontSee('href="'.route('bangunan.index').'"', false)
             ->assertDontSee('href="'.route('perancang.index').'"', false);
         $this->get(route('bangunan.index'))->assertRedirect(route('login'));
         $this->get(route('perancang.index'))->assertRedirect(route('login'));
-        $this->get(route('login'))->assertOk()->assertSee('Log masuk ke iNDECS');
+        $this->get(route('login'))->assertRedirect(route('home'));
+        $this->get(route('home'))->assertSee('data-reopen-login', false)->assertSee('data-login-tab="staff"', false);
         $this->get(route('about'))->assertOk()
             ->assertSee('Kenali iNDECS', false)
             ->assertSee('iNDECS Planning')

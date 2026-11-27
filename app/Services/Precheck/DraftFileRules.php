@@ -29,9 +29,12 @@ final class DraftFileRules
     }
 
     /** @return array{extensions: list<string>, mimes: list<string>, max_kb: int} */
-    public static function loosest(string $applicationTypeId): array
+    public static function loosest(?string $applicationTypeId): array
     {
-        $types = DocumentRequirement::query()->with('documentType')->where('application_type_id', $applicationTypeId)
+        // Guided start (ADR-414): an untyped draft accepts what any published checklist accepts; the file is still sniffed and scanned.
+        $types = DocumentRequirement::query()->with('documentType')
+            ->when($applicationTypeId !== null, fn ($query) => $query->where('application_type_id', $applicationTypeId),
+                fn ($query) => $query->whereIn('application_type_id', app(DraftTypeSuggester::class)->candidateTypes()))
             ->where('is_active', true)->get()->pluck('documentType')->filter();
         $extensions = $types->flatMap(fn (DocumentType $type) => $type->allowedExtensions())->unique()->values()->all();
 

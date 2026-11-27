@@ -19,7 +19,7 @@
                 @endif
                 @if($message->proposal)
                     @php($prefill = \App\Services\Amira\ChatPanel::prefill($message->proposal))
-                    <div class="amira-proposal">
+                    <div class="amira-proposal" data-amira-proposal="{{ json_encode($prefill) }}">
                         <strong>Cadangan butiran projek</strong>
                         <dl>
                             @foreach(\App\Services\Amira\ChatPanel::describe($message->proposal, $chat['options']) as [$label, $value])

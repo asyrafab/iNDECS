@@ -1,5 +1,23 @@
 # iNDECS Bangunan Programme
 
+## Legacy register merged into the main database — 20 November 2026
+
+[ADR-418](../adr/ADR-418-merge-building-legacy-register.md) adds the repeatable merge of
+the four locally mirrored source groups into the main scoped register, parties,
+sites/lots, immutable provenance and audit/history. Shared-reference CCC and unmatched
+children retain their review status. This does not activate historical workflows or
+retire the original mirrors. See the [merge runbook](../runbooks/bangunan-legacy-merge.md).
+[ADR-417](../adr/ADR-417-selectable-detailed-record-exports.md) adds selectable detailed
+Excel columns across all departments.
+
+## Complete departmental record baseline — 18 November 2026
+
+Delivery sequence: [phased implementation plan](../department-management/phased-implementation-plan.md). Bangunan adopts shared work management and assessment before official outcomes, then completes CCC/permits and an accepted legacy cutover. Discovery and migration rehearsal start early; other departments do not wait for Bangunan completion.
+
+The owner-directed [complete record blueprint](../department-management/complete-record-blueprint.md) compares the local legacy Building functional inventory and database-verification reports with current iNDECS source. See the [legacy comparison](../department-management/legacy-building-comparison.md) and [gap register](../department-management/capability-gap-register.csv), filtering to `BGN-*`, `CORE-*` and `OPS-*`.
+
+This draft identifies registration/document verification as implemented slices and separates the remaining blocks/floors, technical assessment, SKP issuance, fees, permits, CCC, monitoring, operational registers and migration work. It does not claim legacy retirement or production readiness. Bangunan officers should validate the service/report catalogue, SKP6 semantics, F1 usage, Buku Panduan track, fee/payment meanings and delegated approval rules. New implementation decisions remain subject to ADRs; department delivery stays concurrent under ADR-212.
+
 > **NADI alignment — 9 November 2026:** [Current direction](../eosc/nadi-direction.md): **NADI > eOSC**. iNDECS registers papers under eOSC for assigned meetings and communicates with NADI, the application used within meetings. Other meeting types may become sibling NADI modules later. The committee remains Jawatankuasa OSC. Earlier all-inside-iNDECS meeting descriptions are historical where they conflict; integration implementation remains to be designed.
 
 > **AI ecosystem alignment — 9 November 2026:** [Current roles and integration boundaries](18-ai-ecosystem-alignment.md). AMIRA remains application assistance; MATRIX is the planned document specialist; MINDA is internal intelligence. Existing authority, free-precheck and payment gates remain.

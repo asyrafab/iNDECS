@@ -19,7 +19,7 @@ final class ConversationService
 {
     public function __construct(private readonly FallbackGuidance $fallback) {}
 
-    public function ask(User $user, ?ApplicantDraft $draft, string $text): AmiraConversation
+    public function ask(User $user, ?ApplicantDraft $draft, string $text, ?array $intakeStep = null): AmiraConversation
     {
         abort_unless($user->email_verified_at, 403, 'Sahkan emel anda melalui halaman Akaun saya sebelum berbual dengan AMIRA.');
         abort_unless($user->amira_consented_at, 403, 'Sila baca dan setuju dengan persetujuan AMIRA sebelum berbual.');
@@ -32,7 +32,7 @@ final class ConversationService
             throw ValidationException::withMessages(['question' => $question === '' ? 'Tulis soalan anda dahulu.' : "Soalan terlalu panjang (maksimum {$max} aksara)."]);
         }
 
-        return DB::transaction(function () use ($user, $draft, $question): AmiraConversation {
+        return DB::transaction(function () use ($user, $draft, $question, $intakeStep): AmiraConversation {
             // Serialise per PSP so the pending check and the daily limit cannot be raced.
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $conversation = AmiraConversation::for($user, $draft);
@@ -51,7 +51,7 @@ final class ConversationService
             if ($today >= $limit) {
                 throw ValidationException::withMessages(['question' => "Had {$limit} soalan sehari telah dicapai. Cuba lagi esok."]);
             }
-            $conversation->messages()->create(['role' => 'psp', 'body' => $question]);
+            $conversation->messages()->create(['role' => 'psp', 'body' => $question, 'intake_step' => $intakeStep]);
             $conversation->forceFill(['last_message_at' => now()])->save();
             AnswerAmiraMessage::dispatch($conversation->id)->afterCommit();
 

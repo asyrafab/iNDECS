@@ -1,0 +1,59 @@
+{
+  "review_date": "2026-11-24",
+  "tables": 179,
+  "columns": 1672,
+  "proposed_mapped_fields": 183,
+  "mapping_status_counts": {
+    "technical_local": 421,
+    "unreviewed": 810,
+    "local_extension": 84,
+    "candidate_ddsa": 44,
+    "unreviewed_external": 258,
+    "candidate_gis": 49,
+    "technical_alignment": 6
+  },
+  "schemas": {
+    "airs": {
+      "tables": 26,
+      "columns": 296
+    },
+    "application": {
+      "tables": 11,
+      "columns": 127
+    },
+    "bangunan": {
+      "tables": 9,
+      "columns": 96
+    },
+    "catalogue": {
+      "tables": 30,
+      "columns": 101
+    },
+    "core": {
+      "tables": 76,
+      "columns": 733
+    },
+    "kejuruteraan": {
+      "tables": 7,
+      "columns": 55
+    },
+    "landskap": {
+      "tables": 2,
+      "columns": 22
+    },
+    "perancang": {
+      "tables": 8,
+      "columns": 180
+    },
+    "public": {
+      "tables": 10,
+      "columns": 62
+    }
+  },
+  "excluded_tables": 105,
+  "database_column_comments": 10,
+  "ddsa_catalogue_entries_observed": 7,
+  "fields_with_observed_ddsa_references": 11,
+  "business_rows_read": 0,
+  "snapshot_sha256": "dadaec554bbd644fe5c89beec676ca34898f0738c3b051a53177ffb30a19bb8e"
+}
