@@ -96,7 +96,7 @@
                             <label class="field"><span>Nama kemudahan</span><input name="facilities[{{ $index }}][name]" value="{{ $facility['name'] ?? '' }}"></label>
                             <label class="field"><span>Jenis</span>
                                 <select name="facilities[{{ $index }}][facility_type]">
-                                    @foreach ($facilityTypes + (filled($facility['facility_type'] ?? null) && ! isset($facilityTypes[$facility['facility_type']]) ? [$facility['facility_type'] => $facility['facility_type']] : []) as $type => $label)
+                                    @foreach ($facilityTypes + (filled($facility['facility_type'] ?? null) && ! isset($facilityTypes[$facility['facility_type']]) ? [$facility['facility_type'] => (string) str($facility['facility_type'])->replace('_', ' ')->title()] : []) as $type => $label)
                                         <option value="{{ $type }}" @selected(($facility['facility_type'] ?? '') === $type)>{{ $label }}</option>
                                     @endforeach
                                 </select>
