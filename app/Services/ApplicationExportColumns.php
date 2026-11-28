@@ -60,7 +60,7 @@ final class ApplicationExportColumns
             $groups['Fail dan pengaktifan OSC'] = $this->fields('', [
                 'base_file_reference' => 'No. fail induk', 'activated_at' => 'Tarikh diaktifkan OSC',
                 'timer_working_days' => 'Tempoh sasaran (hari bekerja)',
-            ]);
+            ]) + $this->fields('pkm.', ['permission_category' => 'Kategori KM (PKM)', 'additional_applications_text' => 'Tambahan permohonan (PKM)']);
         }
         if ($department === 'perancang') {
             $groups['Borang Perancang'] = $this->fields('pkm.', [
@@ -154,7 +154,7 @@ final class ApplicationExportColumns
                 'proposed_species' => 'Spesies dicadangkan', 'buffer_planting' => 'Tanaman penampan',
                 'recreation_facilities' => 'Kemudahan rekreasi', 'replacement_conditions' => 'Syarat tanaman gantian',
             ]);
-        } else {
+        } elseif ($department !== 'osc') {
             $groups['Borang Kejuruteraan'] = $this->fields('earthworks.', [
                 'existing_level' => 'Aras sedia ada', 'platform_level' => 'Aras platform', 'cut_volume' => 'Isipadu korekan',
                 'fill_volume' => 'Isipadu tambakan', 'slope_gradient' => 'Kecerunan', 'retaining_structures' => 'Struktur penahan',

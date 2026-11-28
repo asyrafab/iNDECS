@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\Perancang\PkmAssignedToPic;
 use App\Services\Perancang\PicRotationService;
 use App\Services\Perancang\PkmTimerService;
+use App\Services\Tasks\OfficerTaskAccess;
 use App\Services\Tasks\OfficerTaskService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -24,13 +25,23 @@ class PkmActivationService
 {
     public const DEPARTMENT_FILE_CODE = '70';
 
-    public const SERIES_PATTERN = '/^[A-Z]{0,2}\d{1,3}(-\d{1,3})?$/';
+    /** Series as found in imported file numbers (e.g. 39-75, 3-31, T44, 39-7A). */
+    public const SERIES_PATTERN = '/^[A-Z0-9]{1,6}(-[A-Z0-9]{1,6})?$/';
 
     public function __construct(
         private readonly PicRotationService $rotation,
         private readonly PkmTimerService $timer,
         private readonly OfficerTaskService $tasks,
+        private readonly OfficerTaskAccess $access,
     ) {}
+
+    /** District used for the PIC rotation: the primary site's, else the first site's. */
+    public static function districtOf(Application $application): string
+    {
+        $application->loadMissing('sites');
+
+        return trim((string) ($application->sites->firstWhere('pivot.is_primary', true)?->district ?? $application->sites->first()?->district));
+    }
 
     public function activate(Application $application, User $actor, string $series): Application
     {
@@ -46,13 +57,14 @@ class PkmActivationService
                 throw ValidationException::withMessages(['series' => 'Permohonan ini tidak lagi menunggu pengaktifan OSC.']);
             }
             $locked->load(['pkm', 'sites']);
-            $district = trim((string) ($locked->sites->firstWhere('pivot.is_primary', true)?->district ?? $locked->sites->first()?->district));
+            $district = self::districtOf($locked);
             if ($district === '') {
                 throw ValidationException::withMessages(['series' => 'Daerah tapak belum direkodkan; PIC tidak dapat ditentukan.']);
             }
 
             $serial = $this->nextSerial($series);
-            $pic = $this->rotation->next($district);
+            $pic = $this->rotation->next($district, $locked, fn (User $candidate): bool => $this->access->applications($candidate, 'work')->whereKey($locked->id)->exists()
+                && $this->access->applications($candidate)->whereKey($locked->id)->exists());
             $now = CarbonImmutable::now();
             $days = $this->timer->workingDaysFor($locked);
             $due = $this->timer->dueDate($now, $days)->setTimezone('Asia/Kuala_Lumpur')->toDateString();
@@ -72,6 +84,7 @@ class PkmActivationService
                 'activated_at' => $now,
                 'activated_by' => $actor->id,
                 'timer_working_days' => $days,
+                'row_version' => (int) $locked->row_version + 1,
             ])->save();
 
             $locked->stageHistory()->create([
@@ -100,7 +113,11 @@ class PkmActivationService
         });
 
         DB::afterCommit(function () use ($activated): void {
-            $activated->assignee?->notify(new PkmAssignedToPic($activated));
+            try {
+                $activated->assignee?->notify(new PkmAssignedToPic($activated));
+            } catch (\Throwable $error) {
+                report($error); // activation stands; the PIC still has the task in Tugasan pegawai
+            }
         });
 
         return $activated->fresh(['assignee', 'sites', 'pkm']);

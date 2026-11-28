@@ -176,6 +176,87 @@ class PkmActivationTest extends TestCase
         $this->actingAs($this->planner)->get(route('perancang.settings.index'))->assertForbidden();
     }
 
+    public function test_officers_who_cannot_take_the_task_are_skipped_not_blocking(): void
+    {
+        $intake = User::factory()->create(['role' => 'intake_officer', 'department_id' => 'JPBD', 'name' => 'Tiada kebenaran tugasan']);
+        $elsewhere = User::factory()->create(['role' => 'planning_officer', 'department_id' => 'JPBD', 'district' => 'Seberang Perai Utara', 'name' => 'Daerah lain']);
+        foreach ([$intake, $elsewhere] as $order => $officer) {
+            DB::table('perancang.pic_rotation_members')->insert(['district' => 'Seberang Perai Tengah', 'user_id' => $officer->id,
+                'sort_order' => $order, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $application = $this->register();
+
+        $this->actingAs($this->secretary)->post(route('osc.applications.activate', $application), ['series' => '39-75'])
+            ->assertSessionHasErrors('district');
+        $this->assertSame(ApplicationStage::PreConsultation, $application->fresh()->current_stage);
+
+        [$valid] = $this->officers('Seberang Perai Tengah', 1);
+        $this->actingAs($this->secretary)->post(route('osc.applications.activate', $application), ['series' => '39-7A'])->assertSessionHasNoErrors();
+        $this->assertSame($valid->id, $application->fresh()->assigned_to);
+        $this->assertSame('MBSP/70/39-7A/1', $application->fresh()->base_file_reference);
+    }
+
+    public function test_completeness_review_keeps_the_activated_pic_and_target_date(): void
+    {
+        [$pic] = $this->officers('Seberang Perai Tengah', 1);
+        $application = $this->register();
+        $this->actingAs($this->secretary)->post(route('osc.applications.activate', $application), ['series' => '39-75']);
+        $due = $application->fresh()->due_date->toDateString();
+
+        $this->actingAs($this->planner)->post(route('perancang.start-review', $application))->assertSessionHas('success');
+
+        $application->refresh();
+        $this->assertSame(ApplicationStage::CompletenessCheck, $application->current_stage);
+        $this->assertSame([$pic->id, $due], [$application->assigned_to, $application->due_date->toDateString()]);
+    }
+
+    public function test_regrouping_file_dossiers_leaves_activated_file_numbers_alone(): void
+    {
+        $this->officers('Seberang Perai Tengah', 1);
+        $application = $this->register();
+        $this->actingAs($this->secretary)->post(route('osc.applications.activate', $application), ['series' => '39-75']);
+
+        app(\App\Services\Osc\FileDossierGroupingService::class)->group();
+
+        $this->assertSame('MBSP/70/39-75/1', $application->fresh()->base_file_reference);
+    }
+
+    public function test_removing_the_last_assigned_officer_keeps_the_rotation_place(): void
+    {
+        $admin = User::factory()->create(['role' => 'system_admin', 'department_id' => 'JPBD']);
+        [$a, $b, $c] = $this->officers('Seberang Perai Tengah', 3);
+        DB::table('perancang.pic_rotation_state')->insert(['district' => 'Seberang Perai Tengah', 'last_user_id' => $b->id, 'created_at' => now(), 'updated_at' => now()]);
+        $b->forceFill(['department_id' => 'JBANG'])->save(); // moved out of JPBD: still removable
+
+        $this->actingAs($admin)->put(route('perancang.settings.rotation', 'tengah'), ['members' => [
+            ['user_id' => $a->id, 'sort_order' => 1, 'is_active' => 1], ['user_id' => $b->id, 'sort_order' => 2, 'is_active' => 1],
+            ['user_id' => $c->id, 'sort_order' => 3, 'is_active' => 1],
+        ], 'remove' => $b->id])->assertSessionHasNoErrors();
+
+        $application = $this->register();
+        $this->actingAs($this->secretary)->post(route('osc.applications.activate', $application), ['series' => '39-75']);
+        $this->assertSame($c->id, $application->fresh()->assigned_to);
+    }
+
+    public function test_timer_counts_malaysian_days(): void
+    {
+        $application = new Application(['due_date' => '2026-12-02']);
+        $application->activated_at = \Carbon\CarbonImmutable::parse('2026-11-30 01:30', 'Asia/Kuala_Lumpur'); // Sunday 17:30 UTC
+        $timer = app(\App\Services\Perancang\PkmTimerService::class);
+
+        $this->assertSame(['used' => 1, 'left' => 1, 'overdue' => false],
+            $timer->progress($application, \Carbon\CarbonImmutable::parse('2026-12-01 07:00', 'Asia/Kuala_Lumpur')));
+        $this->assertTrue($timer->progress($application, \Carbon\CarbonImmutable::parse('2026-12-03 01:00', 'Asia/Kuala_Lumpur'))['overdue']);
+    }
+
+    public function test_osc_export_offers_shared_columns_not_another_departments_form(): void
+    {
+        $groups = app(\App\Services\ApplicationExportColumns::class)->groups('osc');
+
+        $this->assertArrayNotHasKey('Borang Kejuruteraan', $groups);
+        $this->assertArrayHasKey('pkm_permission_category', $groups['Fail dan pengaktifan OSC']);
+    }
+
     private function existingFile(string $series, string $serial): array
     {
         return ['id' => (string) \Illuminate\Support\Str::ulid(), 'application_type_id' => 'PKM', 'application_reference' => 'PKM/2025/09999',

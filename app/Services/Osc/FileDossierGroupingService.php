@@ -103,8 +103,8 @@ final class FileDossierGroupingService
             $stats = ['metadata_updated' => 0, 'duplicates_linked' => 0, 'case_links_added' => 0];
             Application::query()->with(['legacyBuilding', 'pkm'])->orderBy('id')->chunkById(500, function ($apps) use (&$stats, $reconciled): void {
                 foreach ($apps as $app) {
-                    if (isset($reconciled[$app->id])) {
-                        continue;
+                    if (isset($reconciled[$app->id]) || $app->activated_at !== null) {
+                        continue; // eSurat-reconciled and OSC-activated (ADR-433) file numbers are authoritative
                     }
                     $raw = collect([$app->external_reference, $app->legacyBuilding?->file_reference,
                         $app->pkm?->legacy_no_fail, $app->pkm?->osc_reference])->first(fn ($ref) => filled($ref));

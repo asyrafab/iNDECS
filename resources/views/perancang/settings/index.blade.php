@@ -48,7 +48,7 @@
                         <span>Tambah pegawai</span>
                         <select name="add_user_id">
                             <option value="">Pilih pegawai</option>
-                            @foreach ($users as $user)
+                            @foreach ($candidates[$key] as $user)
                                 @unless ($rows->contains('user_id', $user->id))<option value="{{ $user->id }}">{{ $user->name }}</option>@endunless
                             @endforeach
                         </select>

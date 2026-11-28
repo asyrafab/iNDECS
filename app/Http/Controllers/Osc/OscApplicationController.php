@@ -61,7 +61,7 @@ class OscApplicationController extends Controller
         $this->authorizeView($request->user());
         $application->load(['responsibleDepartment', 'assignee', 'sites', 'lots', 'applicationParties.party', 'pkm',
             'stageHistory' => fn ($history) => $history->with('actor')]);
-        $district = (string) ($application->sites->first()?->district ?? '');
+        $district = PkmActivationService::districtOf($application);
         $pending = $application->current_stage === ApplicationStage::PreConsultation;
 
         return view('osc.applications.show', [

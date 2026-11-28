@@ -21,12 +21,13 @@ class PerancangSettingsController extends Controller
     {
         $members = DB::table('perancang.pic_rotation_members')->orderBy('sort_order')->orderBy('id')->get()->groupBy('district');
         $users = User::query()->where('department_id', 'JPBD')->where('account_type', 'staff')->where('is_active', true)
-            ->orderBy('name')->get(['id', 'name', 'email']);
+            ->orderBy('name')->get();
 
         return view('perancang.settings.index', [
             'districts' => self::DISTRICTS,
             'members' => $members,
-            'users' => $users->filter(fn (User $user) => $user->canPerformPkm('perancang.pkm.access'))->values(),
+            // Candidates per district use the same rule as the rotation itself (ADR-433 review).
+            'candidates' => collect(self::DISTRICTS)->map(fn (string $district) => $users->filter(fn (User $user) => $rotation->canServe($user, $district))->values()),
             'names' => User::query()->whereIn('id', $members->flatten()->pluck('user_id'))->pluck('name', 'id'),
             'next' => collect(self::DISTRICTS)->map(fn (string $district) => $rotation->preview($district)),
             'timers' => DB::table('perancang.timer_settings')->orderBy('scope')->orderBy('id')->get(),
@@ -39,10 +40,11 @@ class PerancangSettingsController extends Controller
         $district = self::DISTRICTS[$key];
         $data = $request->validate([
             'members' => ['nullable', 'array', 'max:50'],
-            'members.*.user_id' => ['required', 'integer', 'distinct', Rule::exists('users', 'id')->where('department_id', 'JPBD')],
+            // Existing members only need to exist, so officers who left JPBD can still be removed.
+            'members.*.user_id' => ['required', 'integer', 'distinct', Rule::in(DB::table('perancang.pic_rotation_members')->where('district', $district)->pluck('user_id')->map(fn ($id) => (int) $id)->all())],
             'members.*.sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'members.*.is_active' => ['nullable', 'boolean'],
-            'add_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('department_id', 'JPBD')],
+            'add_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('department_id', 'JPBD')->where('is_active', true)],
             'remove' => ['nullable', 'integer'],
         ], [], ['members.*.user_id' => 'pegawai', 'add_user_id' => 'pegawai baharu']);
 
@@ -58,6 +60,16 @@ class PerancangSettingsController extends Controller
         DB::transaction(function () use ($district, $rows, $request): void {
             $before = DB::table('perancang.pic_rotation_members')->where('district', $district)->orderBy('sort_order')
                 ->get(['user_id', 'sort_order', 'is_active'])->map(fn ($row) => (array) $row)->all();
+            $removed = collect($before)->pluck('user_id')->map(fn ($id) => (int) $id)->diff($rows->pluck('user_id'));
+            $last = DB::table('perancang.pic_rotation_state')->where('district', $district)->lockForUpdate()->value('last_user_id');
+            if ($last !== null && $removed->contains((int) $last)) {
+                // Keep the rotation's place: point at the remaining member just before the removed one.
+                $ordered = collect($before)->pluck('user_id')->map(fn ($id) => (int) $id)->values();
+                $kept = $ordered->reject(fn ($id) => $removed->contains($id))->values();
+                $position = $ordered->search((int) $last);
+                $previous = $ordered->slice(0, $position)->reverse()->first(fn ($id) => $kept->contains($id)) ?? $kept->last();
+                DB::table('perancang.pic_rotation_state')->where('district', $district)->update(['last_user_id' => $previous, 'updated_at' => now()]);
+            }
             DB::table('perancang.pic_rotation_members')->where('district', $district)->whereNotIn('user_id', $rows->pluck('user_id'))->delete();
             foreach ($rows->sortBy('sort_order')->values() as $order => $row) {
                 DB::table('perancang.pic_rotation_members')->updateOrInsert(['district' => $district, 'user_id' => $row['user_id']],

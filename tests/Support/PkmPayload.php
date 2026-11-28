@@ -84,7 +84,7 @@ trait PkmPayload
     /** Stand-in for OSC activation (ADR-433) where a test only needs the PKM past Pra-rundingan. */
     private function markActivatedByOsc(\App\Models\Application $application): \App\Models\Application
     {
-        $application->forceFill(['current_stage' => \App\Enums\ApplicationStage::Registration, 'activated_at' => now()])->save();
+        $application->forceFill(['current_stage' => \App\Enums\ApplicationStage::Registration])->save();
 
         return $application->fresh();
     }

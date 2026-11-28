@@ -50,10 +50,9 @@ class PkmWorkflowService
             $locked->update([
                 'current_stage' => ApplicationStage::CompletenessCheck,
                 'current_status' => ApplicationStatus::InReview,
-                'assigned_to' => $actor->id,
-                'assigned_at' => now(),
-                'due_date' => now()->addWeekdays(5)->toDateString(),
                 'row_version' => $locked->row_version + 1,
+                // ADR-433: an OSC-activated PKM keeps its rotation PIC and working-day target date.
+                ...$this->ownership($locked, $actor),
             ]);
 
             $review = $locked->completenessReviews()->create([
@@ -252,10 +251,8 @@ class PkmWorkflowService
 
             $locked->update([
                 'current_status' => ApplicationStatus::InReview,
-                'assigned_to' => $actor->id,
-                'assigned_at' => now(),
-                'due_date' => now()->addWeekdays(5)->toDateString(),
                 'row_version' => $locked->row_version + 1,
+                ...$this->ownership($locked, $actor),
             ]);
 
             $locked->stageHistory()->create([
@@ -386,4 +383,15 @@ class PkmWorkflowService
             ->lockForUpdate()
             ->findOrFail($reviewId);
     }
+
+    /** Pre-activation records keep the old 5-weekday step deadline; activated ones keep PIC and timer (ADR-433). */
+    private function ownership(Application $application, User $actor): array
+    {
+        if ($application->activated_at !== null) {
+            return [];
+        }
+
+        return ['assigned_to' => $actor->id, 'assigned_at' => now(), 'due_date' => now()->addWeekdays(5)->toDateString()];
+    }
+
 }
