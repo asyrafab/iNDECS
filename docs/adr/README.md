@@ -232,3 +232,4 @@ Date: YYYY-MM-DD. Status: Proposed | Accepted | Superseded by ADR-MMM.
 - [ADR-435: Perancang dashboard by Kategori KM, OSC meetings and work in process](ADR-435-perancang-dashboard.md)
 - [ADR-436: KM validity, extensions and permanent approval through Borang B](ADR-436-km-validity.md)
 - [ADR-437: "Lulus dengan pindaan" follow-up through the next OSC meetings](ADR-437-approval-with-amendments.md)
+- [ADR-438: Signed LJUP decision letters and public verification](ADR-438-signed-ljup-letters.md)
