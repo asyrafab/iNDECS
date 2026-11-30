@@ -14,6 +14,7 @@ use App\Models\Application;
 use App\Models\ApplicationDecision;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationRecommendation;
+use App\Models\IssuedLetter;
 use App\Models\PaidCheckJourney;
 use App\Models\Site;
 use App\Services\ApplicationExcelExport;
@@ -181,6 +182,7 @@ final class KejuruteraanApplicationController extends Controller
             'particulars' => app(LjupParticulars::class)->current($record),
             'canDecide' => $request->user()->canDecideLjup(),
             'canCorrect' => $request->user()->canPerformLjup('review') || $request->user()->canDecideLjup(),
+            'letters' => IssuedLetter::query()->where('application_id', $record->id)->orderByDesc('created_at')->get(),
         ];
 
         return view('kejuruteraan.show', ['application' => $record, 'view' => $this->presenter->for($record), 'decisionSection' => $decisionSection,

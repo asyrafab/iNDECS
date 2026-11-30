@@ -86,6 +86,65 @@
         <p class="muted">Belum ada syor.</p>
     @endif
 
+    @php
+        $issuedDecisionIds = $section['letters']->pluck('decision_id')->all();
+        $issuable = $latestDecision && $latestDecision->isConfirmed() && in_array($latestDecision->outcome, ['approve', 'reject'], true)
+            && ! in_array($latestDecision->id, $issuedDecisionIds, true);
+        $templateKey = $latestDecision ? (\App\Services\Kejuruteraan\LjupLetterService::TEMPLATES[$latestDecision->outcome] ?? null) : null;
+        $letterErrors = $errors->getBag('letter');
+    @endphp
+    @if ($latestDecision && $latestDecision->isConfirmed())
+        <h3>Surat rasmi</h3>
+        @if ($latestDecision->outcome === 'amend')
+            <p class="muted">Keputusan Perlu pindaan belum boleh dikeluarkan sebagai surat rasmi (ADR-392).</p>
+        @elseif ($issuable)
+            <p><a class="button button-secondary" href="{{ route('kejuruteraan.letters.preview', [$application, $latestDecision]) }}" target="_blank" rel="noopener">Pratonton draf surat</a></p>
+            @if ($section['canDecide'] && $templateKey && config("signing.templates.$templateKey.approved"))
+                <form method="POST" action="{{ route('kejuruteraan.letters.issue', [$application, $latestDecision]) }}">
+                    @csrf
+                    <button type="submit" class="button button-primary"><x-icon name="check" />Keluarkan surat bertandatangan digital</button>
+                </form>
+            @elseif ($section['canDecide'])
+                <p class="muted">Templat surat belum diluluskan oleh jabatan. Hanya pratonton draf tersedia.</p>
+            @endif
+        @endif
+    @endif
+
+    @if ($section['letters']->isNotEmpty())
+        <h3>Surat dikeluarkan</h3>
+        <ul class="plain-list">
+            @foreach ($section['letters'] as $issued)
+                <li class="panel-stack">
+                    <div><strong>{{ $issued->reference_no }}</strong> ·
+                        @if ($issued->state === 'issued')
+                            <span class="status-badge {{ $issued->status === 'active' ? 'status-approved' : 'status-pending' }}">{{ $issued->statusLabel() }}</span>
+                            · {{ $issued->issued_at?->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}
+                            · kod {{ \App\Services\Signing\VerificationCode::format($issued->verification_code) }}
+                            · <a href="{{ route('kejuruteraan.letters.download', [$application, $issued]) }}">Muat turun</a>
+                        @else
+                            <span class="status-badge status-pending">{{ $issued->state === 'failed' ? 'Gagal dikeluarkan' : 'Sedang disediakan' }}</span>
+                            @if ($issued->last_error)<span class="muted">— {{ $issued->last_error }}</span>@endif
+                        @endif
+                    </div>
+                    @if ($section['canDecide'] && $issued->state !== 'issued')
+                        <form method="POST" action="{{ route('kejuruteraan.letters.retry', [$application, $issued]) }}">@csrf<button type="submit" class="button button-secondary button-small">Cuba semula</button></form>
+                    @endif
+                    @if ($section['canDecide'] && $issued->state === 'issued' && $issued->status === 'active')
+                        <details><summary>Batalkan surat</summary>
+                            <form method="POST" action="{{ route('kejuruteraan.letters.revoke', [$application, $issued]) }}" class="panel-stack">
+                                @csrf
+                                <label class="field"><span>Sebab pembatalan</span><textarea name="reason" rows="2" maxlength="2000" required></textarea></label>
+                                @if ($letterErrors->has('reason'))<p class="field-error" role="alert">{{ $letterErrors->first('reason') }}</p>@endif
+                                <div><button type="submit" class="button button-secondary">Batalkan surat</button></div>
+                            </form>
+                        </details>
+                    @endif
+                    @if ($issued->status === 'revoked')<p class="muted">Dibatalkan: {{ $issued->revoke_reason }}</p>@endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($section['decisions']->isNotEmpty())
         <h3>Sejarah keputusan</h3>
         <ul class="plain-list">

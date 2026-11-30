@@ -12,6 +12,7 @@ use App\Http\Controllers\EngineeringRegistrationController;
 use App\Http\Controllers\Gis\BoundaryController;
 use App\Http\Controllers\Gis\TileController;
 use App\Http\Controllers\Kejuruteraan\LjupDecisionController;
+use App\Http\Controllers\Kejuruteraan\LjupLetterController;
 use App\Http\Controllers\KejuruteraanApplicationController;
 use App\Http\Controllers\LandskapApplicationController;
 use App\Http\Controllers\LandskapDocumentCatalogueController;
@@ -229,6 +230,17 @@ Route::middleware(['auth', 'kejuruteraan.access'])->prefix('kejuruteraan')->name
         ->whereUlid('application')->middleware('throttle:20,1')->name('decisions.return');
     Route::post('/applications/{application}/particulars', [LjupDecisionController::class, 'particulars'])
         ->whereUlid('application')->middleware('throttle:20,1')->name('particulars.update');
+    // KEJ-001: official letters. Issue and revoke need a password confirmed in the last 15 minutes.
+    Route::get('/applications/{application}/decisions/{decision}/preview', [LjupLetterController::class, 'preview'])
+        ->whereUlid(['application', 'decision'])->middleware('throttle:30,1')->name('letters.preview');
+    Route::post('/applications/{application}/decisions/{decision}/letter', [LjupLetterController::class, 'issue'])
+        ->whereUlid(['application', 'decision'])->middleware(['password.confirm:password.confirm,900', 'throttle:10,1'])->name('letters.issue');
+    Route::post('/applications/{application}/letters/{letter}/retry', [LjupLetterController::class, 'retry'])
+        ->whereUlid(['application', 'letter'])->middleware('throttle:10,1')->name('letters.retry');
+    Route::post('/applications/{application}/letters/{letter}/revoke', [LjupLetterController::class, 'revoke'])
+        ->whereUlid(['application', 'letter'])->middleware(['password.confirm:password.confirm,900', 'throttle:10,1'])->name('letters.revoke');
+    Route::get('/applications/{application}/letters/{letter}/download', [LjupLetterController::class, 'download'])
+        ->whereUlid(['application', 'letter'])->middleware('throttle:30,1')->name('letters.download');
     Route::get('/applications/{application}/recommendations/{recommendation}/preview', [KejuruteraanApplicationController::class, 'previewRecommendation'])
         ->whereUlid(['application', 'recommendation'])->name('recommendations.preview');
     Route::get('/applications/{application}/documents/{document}', [KejuruteraanApplicationController::class, 'document'])->whereUlid(['application', 'document'])->name('documents.show');

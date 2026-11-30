@@ -49,5 +49,11 @@ return [
         ],
     ],
 
+    // Accepted-submission files signed as approved plans on a Lulus letter. Everything else (other agencies'
+    // letters, supporting forms, photos) is listed on the verify page by fingerprint only.
+    'approved_plan_types' => [
+        'LJUP' => ['kej_ljup_pelan_lampu_jalan', 'kej_ljup_laporan_fotometrik'],
+    ],
+
     'storage_disk' => env('SIGNING_STORAGE_DISK', 'local'),
 ];
