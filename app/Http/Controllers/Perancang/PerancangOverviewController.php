@@ -23,8 +23,8 @@ class PerancangOverviewController extends Controller
 
         return view('perancang.overview.meetings', [
             'history' => $this->dashboard->history($year, $committee),
-            // iNDECS meetings carry no committee name, so a committee filter shows history only.
-            'native' => $committee === null ? $this->dashboard->native($year) : collect(),
+            // iNDECS meetings carry no committee name, so a committee filter shows history only; page 1 only.
+            'native' => $committee === null && $request->integer('page', 1) <= 1 ? $this->dashboard->native($year) : collect(),
             'years' => $this->dashboard->years(),
             'committees' => $this->dashboard->committees(),
             'year' => $year,
@@ -37,11 +37,23 @@ class PerancangOverviewController extends Controller
         $result = $this->dashboard->meeting($key);
         abort_if($result === null, 404);
 
+        $user = $request->user();
+        $applications = $result['papers']->pluck('application')->filter();
+        // One query for the PKMs (the bulk of papers); the few other departments' papers are checked one by one.
+        $pkms = $applications->where('application_type_id', 'PKM');
+        $openable = $pkms->isNotEmpty() && $user->canAccessPkm()
+            ? \App\Models\Application::query()->whereIn('id', $pkms->pluck('id'))->visibleTo($user)->pluck('id')->all() : [];
+        foreach ($applications->where('application_type_id', '!=', 'PKM') as $application) {
+            if ($access->canOpen($user, $application)) {
+                $openable[] = $application->id;
+            }
+        }
+
         return view('perancang.overview.meeting', [
             'meeting' => $result['meeting'],
             'papers' => $result['papers'],
             'departments' => $access->departments(),
-            'canOpen' => fn ($application) => $application !== null && $access->canOpen($request->user(), $application),
+            'canOpen' => fn ($application) => $application !== null && in_array($application->id, $openable, true),
         ]);
     }
 

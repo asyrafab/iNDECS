@@ -25,11 +25,20 @@ final class PerancangDashboardService
     /** Decided or finished: everything else is "in process". */
     public const DECIDED = ['approved', 'rejected', 'withdrawn', 'closed'];
 
-    private const MEETING_KEY = "md5(coalesce(p.committee_name, '') || '|' || coalesce(p.meeting_number, '') || '|' || p.meeting_date::text)";
+    // NULL and blank committee or number are the same meeting, so grouping uses the same expressions as the key.
+    private const COMMITTEE = "coalesce(nullif(trim(p.committee_name), ''), '')";
+
+    private const NUMBER = "coalesce(nullif(trim(p.meeting_number), ''), '')";
+
+    private const MEETING_KEY = "md5(coalesce(nullif(trim(p.committee_name), ''), '') || '|' || coalesce(nullif(trim(p.meeting_number), ''), '') || '|' || p.meeting_date::text)";
+
+    /** Agenda items actually on a meeting's agenda (not proposed, endorsed only, or returned). */
+    private const ON_AGENDA = 'accepted';
 
     /** @return array{categories: Collection, stages: Collection, meetings: Collection} */
     public function dashboard(User $user): array
     {
+        // Meetings are committee-wide (every paper presented), not limited to the user's district; see ADR-435.
         return ['categories' => $this->categories($user), 'stages' => $this->stages($user), 'meetings' => $this->latestMeetings(5)];
     }
 
@@ -82,15 +91,22 @@ final class PerancangDashboardService
     /** Historical meetings recorded on PKMs, newest first. */
     public function history(?int $year, ?string $committee): LengthAwarePaginator
     {
+        $query = $this->historyQuery($year, $committee);
+
+        return $query->paginate(30)->withQueryString();
+    }
+
+    private function historyQuery(?int $year, ?string $committee): QueryBuilder
+    {
         $query = $this->historyBase()
-            ->selectRaw("p.committee_name, p.meeting_number, p.meeting_date, 'h-' || ".self::MEETING_KEY.' as key')
+            ->selectRaw(self::COMMITTEE.' as committee_name, '.self::NUMBER." as meeting_number, p.meeting_date, 'h-' || ".self::MEETING_KEY.' as key')
             ->selectRaw('count(*) as papers')
             ->selectRaw("count(*) filter (where a.current_status = 'approved') as approved")
             ->selectRaw("count(*) filter (where a.current_status = 'rejected') as rejected")
             ->selectRaw("count(*) filter (where a.current_status = 'returned_for_amendment') as returned")
             ->selectRaw("count(*) filter (where a.current_status not in ('approved', 'rejected', 'returned_for_amendment', 'withdrawn', 'closed')) as in_process")
-            ->groupBy('p.committee_name', 'p.meeting_number', 'p.meeting_date')
-            ->orderByDesc('p.meeting_date')->orderByDesc('p.meeting_number');
+            ->groupByRaw(self::COMMITTEE.', '.self::NUMBER.', p.meeting_date')
+            ->orderByDesc('p.meeting_date')->orderByRaw(self::NUMBER.' DESC');
         if ($year !== null) {
             $query->whereRaw('extract(year from p.meeting_date) = ?', [$year]);
         }
@@ -98,30 +114,40 @@ final class PerancangDashboardService
             $query->where('p.committee_name', $committee);
         }
 
-        return $query->paginate(30)->withQueryString();
+        return $query;
     }
 
-    /** Meetings held in the iNDECS OSC meeting module, with papers from every department. */
-    public function native(?int $year): Collection
+    /**
+     * Meetings in the iNDECS OSC module with papers accepted onto the agenda. Draft meetings stay
+     * inside the OSC module (OscAccess shows them only to managers), so they are never listed here.
+     */
+    public function native(?int $year, ?int $limit = null, bool $heldOnly = false): Collection
     {
-        return Meeting::query()->when($year !== null, fn ($query) => $query->whereRaw('extract(year from scheduled_at) = ?', [$year]))
-            ->with(['items.application:id,current_status'])->orderByDesc('scheduled_at')->get()
+        return $this->nativeQuery()
+            ->when($year !== null, fn ($query) => $query->whereRaw("extract(year from scheduled_at at time zone 'Asia/Kuala_Lumpur') = ?", [$year]))
+            ->when($heldOnly, fn ($query) => $query->where('scheduled_at', '<=', now()))
+            ->with(['items' => fn ($items) => $items->where('status', self::ON_AGENDA)->with('application:id,current_status')])
+            ->orderByDesc('scheduled_at')->when($limit !== null, fn ($query) => $query->limit($limit))->get()
             ->map(fn (Meeting $meeting) => (object) ['key' => 'm-'.$meeting->id, 'committee_name' => $this->meetingTypeLabel($meeting),
                 'meeting_number' => $meeting->number, 'meeting_date' => $meeting->scheduled_at, ...$this->statusCounts($meeting->items->pluck('application.current_status'))]);
     }
 
+    /** The latest meetings already held, from both sources. */
     public function latestMeetings(int $limit): Collection
     {
-        $history = $this->history(null, null)->getCollection()->take($limit);
+        $history = $this->historyQuery(null, null)->where('p.meeting_date', '<=', now('Asia/Kuala_Lumpur')->toDateString())->limit($limit)->get();
 
-        return $this->native(null)->concat($history)->sortByDesc(fn ($meeting) => (string) $this->date($meeting->meeting_date))->take($limit)->values();
+        return $this->native(null, $limit, true)->concat($history)
+            ->sortByDesc(fn ($meeting) => \Illuminate\Support\Carbon::parse($meeting->meeting_date)->timezone('Asia/Kuala_Lumpur')->format('Y-m-d'))
+            ->take($limit)->values();
     }
 
     /** @return array{meeting: object, papers: Collection}|null */
     public function meeting(string $key): ?array
     {
         if (str_starts_with($key, 'm-')) {
-            $meeting = Meeting::query()->with(['items' => fn ($items) => $items->with(['application.pkm:application_id,permission_category'])])->find(substr($key, 2));
+            $meeting = $this->nativeQuery()->with(['items' => fn ($items) => $items->where('status', self::ON_AGENDA)
+                ->with(['application.pkm:application_id,permission_category'])])->find(substr($key, 2));
             if ($meeting === null) {
                 return null;
             }
@@ -170,6 +196,11 @@ final class PerancangDashboardService
         return $this->pkm($user)->whereNotIn('current_status', self::DECIDED);
     }
 
+    private function nativeQuery(): Builder
+    {
+        return Meeting::query()->where('status', '!=', 'draft');
+    }
+
     private function historyBase(): QueryBuilder
     {
         return DB::table('perancang.app_pkm_applications as p')->join('core.applications as a', 'a.id', '=', 'p.application_id')
@@ -194,8 +225,4 @@ final class PerancangDashboardService
         return $type === 'jawatankuasa_osc' ? 'Mesyuarat Jawatankuasa OSC (iNDECS)' : 'Mesyuarat '.str_replace('_', ' ', $type).' (iNDECS)';
     }
 
-    private function date(mixed $value): string
-    {
-        return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (string) $value;
-    }
 }

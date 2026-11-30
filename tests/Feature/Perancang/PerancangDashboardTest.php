@@ -112,6 +112,40 @@ class PerancangDashboardTest extends TestCase
         $this->actingAs($this->planner)->get(route('perancang.meetings.show', 'm-'.$meetingId))->assertOk()
             ->assertSee('Bangunan Pejabat Delta')->assertSee('Jabatan Bangunan')->assertDontSee(route('bangunan.show', $delta), false)
             ->assertSee('Kediaman Taman Alpha')->assertSee(route('perancang.show', $alpha), false);
+
+        // Only papers accepted onto the agenda count; proposed or returned ones are not shown.
+        DB::table('core.osc_agenda_items')->insert(['id' => (string) Str::ulid(), 'meeting_id' => $meetingId, 'application_id' => null, 'standalone_type' => 'Kertas makluman',
+            'department_id' => 'JLAND', 'title' => 'Kertas Sulit Dicadang', 'purpose' => 'permohonan', 'presenter_id' => $builder->id,
+            'proposed_by' => $builder->id, 'status' => 'proposed', 'position' => 3, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($this->planner)->get(route('perancang.meetings.show', 'm-'.$meetingId))->assertDontSee('Kertas Sulit Dicadang');
+        $native = $this->actingAs($this->planner)->get(route('perancang.meetings.index'))->viewData('native')->firstWhere('key', 'm-'.$meetingId);
+        $this->assertSame(2, $native->papers);
+
+        // A draft meeting is never shown outside the OSC module.
+        $draftId = (string) Str::ulid();
+        DB::table('core.osc_meetings')->insert(['id' => $draftId, 'meeting_type' => 'jawatankuasa_osc', 'number' => 'Bil. DRAF/2026',
+            'scheduled_at' => '2026-11-20 01:30:00+00', 'venue' => 'Bilik Gerakan', 'proposal_cutoff_at' => '2026-11-13 01:30:00+00',
+            'paper_cutoff_at' => '2026-11-15 01:30:00+00', 'status' => 'draft', 'agenda_version' => 0, 'created_by' => $builder->id,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($this->planner)->get(route('perancang.meetings.index'))->assertDontSee('Bil. DRAF/2026');
+        $this->actingAs($this->planner)->get(route('perancang.dashboard'))->assertDontSee('Bil. DRAF/2026');
+        $this->actingAs($this->planner)->get(route('perancang.meetings.show', 'm-'.$draftId))->assertNotFound();
+
+        // iNDECS meetings sit in their own table on page 1 only.
+        $this->actingAs($this->planner)->get(route('perancang.meetings.index', ['page' => 2]))->assertDontSee('Bil. 23/2026');
+    }
+
+    public function test_meetings_without_a_number_or_committee_keep_their_own_papers(): void
+    {
+        $this->pkm('Tanpa Bil A', 'Pembangunan Baharu', 'approved', ['22/2026', '2026-11-26'], 'approval_issued');
+        $b = $this->pkm('Tanpa Bil B', 'Pembangunan Baharu', 'approved', null, 'approval_issued');
+        PkmApplication::query()->whereKey($b->id)->update(['committee_name' => self::COMMITTEE, 'meeting_number' => null, 'meeting_date' => '2026-11-26']);
+        $c = $this->pkm('Tanpa Bil C', 'Pembangunan Baharu', 'approved', null, 'approval_issued');
+        PkmApplication::query()->whereKey($c->id)->update(['committee_name' => self::COMMITTEE, 'meeting_number' => '', 'meeting_date' => '2026-11-26']);
+
+        $history = $this->actingAs($this->planner)->get(route('perancang.meetings.index'))->viewData('history');
+        $this->assertSame(2, $history->total(), 'NULL and blank meeting numbers are one meeting');
+        $this->assertSame($history->pluck('key')->unique()->count(), $history->count());
     }
 
     public function test_in_process_lists_undecided_pkm_with_filters(): void
