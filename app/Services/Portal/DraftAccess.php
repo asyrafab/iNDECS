@@ -76,10 +76,14 @@ final class DraftAccess
             return collect();
         }
 
-        return ApplicantDraft::query()->where('company_id', $membership->company_id)->with('applicationType')
-            ->orderByDesc('updated_at')->limit(100)->get(['id', 'title', 'application_type_id', 'updated_at', 'company_id'])
-            ->map(fn (ApplicantDraft $d): array => ['id' => $d->id, 'title' => $d->title, 'type' => $d->applicationType?->name,
-                'updated_at' => $d->updated_at, 'can_open' => $this->can($user, $d, 'view')]);
+        $drafts = ApplicantDraft::query()->where('company_id', $membership->company_id)->with('applicationType')
+            ->orderByDesc('updated_at')->limit(100)->get(['id', 'title', 'application_type_id', 'updated_at', 'company_id']);
+        // One query for the user's handler rows; admins open every company draft.
+        $handled = $membership->role === 'admin' ? null
+            : DraftHandler::query()->where('user_id', $user->id)->whereIn('draft_id', $drafts->modelKeys())->pluck('draft_id')->flip();
+
+        return $drafts->map(fn (ApplicantDraft $d): array => ['id' => $d->id, 'title' => $d->title, 'type' => $d->applicationType?->name,
+            'updated_at' => $d->updated_at, 'can_open' => $handled === null || $handled->has($d->id)]);
     }
 
     /** New drafts by an active company member belong to the company; the creator becomes the first handler. */

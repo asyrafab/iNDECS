@@ -94,6 +94,7 @@ final class CompanyService
             abort_unless($member->status === 'active', 409, 'Ahli ini tidak aktif.');
             $this->assertKeepsAdmin($company, $member);
             $member->forceFill(['status' => 'removed', 'decided_by' => $admin->id, 'decided_at' => now()])->save();
+            $this->dropHandlerRows($company, (int) $member->user_id);
             $this->audit($company, $admin, 'company_member_removed', ['member_id' => $member->id, 'user_id' => $member->user_id]);
         });
     }
@@ -128,6 +129,7 @@ final class CompanyService
                 $this->assertKeepsAdmin($company, $member);
             }
             $member->forceFill(['status' => 'removed', 'decided_by' => $user->id, 'decided_at' => now()])->save();
+            $this->dropHandlerRows($company, (int) $user->id);
             $this->audit($company, $user, 'company_member_left', ['member_id' => $member->id]);
         });
     }
@@ -198,7 +200,7 @@ final class CompanyService
         $target = CompanyMember::query()->findOrFail($memberId);
         $company = Company::query()->lockForUpdate()->findOrFail($target->company_id);
         $members = $this->lockMembers($company);
-        $actor = $members->first(fn (CompanyMember $m): bool => (int) $m->user_id === (int) $admin->id);
+        $actor = $members->first(fn (CompanyMember $m): bool => (int) $m->user_id === (int) $admin->id && $m->status === 'active');
         abort_unless($company->isActive() && $actor !== null && $actor->isAdmin(), 403);
 
         return [$company, $members->firstOrFail(fn (CompanyMember $m): bool => $m->id === $memberId)];
@@ -207,6 +209,13 @@ final class CompanyService
     private function lockMembers(Company $company)
     {
         return CompanyMember::query()->where('company_id', $company->id)->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /** A member who leaves or is removed stops handling the company's drafts; rejoining does not restore them. */
+    private function dropHandlerRows(Company $company, int $userId): void
+    {
+        DB::table('core.draft_handlers')->where('user_id', $userId)
+            ->whereIn('draft_id', DB::table('core.applicant_drafts')->select('id')->where('company_id', $company->id))->delete();
     }
 
     private function assertKeepsAdmin(Company $company, CompanyMember $leaving): void

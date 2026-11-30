@@ -8,6 +8,7 @@ use App\Models\ApplicantDraft;
 use App\Models\CheckPayment;
 use App\Services\PaidCheck\CheckPaymentService;
 use App\Services\PaidCheck\StagingPaymentGateway;
+use App\Services\Portal\DraftAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,10 @@ final class PortalCheckPaymentController extends Controller
     {
         abort_unless(StagingPaymentGateway::available(), 404);
 
-        return CheckPayment::query()->where('user_id', $request->user()->id)->where('gateway', 'staging')->findOrFail($id);
+        $payment = CheckPayment::query()->with('draft')->where('gateway', 'staging')->findOrFail($id);
+        // PRC-001: whoever may pay for the draft now, not whoever started the payment (removed members lose it).
+        abort_unless($payment->draft !== null && app(DraftAccess::class)->can($request->user(), $payment->draft, 'pay'), 404);
+
+        return $payment;
     }
 }

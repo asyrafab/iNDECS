@@ -58,6 +58,13 @@ final class CheckPaymentService
             }
             $pending = CheckPayment::query()->where('draft_id', $draft->id)->where('status', 'pending')->first();
             if ($pending !== null) {
+                if ((int) $pending->user_id !== (int) $owner->id) {
+                    // PRC-001: another handler continues the payment; the payer of record is whoever completes it.
+                    AuditLog::query()->create(['auditable_type' => CheckPayment::class, 'auditable_id' => $pending->id, 'event' => 'check_payment_reassigned',
+                        'actor_id' => $owner->id, 'before_values' => ['user_id' => $pending->user_id], 'after_values' => ['user_id' => $owner->id], 'ip_address' => request()?->ip()]);
+                    $pending->forceFill(['user_id' => $owner->id])->save();
+                }
+
                 return $pending;
             }
             $payment = new CheckPayment;
