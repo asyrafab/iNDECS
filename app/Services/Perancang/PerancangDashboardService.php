@@ -41,7 +41,19 @@ final class PerancangDashboardService
         // Meetings are committee-wide (every paper presented), not limited to the user's district; see ADR-435.
         return ['categories' => $this->categories($user), 'stages' => $this->stages($user), 'meetings' => $this->latestMeetings(5),
             // Workshop PRC-003: KMs ending within 90 days.
-            'expiring' => app(KmValidityService::class)->list($user, 'akan_tamat', 8, 'km_page')];
+            'expiring' => app(KmValidityService::class)->list($user, 'akan_tamat', 8, 'km_page'),
+            // Workshop PRC-008: approvals with amendments still in follow-up.
+            'amendments' => $this->amendments($user)];
+    }
+
+    /** @return Collection<int, object> open "Lulus dengan pindaan" follow-ups in the user's scope */
+    public function amendments(User $user): Collection
+    {
+        return DB::table('perancang.pkm_amendment_followups as f')
+            ->joinSub($this->pkm($user)->select('core.applications.id', 'core.applications.base_file_reference', 'core.applications.application_reference'), 'a', 'a.id', '=', 'f.application_id')
+            ->whereIn('f.state', PkmAmendmentFollowupService::OPEN)
+            ->orderByRaw("CASE f.state WHEN 'disyorkan_tolak' THEN 0 WHEN 'perlu_manual' THEN 1 ELSE 2 END")->orderBy('f.decided_on')
+            ->limit(10)->get(['f.application_id', 'f.state', 'f.current_round', 'f.max_rounds', 'a.base_file_reference', 'a.application_reference']);
     }
 
     public function categories(User $user): Collection

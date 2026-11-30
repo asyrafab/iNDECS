@@ -50,6 +50,16 @@
         </section>
     </div>
     <div class="panel-stack">
+        @if ($perancang['amendments']->isNotEmpty())
+            <section class="content-card">
+                <div class="card-heading"><div><span class="eyebrow">Tindakan susulan mesyuarat</span><h2>Lulus dengan pindaan</h2></div></div>
+                <ul class="km-expiring">
+                    @foreach ($perancang['amendments'] as $row)
+                        <li><a class="reference-link" href="{{ route('perancang.show', $row->application_id) }}#lulus-pindaan">{{ $row->base_file_reference ?: $row->application_reference }}</a><span>{{ \App\Services\Perancang\PkmAmendmentFollowupService::STATES[$row->state] ?? $row->state }} · {{ $row->current_round }}/{{ $row->max_rounds }}</span></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
         <section class="content-card">
             <div class="card-heading"><div><span class="eyebrow">Tempoh sah KM</span><h2>KM akan tamat dalam 90 hari</h2></div><a class="text-link" href="{{ route('perancang.km.index', ['state' => 'akan_tamat']) }}">Semua ({{ number_format($perancang['expiring']->total()) }})</a></div>
             @if ($perancang['expiring']->isEmpty())

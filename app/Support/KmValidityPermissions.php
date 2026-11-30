@@ -14,15 +14,16 @@ final class KmValidityPermissions
         'perancang.km.validity' => ['Tempoh sah KM', 'Membenarkan pegawai merekod tarikh KM dikeluarkan dan perlanjutan tempoh KM.'],
         'perancang.km.extension.remove' => ['Buang perlanjutan KM', 'Membenarkan pegawai kanan membuang rekod perlanjutan KM terakhir yang salah.'],
         'bangunan.borang_b.record' => ['Borang B dan KM berkaitan', 'Membenarkan pegawai Bangunan memautkan pelan kepada PKM dan merekod Borang B serta kerja bermula.'],
+        'perancang.km.amendment' => ['Lulus dengan pindaan', 'Membenarkan pegawai merekod keputusan lulus dengan pindaan, pematuhan pindaan dan keputusan jawatankuasa (PRC-008).'],
     ];
 
     /** role => [department_id|null, application_type_id|null, permissions] */
     public const GRANTS = [
-        ['planning_officer', 'JPBD', 'PKM', ['perancang.km.validity']],
-        ['senior_planning_officer', 'JPBD', 'PKM', ['perancang.km.validity', 'perancang.km.extension.remove']],
+        ['planning_officer', 'JPBD', 'PKM', ['perancang.km.validity', 'perancang.km.amendment']],
+        ['senior_planning_officer', 'JPBD', 'PKM', ['perancang.km.validity', 'perancang.km.extension.remove', 'perancang.km.amendment']],
         ['building_officer', 'JBANG', null, ['bangunan.borang_b.record']],
         ['senior_building_officer', 'JBANG', null, ['bangunan.borang_b.record']],
-        ['system_admin', null, null, ['perancang.km.validity', 'perancang.km.extension.remove', 'bangunan.borang_b.record']],
+        ['system_admin', null, null, ['perancang.km.validity', 'perancang.km.extension.remove', 'bangunan.borang_b.record', 'perancang.km.amendment']],
     ];
 
     public static function apply(): void

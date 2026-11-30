@@ -102,6 +102,10 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/{application}/tempoh-km/perlanjutan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
         Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [\App\Http\Controllers\Perancang\KmValidityController::class, 'destroyExtension'])
             ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
+        // Workshop PRC-008: Lulus dengan pindaan follow-up.
+        Route::post('/{application}/lulus-pindaan', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'store'])->whereUlid('application')->name('amendment.store');
+        Route::post('/{application}/lulus-pindaan/dipatuhi', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'comply'])->whereUlid('application')->name('amendment.comply');
+        Route::post('/{application}/lulus-pindaan/keputusan', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'decide'])->whereUlid('application')->name('amendment.decide');
         // Workshop PRC-003 Part 2: developer portal access and online extension requests.
         Route::post('/{application}/akses-portal', [\App\Http\Controllers\Perancang\KmPortalController::class, 'grant'])->whereUlid('application')->name('km.portal.grant');
         Route::delete('/{application}/akses-portal/{access}', [\App\Http\Controllers\Perancang\KmPortalController::class, 'revoke'])->whereUlid('application')->whereNumber('access')->name('km.portal.revoke');

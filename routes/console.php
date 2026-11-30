@@ -14,3 +14,5 @@ Schedule::command('amira:prune-guidance')->daily()->withoutOverlapping();
 Schedule::command('amira:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('airs:recover-checks')->everyMinute()->withoutOverlapping();
 Schedule::command('paid-check:hand-over-expired')->everyFiveMinutes()->withoutOverlapping();
+// Workshop PRC-008: bring PKMs approved with amendments back to the next OSC meetings.
+Schedule::command('pkm:amendment-followups')->dailyAt('06:00')->withoutOverlapping();

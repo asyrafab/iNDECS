@@ -71,6 +71,7 @@
             @include('partials.file-dossier-siblings')
 @include('partials.application-site-siblings')
 @include('referrals.partials.record-panel', ['application' => $application])
+@include('perancang.amendment.section')
 @include('perancang.km.partials.pkm-section')
 <section class="content-card detail-card" id="ringkasan">
                 <div class="card-heading">
