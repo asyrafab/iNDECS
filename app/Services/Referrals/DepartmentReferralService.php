@@ -173,7 +173,7 @@ final class DepartmentReferralService
     }
 
     /** The owner's normal module access plus its district rule (the record pages' own check). */
-    private function canOpen(User $user, Application $application): bool
+    public function canOpen(User $user, Application $application): bool
     {
         $type = (string) $application->application_type_id;
         $module = match (true) {

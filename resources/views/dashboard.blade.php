@@ -25,6 +25,9 @@
             </article>
         @endforeach
     </section>
+    @if ($perancang)
+        @include('perancang.overview.dashboard-panels')
+    @endif
     <div class="panel-stack">
     <div class="department-dashboard-grid">
         <div class="panel-stack">

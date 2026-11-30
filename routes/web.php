@@ -91,6 +91,11 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/', [PkmApplicationController::class, 'store'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('store');
+        // Workshop PRC-005: OSC meetings and PKMs in process; registered before /{application}.
+        Route::get('/mesyuarat-osc', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'meetings'])->name('meetings.index');
+        Route::get('/mesyuarat-osc/{key}', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'meeting'])
+            ->where('key', '(h-[0-9a-f]{32}|m-[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26})')->name('meetings.show');
+        Route::get('/dalam-proses', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'inProcess'])->name('in-process');
         // ADR-433 (workshop PRC-007): district PIC rotation and timer settings.
         Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
             Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');

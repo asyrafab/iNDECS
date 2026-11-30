@@ -60,7 +60,10 @@ final class DashboardController extends Controller
             default => null,
         };
 
+        // Workshop PRC-005: Kategori KM, OSC meetings and in-process panels on the Perancang dashboard.
+        $perancang = $department === 'perancang' ? app(\App\Services\Perancang\PerancangDashboardService::class)->dashboard($actor) : null;
+
         return response()->view('dashboard', compact('department', 'departmentId', 'name', 'types', 'metrics', 'statuses',
-            'recentApplications', 'hasTasks', 'taskMetrics', 'tasks', 'canAssign', 'registerUrl'))->header('Cache-Control', 'no-store');
+            'recentApplications', 'hasTasks', 'taskMetrics', 'tasks', 'canAssign', 'registerUrl', 'perancang'))->header('Cache-Control', 'no-store');
     }
 }

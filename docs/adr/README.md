@@ -229,3 +229,4 @@ Date: YYYY-MM-DD. Status: Proposed | Accepted | Superseded by ADR-MMM.
 - [ADR-432: Workshop Wave 1 — Perancang registration details and records outside MBSP](ADR-432-workshop-wave1-perancang-registration.md)
 - [ADR-433: OSC register and PKM activation after pre-consultation](ADR-433-osc-register-and-pkm-activation.md)
 - [ADR-434: Department referrals and the Landskap detection alert](ADR-434-department-referrals.md)
+- [ADR-435: Perancang dashboard by Kategori KM, OSC meetings and work in process](ADR-435-perancang-dashboard.md)
