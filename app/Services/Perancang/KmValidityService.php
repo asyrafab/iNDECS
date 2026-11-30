@@ -140,6 +140,9 @@ final class KmValidityService
             if ($pkm->km_permanent_at !== null) {
                 $this->fail('extension', 'KM ini sudah kekal; rekod perlanjutan dikekalkan.');
             }
+            if ($latest->source === 'portal') {
+                $this->fail('extension', 'Perlanjutan ini diluluskan daripada permohonan portal pemohon dan tidak boleh dibuang.');
+            }
             DB::table('perancang.km_extensions')->where('id', $latest->id)->delete();
             $pkm->forceFill(['approval_valid_until' => substr((string) $latest->previous_valid_until, 0, 10)])->save();
             $this->audit($application->id, 'km_extension_removed', $actor, (array) $latest,

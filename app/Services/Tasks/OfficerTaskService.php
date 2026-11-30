@@ -53,6 +53,25 @@ final class OfficerTaskService
         return $task;
     }
 
+    /**
+     * Closes a task when the work it stood for was settled by a system step (ADR-436: an online KM
+     * extension request decided, withdrawn or cancelled). Already closed tasks are left as they are.
+     * Must run inside the caller's transaction.
+     */
+    public function closeForSystem(User $actor, string $taskId, string $status, string $note): void
+    {
+        $task = OfficerTask::query()->lockForUpdate()->find($taskId);
+        if ($task === null || in_array($task->status, ['completed', 'cancelled'], true)) {
+            return;
+        }
+        $before = $this->snapshot($task);
+        $task->status = $status === 'completed' ? 'completed' : 'cancelled';
+        $task->completed_at = $task->status === 'completed' ? now() : null;
+        $task->revision++;
+        $task->save();
+        $this->record($task, $actor, $task->status === 'completed' ? 'complete' : 'cancel', $before, $note, []);
+    }
+
     public function act(User $actor, string $taskId, array $input): OfficerTask
     {
         return DB::transaction(function () use ($actor, $taskId, $input): OfficerTask {

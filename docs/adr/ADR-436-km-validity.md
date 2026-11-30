@@ -27,4 +27,7 @@ developer sees only linked PKMs at `/portal/km` and may request an extension wit
 permanent, under 4 extensions and with no other pending request (`perancang.km_extension_requests`,
 one pending per PKM). The PIC gets a task and an email; approving records the extension with source
 `portal`, rejecting needs a reason; the developer is emailed either way and may withdraw a pending
-request. The fee is paid at the counter until the MBSP payment gateway exists.
+request. The PIC's task closes with the request (decided, withdrawn, or cancelled when the officer
+revokes the developer's access, which also withdraws their pending request); decision emails go only
+to developers who still have access. Extensions approved from a portal request cannot be removed.
+The fee is paid at the counter until the MBSP payment gateway exists.

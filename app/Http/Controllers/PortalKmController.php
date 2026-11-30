@@ -55,6 +55,7 @@ class PortalKmController extends Controller
         abort_unless((int) $record->user_id === $request->user()->id, 404);
         $this->portal->findFor($request->user(), $record->application_id);
 
-        return response()->download($this->portal->letterPath($record), $record->letter_name, ['Content-Type' => 'application/pdf']);
+        return response()->download($this->portal->letterPath($record), $record->letter_name,
+            ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

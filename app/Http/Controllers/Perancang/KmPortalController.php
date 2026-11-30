@@ -52,9 +52,10 @@ class KmPortalController extends Controller
     {
         $record = $this->portal->findRequest($extensionRequest);
         $application = Application::query()->findOrFail($record->application_id);
-        abort_unless($request->user()->canAccessApplication($application), 403);
+        abort_unless($application->application_type_id === 'PKM' && $request->user()->canAccessApplication($application), 403);
 
-        return response()->download($this->portal->letterPath($record), $record->letter_name, ['Content-Type' => 'application/pdf']);
+        return response()->download($this->portal->letterPath($record), $record->letter_name,
+            ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     private function authorizeFor(Request $request, Application $application): void

@@ -22,11 +22,13 @@ final class KmExtensionRequested extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $reference = $this->application->base_file_reference ?: $this->application->application_reference;
+        // The name is typed by a member of the public: neutralise Markdown so it cannot become a link.
+        $name = preg_replace('/([\\\\`*_{}\[\]()#+\-.!<>|])/', '\\\\$1', $this->developer->name);
 
         return (new MailMessage)
             ->subject("Permohonan perlanjutan KM: {$reference}")
             ->greeting('Salam sejahtera,')
-            ->line("{$this->developer->name} memohon perlanjutan tempoh Kebenaran Merancang bagi {$reference} melalui portal iNDECS.")
+            ->line("{$name} memohon perlanjutan tempoh Kebenaran Merancang bagi {$reference} melalui portal iNDECS.")
             ->line($this->application->title)
             ->line('Semak surat permohonan dan rekod keputusan dalam bahagian Tempoh sah KM.')
             ->action('Buka PKM', route('perancang.show', $this->application).'#tempoh-km');

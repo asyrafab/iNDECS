@@ -204,6 +204,64 @@ class KmPortalExtensionTest extends TestCase
         $this->actingAs($this->developer)->get(route('portal.km.show', $this->application))->assertSee('4 daripada 4')->assertDontSee('name="letter"', false);
     }
 
+    public function test_the_pic_task_closes_when_a_request_is_decided_or_withdrawn(): void
+    {
+        $this->grant();
+        $task = fn () => OfficerTask::query()->where('application_id', $this->application->id)->where('title', 'like', 'Permohonan perlanjutan KM%')->latest('id')->first();
+
+        $this->request();
+        $this->actingAs($this->planner)->post(route('perancang.km.requests.reject', $this->pending()->id), ['decision_note' => 'Tidak lengkap']);
+        $this->assertSame('completed', $task()->status);
+
+        $this->request();
+        $second = DB::table('perancang.km_extension_requests')->where('status', 'menunggu')->sole();
+        $this->actingAs($this->developer)->post(route('portal.km.withdraw', $second->id));
+        $this->assertSame('cancelled', OfficerTask::query()->whereKey($second->task_id)->value('status'));
+
+        $this->request();
+        $third = DB::table('perancang.km_extension_requests')->where('status', 'menunggu')->sole();
+        $this->actingAs($this->planner)->post(route('perancang.km.requests.approve', $third->id), ['approved_on' => '2026-11-30', 'letter_reference' => 'L1']);
+        $this->assertSame('completed', OfficerTask::query()->whereKey($third->task_id)->value('status'));
+    }
+
+    public function test_revoking_access_cancels_the_developers_pending_request(): void
+    {
+        $this->grant();
+        $this->request();
+        $request = $this->pending();
+        $access = DB::table('perancang.km_portal_access')->value('id');
+
+        $this->actingAs($this->planner)->delete(route('perancang.km.portal.revoke', [$this->application, $access]));
+
+        $this->assertSame('ditarik_balik', DB::table('perancang.km_extension_requests')->where('id', $request->id)->value('status'));
+        $this->assertSame('cancelled', OfficerTask::query()->whereKey($request->task_id)->value('status'));
+        $this->actingAs($this->developer)->post(route('portal.km.withdraw', $request->id))->assertNotFound();
+        $this->actingAs($this->developer)->get(route('portal.km.letter', $request->id))->assertNotFound();
+    }
+
+    public function test_letters_download_with_nosniff_and_portal_extensions_cannot_be_removed(): void
+    {
+        $this->grant();
+        $this->request();
+        $request = $this->pending();
+        $this->actingAs($this->planner)->get(route('perancang.km.requests.letter', $request->id))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($this->developer)->get(route('portal.km.letter', $request->id))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->actingAs($this->planner)->post(route('perancang.km.requests.approve', $request->id), ['approved_on' => '2026-11-30', 'letter_reference' => 'L1']);
+        $senior = User::factory()->create(['role' => 'senior_planning_officer', 'department_id' => 'JPBD']);
+        $extension = DB::table('perancang.km_extensions')->where('application_id', $this->application->id)->value('id');
+        $this->actingAs($senior)->delete(route('perancang.km.extension.destroy', [$this->application, $extension]), ['reason' => 'Salah'])
+            ->assertSessionHasErrors('extension', null, 'km');
+    }
+
+    public function test_the_developer_name_cannot_inject_links_into_the_pic_email(): void
+    {
+        $this->developer->forceFill(['name' => '[Klik di sini](https://contoh.test)'])->save();
+        $mail = (new KmExtensionRequested($this->application, $this->developer))->toMail($this->planner);
+
+        $this->assertStringNotContainsString('[Klik di sini](https://contoh.test)', implode("\n", $mail->introLines));
+    }
+
     public function test_staff_and_other_officers_cannot_use_the_portal_or_decide(): void
     {
         $this->grant();

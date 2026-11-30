@@ -68,7 +68,15 @@ final class KmPortalService
             $access = DB::table('perancang.km_portal_access')->where('id', $accessId)->where('application_id', $application->id)
                 ->whereNull('revoked_at')->lockForUpdate()->first() ?? abort(404);
             DB::table('perancang.km_portal_access')->where('id', $access->id)->update(['revoked_at' => now(), 'revoked_by' => $officer->id, 'updated_at' => now()]);
-            $this->audit($application->id, 'km_portal_access_revoked', $officer, ['user_id' => $access->user_id], []);
+            $cancelled = [];
+            foreach (DB::table('perancang.km_extension_requests')->where('application_id', $application->id)->where('user_id', $access->user_id)
+                ->where('status', 'menunggu')->lockForUpdate()->get() as $pending) {
+                DB::table('perancang.km_extension_requests')->where('id', $pending->id)->update(['status' => 'ditarik_balik', 'decided_by' => $officer->id,
+                    'decided_at' => now(), 'decision_note' => 'Akses portal ditamatkan oleh pegawai.', 'updated_at' => now()]);
+                $this->closeTask($officer, $pending, 'cancelled', 'Akses portal pemohon ditamatkan.');
+                $cancelled[] = $pending->id;
+            }
+            $this->audit($application->id, 'km_portal_access_revoked', $officer, ['user_id' => $access->user_id], ['cancelled_requests' => $cancelled]);
         });
     }
 
@@ -125,6 +133,9 @@ final class KmPortalService
         }
         $id = (string) Str::ulid();
         $path = $letter->storeAs('km-extension-requests/'.$id, 'surat.pdf', self::DISK);
+        if (! is_string($path) || $path === '') {
+            throw ValidationException::withMessages(['letter' => 'Surat tidak dapat disimpan. Sila cuba semula.']);
+        }
         try {
             DB::transaction(function () use ($developer, $application, $data, $letter, $id, $path): void {
                 DB::table('perancang.km_extension_requests')->insert(['id' => $id, 'application_id' => $application->id, 'user_id' => $developer->id,
@@ -133,14 +144,21 @@ final class KmPortalService
                     'letter_sha256' => hash_file('sha256', Storage::disk(self::DISK)->path($path)), 'created_at' => now(), 'updated_at' => now()]);
                 $this->audit($application->id, 'km_extension_requested', $developer, [], ['request_id' => $id]);
                 $pic = $application->assignee;
+                $task = null;
                 if ($pic !== null) {
                     try {
-                        $this->tasks->createForAssignee($developer, $application, $pic, 'Permohonan perlanjutan KM dari portal',
+                        $task = $this->tasks->createForAssignee($developer, $application, $pic, 'Permohonan perlanjutan KM dari portal',
                             'Semak surat permohonan dan rekod keputusan dalam bahagian Tempoh sah KM.', now('Asia/Kuala_Lumpur')->addDays(14)->toDateString());
                     } catch (ValidationException) {
-                        // The PIC can no longer take tasks on this record; the request still waits on the PKM page.
+                        $task = null;
                     }
+                }
+                if ($task !== null) {
+                    DB::table('perancang.km_extension_requests')->where('id', $id)->update(['task_id' => $task->id]);
                     DB::afterCommit(fn () => $this->notify($pic, new KmExtensionRequested($application, $developer)));
+                } else {
+                    // No PIC who can take the task: the request still waits on the PKM page for any officer.
+                    $this->audit($application->id, 'km_extension_request_unassigned', $developer, [], ['request_id' => $id]);
                 }
             });
         } catch (UniqueConstraintViolationException) {
@@ -157,11 +175,15 @@ final class KmPortalService
     public function withdraw(User $developer, string $requestId): void
     {
         DB::transaction(function () use ($developer, $requestId): void {
-            $request = DB::table('perancang.km_extension_requests')->where('id', $requestId)->where('user_id', $developer->id)->lockForUpdate()->first() ?? abort(404);
+            $request = DB::table('perancang.km_extension_requests as r')->where('r.id', $requestId)->where('r.user_id', $developer->id)
+                ->whereExists(fn ($access) => $access->from('perancang.km_portal_access as a')->whereColumn('a.application_id', 'r.application_id')
+                    ->whereColumn('a.user_id', 'r.user_id')->whereNull('a.revoked_at'))
+                ->lockForUpdate()->first(['r.*']) ?? abort(404);
             if ($request->status !== 'menunggu') {
                 throw ValidationException::withMessages(['request' => 'Permohonan ini sudah diputuskan.']);
             }
             DB::table('perancang.km_extension_requests')->where('id', $requestId)->update(['status' => 'ditarik_balik', 'updated_at' => now()]);
+            $this->closeTask($developer, $request, 'cancelled', 'Pemohon menarik balik permohonan perlanjutan.');
             $this->audit($request->application_id, 'km_extension_request_withdrawn', $developer, [], ['request_id' => $requestId]);
         });
     }
@@ -177,6 +199,7 @@ final class KmPortalService
             DB::table('perancang.km_extension_requests')->where('id', $locked->id)->update(['status' => 'diluluskan', 'decided_by' => $officer->id,
                 'decided_at' => now(), 'extension_id' => $extension, 'updated_at' => now()]);
             $this->audit($application->id, 'km_extension_request_approved', $officer, [], ['request_id' => $locked->id, 'extension_id' => $extension]);
+            $this->closeTask($officer, $locked, 'completed', 'Perlanjutan diluluskan.');
             $this->notifyApplicant($locked->user_id, $application, 'diluluskan', null);
         });
     }
@@ -191,6 +214,7 @@ final class KmPortalService
                 'decided_at' => now(), 'decision_note' => trim($data['decision_note']), 'updated_at' => now()]);
             $application = Application::query()->findOrFail($locked->application_id);
             $this->audit($application->id, 'km_extension_request_rejected', $officer, [], ['request_id' => $locked->id, 'reason' => trim($data['decision_note'])]);
+            $this->closeTask($officer, $locked, 'completed', 'Permohonan perlanjutan ditolak.');
             $this->notifyApplicant($locked->user_id, $application, 'ditolak', trim($data['decision_note']));
         });
     }
@@ -207,6 +231,13 @@ final class KmPortalService
         return Storage::disk(self::DISK)->path($request->letter_path);
     }
 
+    private function closeTask(User $actor, object $request, string $status, string $note): void
+    {
+        if (filled($request->task_id ?? null)) {
+            $this->tasks->closeForSystem($actor, (string) $request->task_id, $status, $note);
+        }
+    }
+
     private function lockPending(string $id): object
     {
         $request = DB::table('perancang.km_extension_requests')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
@@ -220,7 +251,8 @@ final class KmPortalService
     private function notifyApplicant(int $userId, Application $application, string $decision, ?string $note): void
     {
         $user = User::query()->find($userId);
-        if ($user !== null && $user->is_active) {
+        $hasAccess = DB::table('perancang.km_portal_access')->where('application_id', $application->id)->where('user_id', $userId)->whereNull('revoked_at')->exists();
+        if ($user !== null && $user->is_active && $hasAccess) {
             DB::afterCommit(fn () => $this->notify($user, new KmExtensionDecided($application, $decision, $note)));
         }
     }
