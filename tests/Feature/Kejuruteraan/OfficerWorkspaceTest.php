@@ -91,7 +91,10 @@ final class OfficerWorkspaceTest extends TestCase
 
     public function test_district_officer_sees_ljup_application_without_sites(): void
     {
-        [$application] = $this->paidLjup();
+        // A draft saved before owner/lot capture (KEJ-001) has no lots, so the application is unlocated.
+        $draft = $this->readyLjupDraft($this->applicant('psp'.uniqid().'@example.test'));
+        $draft->forceFill(['owner_name' => null, 'lots' => null])->save();
+        [$application] = $this->paidLjup($draft);
         $this->actingAs($this->engineer('engineering_officer', 'SPT'))->get(route('kejuruteraan.show', $application))->assertOk();
         $this->actingAs($this->engineer('engineering_officer', 'SPT'))->get(route('kejuruteraan.index'))->assertSee($application->application_reference);
     }

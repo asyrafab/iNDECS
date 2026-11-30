@@ -23,6 +23,7 @@ use App\Models\CheckPayment;
 use App\Models\PaidCheckJourney;
 use App\Models\User;
 use App\Services\ApplicationReferenceGenerator;
+use App\Services\Kejuruteraan\LjupParticulars;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\WorkingCalendar;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,7 @@ final class PaidCheckJourneyService
         private readonly ApplicationReferenceGenerator $references,
         private readonly WorkingCalendar $calendar,
         private readonly CheckService $checks,
+        private readonly LjupParticulars $particulars,
     ) {}
 
     /** Idempotent: a payment's draft gets exactly one application, journey and check 1. */
@@ -80,6 +82,7 @@ final class PaidCheckJourneyService
             $journey->forceFill(['draft_id' => $draft->id, 'application_id' => $application->id, 'payment_id' => $payment->id,
                 'state' => PaidCheckState::Check1Running, 'lighting_types' => $draft->lightingTypes()])->save();
             $application->ljup()->update(['lighting_types' => json_encode($draft->lightingTypes(), JSON_THROW_ON_ERROR)]);
+            $this->linkParticulars($draft, $application);
             $this->audit($journey, 'paid_check_started', null, ['application_id' => $application->id, 'payment_id' => $payment->id], $draft->user_id);
             $created = true;
 
@@ -90,6 +93,14 @@ final class PaidCheckJourneyService
         }
 
         return $journey->fresh();
+    }
+
+    /** KEJ-001: drafts saved before owner/lot capture carry neither; the officer fills them before a decision. */
+    private function linkParticulars(ApplicantDraft $draft, Application $application): void
+    {
+        if (filled($draft->owner_name) && is_array($draft->lots) && $draft->lots !== []) {
+            $this->particulars->link($application, (string) $draft->owner_name, $draft->lots, $draft->user_id);
+        }
     }
 
     /** The single amendment window is open: awaiting the applicant, not yet amended, deadline not passed. */
@@ -141,6 +152,7 @@ final class PaidCheckJourneyService
             $changes = $this->reviseDocuments($draft, $locked->application);
             $locked->forceFill(['amended_at' => now(), 'state' => PaidCheckState::Check2Running, 'lighting_types' => $draft->lightingTypes()])->save();
             $locked->application->ljup()->update(['lighting_types' => json_encode($draft->lightingTypes(), JSON_THROW_ON_ERROR)]);
+            $this->linkParticulars($draft, $locked->application);
             $this->audit($locked, 'amendment_submitted', null, $changes + ['lighting_types' => $draft->lightingTypes()], $owner->id);
 
             return $locked;

@@ -36,7 +36,9 @@ final class PlanReviewWorkspaceTest extends TestCase
             ->assertSee('Pemaju &lt;Ujian&gt;', false)->assertDontSee('Pemaju <Ujian>', false);
         $html = $response->getContent();
         $this->assertLessThan(strpos($html, 'data-technical-review'), strpos($html, 'review-background-title'));
-        $this->assertSame('Pemaju <Ujian>', app(OfficerCheckPresenter::class)->for($application)['background']['parties'][0]['name']);
+        // KEJ-001 also records the owner party, so pick the developer entry by name.
+        $names = array_column(app(OfficerCheckPresenter::class)->for($application)['background']['parties'], 'name');
+        $this->assertContains('Pemaju <Ujian>', $names);
     }
 
     public function test_viewer_uses_scoped_manifest_documents_and_same_origin_private_route(): void

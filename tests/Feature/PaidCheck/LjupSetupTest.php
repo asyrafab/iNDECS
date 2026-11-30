@@ -74,7 +74,7 @@ final class LjupSetupTest extends TestCase
     {
         $owner = $this->applicant();
         $this->actingAs($owner)->post(route('portal.drafts.store'), ['application_type_id' => 'LJUP', 'title' => 'Lampu jalan Taman Uji',
-            'lighting_types' => ['BESI', 'SOLAR']])->assertRedirect();
+            'lighting_types' => ['BESI', 'SOLAR'], 'owner_name' => 'Syarikat Ujian Lampu Sdn Bhd', 'lots' => [['lot_number' => '101', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']]])->assertRedirect();
         $this->assertSame(['BESI', 'SOLAR'], ApplicantDraft::query()->sole()->lightingTypes());
     }
 
@@ -105,7 +105,7 @@ final class LjupSetupTest extends TestCase
     public function test_edit_page_shows_lighting_type_choices_for_ljup(): void
     {
         $owner = $this->applicant();
-        $this->actingAs($owner)->post(route('portal.drafts.store'), ['application_type_id' => 'LJUP', 'title' => 'Lampu', 'lighting_types' => ['BESI']]);
+        $this->actingAs($owner)->post(route('portal.drafts.store'), ['application_type_id' => 'LJUP', 'title' => 'Lampu', 'lighting_types' => ['BESI'], 'owner_name' => 'Syarikat Ujian Lampu Sdn Bhd', 'lots' => [['lot_number' => '101', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']]]);
         $this->actingAs($owner)->get(route('portal.drafts.edit', ApplicantDraft::query()->sole()))->assertOk()
             ->assertSee('Jenis lampu')->assertSee('Lampu besi')->assertSee('name="lighting_types[]"', false);
     }

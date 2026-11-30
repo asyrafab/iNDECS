@@ -11,12 +11,13 @@ use App\Models\CheckPayment;
 use App\Models\LibraryDocument;
 use App\Models\User;
 use App\Services\Amira\ContextBuilder;
-use App\Services\Amira\ProposalSanitiser;
 use App\Services\Intake\IntakeAnswers;
+use App\Services\Kejuruteraan\LjupParticulars;
 use App\Services\PaidCheck\ApplicantCheckPresenter;
 use App\Services\PaidCheck\PaidCheckJourneyService;
 use App\Services\Portal\PortalBoard;
 use App\Services\Precheck\DraftChecklist;
+use App\Services\Precheck\DraftTypeSuggester;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class PublicPortalController extends Controller
             'types' => $types,
             'board' => $this->board->for($request->user()),
             // ADR-362: public, active department library documents offered per application type.
-            'checklistTypes' => app(\App\Services\Precheck\DraftTypeSuggester::class)->candidateTypes(),
+            'checklistTypes' => app(DraftTypeSuggester::class)->candidateTypes(),
             'libraryByType' => $types->mapWithKeys(fn ($type) => [$type->id => LibraryDocument::query()->publicFor($type->id)->get()])->all(),
         ]);
     }
@@ -211,13 +212,19 @@ final class PublicPortalController extends Controller
             // LJUP drafts declare the proposed lighting types; AIRS applies the matching rules.
             'lighting_types' => ['exclude_unless:application_type_id,LJUP', 'required', 'array', 'min:1'],
             'lighting_types.*' => ['exclude_unless:application_type_id,LJUP', 'string', 'distinct', Rule::in(array_keys(config('airs.lighting_types')))],
+            // KEJ-001: owner and lots within Seberang Perai, shown masked on the public verify page.
+            ...LjupParticulars::rules('exclude_unless:application_type_id,LJUP'),
         ], [], ['application_type_id' => 'jenis permohonan', 'title' => 'tajuk cadangan', 'site_address' => 'alamat tapak', 'notes' => 'catatan',
             'work_type' => 'jenis kerja', 'building_category' => 'kategori bangunan', 'storeys' => 'bilangan tingkat',
             'floor_area' => 'keluasan lantai', 'site_conditions' => 'keadaan tapak', 'site_conditions.*' => 'keadaan tapak',
-            'lighting_types' => 'jenis lampu', 'lighting_types.*' => 'jenis lampu']);
+            'lighting_types' => 'jenis lampu', 'lighting_types.*' => 'jenis lampu', ...LjupParticulars::attributes()]);
+
+        if (isset($data['lots'])) {
+            $data['lots'] = LjupParticulars::normaliseLots($data['lots']);
+        }
 
         // A particular left blank is cleared, so the checklist always reflects what the form shows.
-        return $data + array_fill_keys(ApplicantDraft::PARTICULARS, null) + ['lighting_types' => null];
+        return $data + array_fill_keys(ApplicantDraft::PARTICULARS, null) + ['lighting_types' => null, 'owner_name' => null, 'lots' => null];
     }
 
     private function requireVerified(Request $request): void
@@ -229,7 +236,7 @@ final class PublicPortalController extends Controller
     {
         DB::table('core.applicant_draft_revisions')->insert([
             'draft_id' => $draft->id, 'actor_id' => $actor->id, 'version' => $draft->version,
-            'snapshot' => json_encode($draft->only(['application_type_id', 'title', 'site_address', 'notes', ...ApplicantDraft::PARTICULARS, 'lighting_types']), JSON_THROW_ON_ERROR),
+            'snapshot' => json_encode($draft->only(['application_type_id', 'title', 'site_address', 'notes', ...ApplicantDraft::PARTICULARS, 'lighting_types', 'owner_name', 'lots']), JSON_THROW_ON_ERROR),
             'created_at' => now(),
         ]);
     }

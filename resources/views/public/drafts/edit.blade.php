@@ -41,6 +41,7 @@
             @include('public.drafts.partials.particulars')
         @endif
         @include('public.drafts.partials.lighting-types', ['showLighting' => old('application_type_id', $draft->application_type_id) === 'LJUP'])
+        @include('public.drafts.partials.owner-lots', ['showOwnerLots' => old('application_type_id', $draft->application_type_id) === 'LJUP'])
         @if ($editable ?? true)
         <div class="form-actions"><div><button class="button button-primary" type="submit"><x-icon name="check" />Simpan draf</button><a class="button button-secondary" href="{{ route('portal.home') }}">Kembali ke Fail saya</a></div><small>@if($draft->exists)Versi {{ $draft->version }} · @endif Simpanan manual. Simpan sebelum meninggalkan halaman.</small></div>
         @else

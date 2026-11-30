@@ -32,7 +32,8 @@ trait BuildsLjupJourney
     protected function ljupDraft(User $owner, array $lightingTypes = ['BESI']): ApplicantDraft
     {
         $draft = new ApplicantDraft(['application_type_id' => 'LJUP', 'title' => 'Lampu jalan Taman Uji', 'site_address' => 'Lot 101, Mukim 6',
-            'lighting_types' => $lightingTypes]);
+            'lighting_types' => $lightingTypes, 'owner_name' => 'Syarikat Ujian Lampu Sdn Bhd',
+            'lots' => [['lot_number' => '101', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']]]);
         $draft->user_id = $owner->id;
         $draft->version = 1;
         $draft->save();

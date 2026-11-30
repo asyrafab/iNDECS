@@ -47,7 +47,7 @@ final class LjupJourneyEndToEndTest extends TestCase
 
         // Draft with lighting types, then the free precheck uploads.
         $this->actingAs($owner)->post(route('portal.drafts.store'), ['application_type_id' => 'LJUP', 'title' => 'Lampu jalan Taman Uji',
-            'site_address' => 'Lot 101, Mukim 6', 'lighting_types' => ['BESI']])->assertRedirect();
+            'site_address' => 'Lot 101, Mukim 6', 'lighting_types' => ['BESI'], 'owner_name' => 'Syarikat Ujian Lampu Sdn Bhd', 'lots' => [['lot_number' => '101', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']]])->assertRedirect();
         $draft = ApplicantDraft::query()->sole();
         $this->ljupUpload($draft, 'pelan_lampu');
         $this->ljupUpload($draft, 'laporan_fotometrik');
@@ -65,7 +65,7 @@ final class LjupJourneyEndToEndTest extends TestCase
         // One amendment: replace the lighting plan and add concrete poles; check 2 runs and hands over.
         $this->ljupUpload($draft, 'pelan_lampu');
         $this->actingAs($owner)->put(route('portal.drafts.update', $draft), ['application_type_id' => 'LJUP', 'title' => 'Lampu jalan Taman Uji',
-            'site_address' => 'Lot 101, Mukim 6', 'lighting_types' => ['BESI', 'KONKRIT'], 'version' => $draft->fresh()->version])->assertRedirect();
+            'site_address' => 'Lot 101, Mukim 6', 'lighting_types' => ['BESI', 'KONKRIT'], 'owner_name' => 'Syarikat Ujian Lampu Sdn Bhd', 'lots' => [['lot_number' => '101', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']], 'version' => $draft->fresh()->version])->assertRedirect();
         $this->actingAs($owner)->post(route('portal.drafts.check.amend', $draft), ['confirm_amendment' => '1'])->assertRedirect();
 
         $journey->refresh();
