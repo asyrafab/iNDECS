@@ -53,6 +53,11 @@ final class BangunanRegistrationService
             $bangunan = collect($data['bangunan'])->except('pkm_reference')->all();
             $bangunan['pkm_application_id'] = app(\App\Services\Perancang\KmValidityService::class)->resolvePkm($data['bangunan']['pkm_reference'] ?? null)?->id;
             $application->bangunan()->create($bangunan);
+            if ($bangunan['pkm_application_id'] !== null) {
+                \App\Models\AuditLog::query()->create(['auditable_type' => Application::class, 'auditable_id' => $application->id,
+                    'event' => 'bangunan_pkm_linked', 'actor_id' => $actor->id, 'before_values' => [],
+                    'after_values' => ['pkm_application_id' => $bangunan['pkm_application_id'], 'source' => 'registration']]);
+            }
             foreach (['applicant', 'consultant'] as $role) {
                 if (blank($data[$role]['name'] ?? null)) {
                     continue;

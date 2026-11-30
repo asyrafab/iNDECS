@@ -205,6 +205,74 @@ class KmValidityTest extends TestCase
         $this->actingAs($this->planner)->get(route('perancang.show', $application))->assertSee('KM telah tamat tempoh sebelum tarikh Borang B');
     }
 
+    public function test_a_km_without_validity_or_with_borang_b_before_issue_is_never_made_permanent(): void
+    {
+        $untracked = $this->pkm('MBSP/70/39/1');
+        $plan = $this->plan();
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $plan), ['pkm_reference' => 'MBSP/70/39/1']);
+        $this->actingAs($this->builder)->post(route('bangunan.borang-b', $plan), ['borang_b_date' => '2026-11-20', 'work_started_on' => '2026-11-25']);
+        $this->assertNull($this->km($untracked)->km_permanent_at, 'no issue date recorded');
+
+        $early = $this->pkm('MBSP/70/39/2');
+        $this->issue($early, '2026-11-25');
+        $second = $this->plan();
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $second), ['pkm_reference' => 'MBSP/70/39/2']);
+        $this->actingAs($this->builder)->post(route('bangunan.borang-b', $second), ['borang_b_date' => '2026-11-20', 'work_started_on' => '2026-11-25']);
+        $this->assertNull($this->km($early)->km_permanent_at, 'Borang B before the KM was issued');
+    }
+
+    public function test_a_plan_cannot_link_to_a_pkm_in_another_district(): void
+    {
+        $this->pkm('MBSP/70/39/1');
+        $pkmId = Application::query()->where('base_file_reference', 'MBSP/70/39/1')->value('id');
+        DB::table('core.sites')->whereIn('id', DB::table('application_sites')->where('application_id', $pkmId)->pluck('site_id'))->update(['district' => 'Seberang Perai Utara']);
+        DB::table('core.lots')->whereIn('id', DB::table('application_lots')->where('application_id', $pkmId)->pluck('lot_id'))->update(['district' => 'Seberang Perai Utara']);
+        $plan = $this->plan();
+
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $plan), ['pkm_reference' => 'MBSP/70/39/1'])->assertSessionHasErrors('pkm_reference', null, 'km');
+        $this->assertNull(DB::table('bangunan.app_pb_applications')->where('application_id', $plan->id)->value('pkm_application_id'));
+    }
+
+    public function test_after_permanence_the_plan_link_and_borang_b_are_locked(): void
+    {
+        $application = $this->pkm('MBSP/70/39/1');
+        $this->issue($application, '2026-03-01');
+        $this->pkm('MBSP/70/39/2');
+        $plan = $this->plan();
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $plan), ['pkm_reference' => 'MBSP/70/39/1']);
+        $this->actingAs($this->builder)->post(route('bangunan.borang-b', $plan), ['borang_b_date' => '2026-11-20', 'work_started_on' => '2026-11-25']);
+        $this->assertNotNull($this->km($application)->km_permanent_at);
+
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $plan), ['pkm_reference' => 'MBSP/70/39/2'])->assertSessionHasErrors('pkm_reference', null, 'km');
+        $this->actingAs($this->builder)->post(route('bangunan.borang-b', $plan), ['borang_b_date' => '2026-11-21', 'work_started_on' => '2026-11-26'])->assertSessionHasErrors('borang_b_date', null, 'km');
+        $this->assertSame('2026-11-20', DB::table('bangunan.app_pb_applications')->where('application_id', $plan->id)->value('borang_b_date'));
+    }
+
+    public function test_a_backdated_extension_covering_a_late_borang_b_makes_the_km_permanent(): void
+    {
+        $application = $this->pkm();
+        $this->issue($application, '2025-01-10');
+        $plan = $this->plan();
+        $this->actingAs($this->builder)->post(route('bangunan.pkm-link', $plan), ['pkm_reference' => 'MBSP/70/39/1']);
+        $this->actingAs($this->builder)->post(route('bangunan.borang-b', $plan), ['borang_b_date' => '2026-02-01', 'work_started_on' => '2026-02-10']);
+        $this->assertNull($this->km($application)->km_permanent_at);
+
+        $this->extend($application, '2026-01-05')->assertSessionHasNoErrors();
+
+        $this->assertNotNull($this->km($application)->km_permanent_at);
+    }
+
+    public function test_extensions_follow_each_other_and_validity_routes_only_take_pkm(): void
+    {
+        $application = $this->pkm();
+        $this->issue($application, '2024-01-10');
+        $this->extend($application, '2025-01-05');
+        $this->extend($application, '2024-12-01')->assertSessionHasErrors('approved_on', null, 'km');
+
+        $plan = $this->plan();
+        $this->issue($plan, '2026-03-01')->assertNotFound();
+    }
+
     public function test_registration_can_link_the_pkm_and_only_building_officers_record_borang_b(): void
     {
         $application = $this->pkm();

@@ -41,7 +41,7 @@ final class PerancangDashboardService
         // Meetings are committee-wide (every paper presented), not limited to the user's district; see ADR-435.
         return ['categories' => $this->categories($user), 'stages' => $this->stages($user), 'meetings' => $this->latestMeetings(5),
             // Workshop PRC-003: KMs ending within 90 days.
-            'expiring' => app(KmValidityService::class)->list($user, 'akan_tamat', 8)];
+            'expiring' => app(KmValidityService::class)->list($user, 'akan_tamat', 8, 'km_page')];
     }
 
     public function categories(User $user): Collection

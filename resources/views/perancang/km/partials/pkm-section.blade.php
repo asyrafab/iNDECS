@@ -5,7 +5,7 @@
     $kmState = $kmService->state($kmPkm);
     $kmExtensions = $kmService->extensions($application);
     $kmPlans = $kmService->linkedPlans($application);
-    $kmLate = $kmService->lateBorangBPlans($application);
+    $kmLate = $kmPlans->filter(fn ($plan) => $kmService->borangBAfterExpiry($plan->bangunan, $kmPkm))->values();
     $kmCanRecord = auth()->user()->canPerformPkm('perancang.km.validity');
     $kmCanRemove = auth()->user()->canPerformPkm('perancang.km.extension.remove');
     $kmErrors = $errors->getBag('km');
@@ -84,6 +84,7 @@
                     @csrf
                     <label class="field"><span>Perlanjutan diluluskan pada</span><input type="date" name="approved_on" value="{{ old('approved_on') }}" max="{{ now('Asia/Kuala_Lumpur')->toDateString() }}" required></label>
                     <label class="field"><span>Rujukan surat</span><input name="letter_reference" value="{{ old('letter_reference') }}" maxlength="160" required></label>
+                    <label class="field"><span>Catatan</span><input name="notes" value="{{ old('notes') }}" maxlength="2000"></label>
                     <button type="submit" class="button button-secondary">Rekod perlanjutan (+1 tahun)</button>
                 </form>
             @endif

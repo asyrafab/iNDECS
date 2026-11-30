@@ -26,7 +26,7 @@
         <div class="km-forms">
             <form method="POST" action="{{ route('bangunan.pkm-link', $application) }}" class="application-form inline-fields">
                 @csrf
-                <label class="field"><span>No. rujukan PKM</span><input name="pkm_reference" value="{{ old('pkm_reference', $linkedPkm?->base_file_reference) }}" maxlength="160" placeholder="Contoh: MBSP/70/39/1" required></label>
+                <label class="field"><span>No. rujukan PKM</span><input name="pkm_reference" value="{{ old('pkm_reference', $linkedPkm ? ($linkedPkm->base_file_reference ?: $linkedPkm->application_reference) : null) }}" maxlength="160" placeholder="Contoh: MBSP/70/39/1" required></label>
                 <button type="submit" class="button button-secondary">{{ $linkedPkm ? 'Tukar PKM' : 'Pautkan PKM' }}</button>
             </form>
             <form method="POST" action="{{ route('bangunan.borang-b', $application) }}" class="application-form inline-fields">

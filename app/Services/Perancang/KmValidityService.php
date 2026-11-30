@@ -34,7 +34,7 @@ final class KmValidityService
 
     public function state(?PkmApplication $pkm): string
     {
-        if ($pkm === null || ($pkm->km_permanent_at === null && $pkm->approval_valid_until === null)) {
+        if ($pkm === null || ($pkm->km_permanent_at === null && ($pkm->km_issued_on === null || $pkm->approval_valid_until === null))) {
             return 'tiada';
         }
         if ($pkm->km_permanent_at !== null) {
@@ -83,6 +83,7 @@ final class KmValidityService
             $pkm->forceFill(['km_issued_on' => $issued->toDateString(), 'approval_valid_until' => $this->yearAfter($issued->subDay())])->save();
             $this->audit($application->id, 'km_issued_recorded', $actor, $before,
                 ['km_issued_on' => $issued->toDateString(), 'approval_valid_until' => $this->yearAfter($issued->subDay())]);
+            $this->settleLinkedPlans($actor, $application);
         });
     }
 
@@ -109,6 +110,10 @@ final class KmValidityService
             if ($data['approved_on'] < $pkm->km_issued_on->toDateString()) {
                 $this->fail('approved_on', 'Tarikh perlanjutan tidak boleh sebelum tarikh KM dikeluarkan.');
             }
+            $lastApproved = DB::table('perancang.km_extensions')->where('application_id', $application->id)->max('approved_on');
+            if ($lastApproved !== null && $data['approved_on'] < substr((string) $lastApproved, 0, 10)) {
+                $this->fail('approved_on', 'Tarikh perlanjutan tidak boleh sebelum perlanjutan sebelumnya.');
+            }
             $previous = $pkm->approval_valid_until->toDateString();
             $next = $this->yearAfter(CarbonImmutable::parse($previous, self::ZONE));
             DB::table('perancang.km_extensions')->insert(['application_id' => $application->id, 'sequence' => $count + 1,
@@ -118,6 +123,7 @@ final class KmValidityService
             $pkm->forceFill(['approval_valid_until' => $next])->save();
             $this->audit($application->id, 'km_extension_recorded', $actor, ['approval_valid_until' => $previous],
                 ['sequence' => $count + 1, 'approved_on' => $data['approved_on'], 'approval_valid_until' => $next, 'letter_reference' => trim($data['letter_reference']), 'source' => $source]);
+            $this->settleLinkedPlans($actor, $application);
         });
     }
 
@@ -136,7 +142,8 @@ final class KmValidityService
             }
             DB::table('perancang.km_extensions')->where('id', $latest->id)->delete();
             $pkm->forceFill(['approval_valid_until' => substr((string) $latest->previous_valid_until, 0, 10)])->save();
-            $this->audit($application->id, 'km_extension_removed', $actor, (array) $latest, ['reason' => trim($data['reason'])]);
+            $this->audit($application->id, 'km_extension_removed', $actor, (array) $latest,
+                ['reason' => trim($data['reason']), 'approval_valid_until' => substr((string) $latest->previous_valid_until, 0, 10)]);
         });
     }
 
@@ -159,12 +166,19 @@ final class KmValidityService
         $data = Validator::make($input, ['pkm_reference' => ['required', 'string', 'max:160']], [], ['pkm_reference' => 'no. rujukan PKM'])->validateWithBag('km');
         $pkm = $this->resolvePkm($data['pkm_reference'])
             ?? $this->fail('pkm_reference', 'Tiada satu PKM yang tepat dengan rujukan ini. Gunakan no. fail induk atau rujukan iNDECS PKM.');
+        if (! $this->sameDistrict($plan, $pkm)) {
+            $this->fail('pkm_reference', 'PKM ini berada di daerah lain daripada tapak pelan. Semak no. rujukan PKM.');
+        }
 
         DB::transaction(function () use ($actor, $plan, $pkm): void {
             $record = BangunanApplication::query()->where('application_id', $plan->id)->lockForUpdate()->firstOrFail();
+            if ($record->pkm_application_id !== null && $record->pkm_application_id !== $pkm->id && $this->madePermanent($record)) {
+                $this->fail('pkm_reference', 'Pelan ini telah menjadikan KM berkaitan kekal; pautan PKM tidak boleh ditukar.');
+            }
             $before = ['pkm_application_id' => $record->pkm_application_id];
             $record->forceFill(['pkm_application_id' => $pkm->id])->save();
             $this->audit($plan->id, 'bangunan_pkm_linked', $actor, $before, ['pkm_application_id' => $pkm->id, 'pkm_reference' => $pkm->base_file_reference ?: $pkm->application_reference]);
+            $this->audit($pkm->id, 'km_plan_linked', $actor, [], ['plan_application_id' => $plan->id, 'plan_reference' => $plan->application_reference]);
             $this->settlePermanence($actor, $record->fresh());
         });
     }
@@ -176,8 +190,16 @@ final class KmValidityService
             'work_started_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today(), 'after_or_equal:borang_b_date'],
         ], [], ['borang_b_date' => 'tarikh Borang B', 'work_started_on' => 'tarikh kerja bermula'])->validateWithBag('km');
 
+        $status = $plan->current_status instanceof \BackedEnum ? $plan->current_status->value : (string) $plan->current_status;
+        if (in_array($status, ['rejected', 'withdrawn'], true)) {
+            $this->fail('borang_b_date', 'Borang B tidak boleh direkodkan bagi pelan yang ditolak atau ditarik balik.');
+        }
+
         DB::transaction(function () use ($actor, $plan, $data): void {
             $record = BangunanApplication::query()->where('application_id', $plan->id)->lockForUpdate()->firstOrFail();
+            if ($this->madePermanent($record)) {
+                $this->fail('borang_b_date', 'Borang B ini telah menjadikan KM berkaitan kekal dan tidak boleh diubah.');
+            }
             $before = $record->only(['borang_b_date', 'work_started_on']);
             $record->forceFill(['borang_b_date' => $data['borang_b_date'], 'work_started_on' => $data['work_started_on'],
                 'borang_b_recorded_by' => $actor->id, 'borang_b_recorded_at' => now()])->save();
@@ -193,16 +215,8 @@ final class KmValidityService
             && $pkm->approval_valid_until !== null && $record->borang_b_date->toDateString() > $pkm->approval_valid_until->toDateString();
     }
 
-    /** @return Collection<int, Application> linked plans whose Borang B came after expiry */
-    public function lateBorangBPlans(Application $application): Collection
-    {
-        $pkm = $application->pkm;
-
-        return $this->linkedPlans($application)->filter(fn (Application $plan) => $this->borangBAfterExpiry($plan->bangunan, $pkm))->values();
-    }
-
     /** @param ?string $state one of STATES keys, or null for every tracked KM */
-    public function list(User $user, ?string $state, int $perPage = 50): LengthAwarePaginator
+    public function list(User $user, ?string $state, int $perPage = 50, string $pageName = 'page'): LengthAwarePaginator
     {
         $query = $this->tracked($user)->with('pkm');
         $today = $this->today();
@@ -219,13 +233,13 @@ final class KmValidityService
         }
 
         return $query->orderBy(PkmApplication::query()->select('approval_valid_until')->whereColumn('perancang.app_pkm_applications.application_id', 'core.applications.id'))
-            ->orderBy('id')->paginate($perPage)->withQueryString();
+            ->orderBy('id')->paginate($perPage, ['*'], $pageName)->withQueryString();
     }
 
     private function tracked(User $user): Builder
     {
         return Application::query()->where('application_type_id', 'PKM')->visibleTo($user)->withoutTechnicalDuplicates()
-            ->whereHas('pkm', fn (Builder $pkm) => $pkm->where(fn (Builder $q) => $q->whereNotNull('approval_valid_until')->orWhereNotNull('km_permanent_at')));
+            ->whereHas('pkm', fn (Builder $pkm) => $pkm->where(fn (Builder $q) => $q->whereNotNull('km_issued_on')->orWhereNotNull('km_permanent_at')));
     }
 
     /** Makes the linked KM permanent when Borang B and work started are recorded within its validity. */
@@ -235,12 +249,40 @@ final class KmValidityService
             return;
         }
         $pkm = PkmApplication::query()->whereKey($record->pkm_application_id)->lockForUpdate()->first();
-        if ($pkm === null || $pkm->km_permanent_at !== null || $this->borangBAfterExpiry($record, $pkm)) {
+        if ($pkm === null || $pkm->km_permanent_at !== null || $pkm->km_issued_on === null || $pkm->approval_valid_until === null) {
+            return;
+        }
+        $borangB = $record->borang_b_date->toDateString();
+        if ($borangB < $pkm->km_issued_on->toDateString() || $borangB > $pkm->approval_valid_until->toDateString()) {
             return;
         }
         $pkm->forceFill(['km_permanent_at' => now(), 'km_permanent_by_application_id' => $record->application_id])->save();
         $this->audit($pkm->application_id, 'km_made_permanent', $actor, ['approval_valid_until' => $pkm->approval_valid_until?->toDateString()],
             ['by_application_id' => $record->application_id, 'borang_b_date' => $record->borang_b_date->toDateString(), 'work_started_on' => $record->work_started_on->toDateString()]);
+    }
+
+    /** Re-checks permanence for every plan linked to this PKM (after its validity changed). */
+    private function settleLinkedPlans(User $actor, Application $application): void
+    {
+        foreach (BangunanApplication::query()->where('pkm_application_id', $application->id)->whereNotNull('borang_b_date')->orderBy('borang_b_date')->get() as $record) {
+            $this->settlePermanence($actor, $record);
+        }
+    }
+
+    private function madePermanent(BangunanApplication $record): bool
+    {
+        return $record->pkm_application_id !== null && PkmApplication::query()->whereKey($record->pkm_application_id)
+            ->where('km_permanent_by_application_id', $record->application_id)->exists();
+    }
+
+    /** True unless both records have districts and none of them match. */
+    private function sameDistrict(Application $plan, Application $pkm): bool
+    {
+        $districts = fn (Application $application) => $application->sites()->pluck('district')->merge($application->lots()->pluck('district'))->filter()->unique();
+        $planDistricts = $districts($plan);
+        $pkmDistricts = $districts($pkm);
+
+        return $planDistricts->isEmpty() || $pkmDistricts->isEmpty() || $planDistricts->intersect($pkmDistricts)->isNotEmpty();
     }
 
     private function lockPkm(Application $application): PkmApplication
