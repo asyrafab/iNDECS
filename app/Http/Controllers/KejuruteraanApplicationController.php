@@ -11,6 +11,7 @@ use App\Airs\Review\MatrixProfileProjection;
 use App\Airs\Review\ProfileFieldReviewService;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Models\ApplicationDecision;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationRecommendation;
 use App\Models\PaidCheckJourney;
@@ -18,6 +19,7 @@ use App\Models\Site;
 use App\Services\ApplicationExcelExport;
 use App\Services\ApplicationRecommendationService;
 use App\Services\Kejuruteraan\EngineeringApplicationAccess;
+use App\Services\Kejuruteraan\LjupParticulars;
 use App\Services\Kejuruteraan\LjupRecommendationSource;
 use App\Services\Kejuruteraan\OfficerCheckPresenter;
 use App\Services\Osc\ApplicationSiteRelations;
@@ -172,7 +174,16 @@ final class KejuruteraanApplicationController extends Controller
                 ->with(['actor', 'letterDraft'])->orderByDesc('revision')->get();
         }
 
-        return view('kejuruteraan.show', ['application' => $record, 'view' => $this->presenter->for($record),
+        // KEJ-001: decisions, owner/lots and (later) issued letters.
+        $decisionSection = [
+            'latest' => ApplicationRecommendation::query()->where('application_id', $record->id)->with('actor')->orderByDesc('revision')->first(),
+            'decisions' => ApplicationDecision::query()->where('application_id', $record->id)->with(['actor', 'recommendation'])->orderByDesc('decided_at')->get(),
+            'particulars' => app(LjupParticulars::class)->current($record),
+            'canDecide' => $request->user()->canDecideLjup(),
+            'canCorrect' => $request->user()->canPerformLjup('review') || $request->user()->canDecideLjup(),
+        ];
+
+        return view('kejuruteraan.show', ['application' => $record, 'view' => $this->presenter->for($record), 'decisionSection' => $decisionSection,
             'recommendationContext' => $recommendationContext, 'recommendations' => $recommendations,
             'recommendationOutcomes' => app(LjupRecommendationSource::class)->outcomes()]);
     }

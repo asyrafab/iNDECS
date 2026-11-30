@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EngineeringRegistrationController;
 use App\Http\Controllers\Gis\BoundaryController;
 use App\Http\Controllers\Gis\TileController;
+use App\Http\Controllers\Kejuruteraan\LjupDecisionController;
 use App\Http\Controllers\KejuruteraanApplicationController;
 use App\Http\Controllers\LandskapApplicationController;
 use App\Http\Controllers\LandskapDocumentCatalogueController;
@@ -221,6 +222,13 @@ Route::middleware(['auth', 'kejuruteraan.access'])->prefix('kejuruteraan')->name
     Route::get('/applications/{application}', [KejuruteraanApplicationController::class, 'show'])->whereUlid('application')->name('show');
     Route::post('/applications/{application}/recommendations', [KejuruteraanApplicationController::class, 'storeRecommendation'])
         ->whereUlid('application')->middleware('throttle:30,1')->name('recommendations.store');
+    // KEJ-001: approver decisions (separation of duties) and owner/lot corrections.
+    Route::post('/applications/{application}/decisions', [LjupDecisionController::class, 'confirm'])
+        ->whereUlid('application')->middleware('throttle:20,1')->name('decisions.confirm');
+    Route::post('/applications/{application}/decisions/return', [LjupDecisionController::class, 'return'])
+        ->whereUlid('application')->middleware('throttle:20,1')->name('decisions.return');
+    Route::post('/applications/{application}/particulars', [LjupDecisionController::class, 'particulars'])
+        ->whereUlid('application')->middleware('throttle:20,1')->name('particulars.update');
     Route::get('/applications/{application}/recommendations/{recommendation}/preview', [KejuruteraanApplicationController::class, 'previewRecommendation'])
         ->whereUlid(['application', 'recommendation'])->name('recommendations.preview');
     Route::get('/applications/{application}/documents/{document}', [KejuruteraanApplicationController::class, 'document'])->whereUlid(['application', 'document'])->name('documents.show');

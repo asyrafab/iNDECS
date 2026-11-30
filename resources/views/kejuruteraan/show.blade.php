@@ -54,6 +54,7 @@
 @if ($collapsed)</details>@else</section>@endif
 @endforeach
 <details class="review-secondary-details" @if (!$focusReview) open @endif><summary>Syor dalaman & draf surat</summary>@include('kejuruteraan.partials.recommendations')</details>
+@include('kejuruteraan.decisions.section', ['section' => $decisionSection])
 </div>
 <script src="{{ asset('js/officer-review.js') }}" defer></script>
 <script src="{{ asset('js/officer-documents.js') }}" defer></script>
