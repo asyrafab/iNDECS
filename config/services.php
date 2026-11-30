@@ -23,8 +23,15 @@ return [
         'api_key' => env('MBSP_STAFF_DIRECTORY_KEY', ''),
         'api_token' => env('MBSP_STAFF_DIRECTORY_TOKEN', ''),
         'ca_bundle' => env('MBSP_STAFF_DIRECTORY_CA_BUNDLE', ''),
-        // MBSP KODJABATANSTAFF of Jabatan Perancang Bandar; blank = use the adding planner's own MBSP department.
+        // MBSP KODJABATANSTAFF of Jabatan Perancang Bandar; blank = learn it from the reference officer below.
         'jpbd_department_code' => env('MBSP_STAFF_DIRECTORY_JPBD_CODE', ''),
+        // Staff number of one serving officer per iNDECS department, used to learn that department's MBSP code.
+        'reference_staff' => [
+            'JPBD' => env('MBSP_STAFF_DIRECTORY_REF_JPBD', ''),
+            'JBANG' => env('MBSP_STAFF_DIRECTORY_REF_JBANG', ''),
+            'JLAND' => env('MBSP_STAFF_DIRECTORY_REF_JLAND', ''),
+            'JKEJ' => env('MBSP_STAFF_DIRECTORY_REF_JKEJ', ''),
+        ],
     ],
 
     /*

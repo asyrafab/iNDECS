@@ -24,12 +24,11 @@ directory, shows who it is, and on confirmation adds them, creating their iNDECS
   status. **Tambah ke giliran** confirms. The add step queries MBSP again server-side; nothing from
   the preview is trusted.
 - Department rule: the officer's MBSP department code (`KODJABATANSTAFF`) must equal JPBD's code.
-  JPBD's code is `MBSP_STAFF_DIRECTORY_JPBD_CODE` when set; otherwise it is the MBSP department of
-  the planner doing the adding, when that planner is a JPBD account with a staff number and is
-  serving in MBSP. Setting the code is recommended: the fallback trusts the planner's MBSP record. With
-  neither, adding is refused with a message saying the code must be set. *(Builder's call: this
-  reads "same department" as the planner's department, and lets system administrators outside
-  JPBD work once the code is configured.)*
+  JPBD's code is `MBSP_STAFF_DIRECTORY_JPBD_CODE` when set; otherwise it is learned from a reference
+  officer named by the owner (`MBSP_STAFF_DIRECTORY_REF_JPBD`, one serving officer's staff number;
+  also set for JBANG, JLAND and JKEJ for later use), cached 12 hours. With neither, or a reference
+  officer who is no longer serving, adding is refused with a message. The department never comes
+  from the person doing the adding.
 - Status rule: MBSP status description must be AKTIF (the code `1` is used only when there is no
   description), and the end date (`TRKBERHENTISTAFF`), when given, must be readable and not passed.
 - Existing account linked to that staff number: must be an active JPBD staff account, then added.

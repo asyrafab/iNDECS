@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\StaffRecord;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -37,7 +38,7 @@ final class RotationStaffRegistrar
     {
         $staff = $this->find($staffNumber);
         $account = User::query()->where('staff_number', $staffNumber)->first();
-        $reason = $this->refusal($this->departmentCode($actor), $district, $staff, $account);
+        $reason = $this->refusal($this->departmentCode(), $district, $staff, $account);
 
         return [
             'staff_number' => $staff->staffNumber,
@@ -56,7 +57,7 @@ final class RotationStaffRegistrar
     {
         // MBSP is called before the transaction so no lock is held while waiting on the network.
         $staff = $this->find($staffNumber);
-        $code = $this->departmentCode($actor);
+        $code = $this->departmentCode();
 
         try {
             return DB::transaction(fn (): User => $this->addLocked($actor, $district, $staff, $code, $ipAddress));
@@ -114,7 +115,7 @@ final class RotationStaffRegistrar
             return "{$staff->name} tidak aktif dalam MBSP, tempoh perkhidmatannya telah tamat atau tarikh berhentinya tidak dapat dibaca.";
         }
         if ($code === null) {
-            return 'Jabatan MBSP bagi Jabatan Perancang Bandar tidak dapat ditentukan. Pentadbir perlu menetapkan MBSP_STAFF_DIRECTORY_JPBD_CODE.';
+            return 'Jabatan MBSP bagi Jabatan Perancang Bandar tidak dapat ditentukan. Pentadbir perlu menetapkan MBSP_STAFF_DIRECTORY_JPBD_CODE atau pegawai rujukan MBSP_STAFF_DIRECTORY_REF_JPBD yang masih berkhidmat.';
         }
         if ($staff->departmentCode !== $code) {
             return "{$staff->name} daripada {$staff->departmentName}. Hanya pegawai Jabatan Perancang Bandar boleh ditambah.";
@@ -139,23 +140,32 @@ final class RotationStaffRegistrar
         return null;
     }
 
-    /** JPBD's MBSP department code: configured, or learned from the adding planner's own MBSP record. */
-    private function departmentCode(User $actor): ?string
+    /** JPBD's MBSP department code: configured, or learned (cached 12 h) from the department's serving reference officer. */
+    private function departmentCode(): ?string
     {
         $configured = trim((string) config('services.mbsp_staff_directory.jpbd_department_code'));
         if ($configured !== '') {
             return $configured;
         }
-        if ($actor->department_id !== self::DEPARTMENT || blank($actor->staff_number)) {
+        $reference = trim((string) config('services.mbsp_staff_directory.reference_staff.'.self::DEPARTMENT));
+        if (! preg_match('/^[0-9]{1,30}$/', $reference)) {
             return null;
         }
+        $cacheKey = 'mbsp-department-code:'.self::DEPARTMENT.':'.$reference;
+        if (is_string($cached = Cache::get($cacheKey))) {
+            return $cached;
+        }
         try {
-            $own = $this->directory->find((string) $actor->staff_number);
+            $officer = $this->directory->find($reference);
         } catch (RuntimeException) {
             return null;
         }
+        if ($officer === null || ! $officer->isServing() || $officer->departmentCode === '') {
+            return null;
+        }
+        Cache::put($cacheKey, $officer->departmentCode, now()->addHours(12));
 
-        return $own !== null && $own->isServing() && $own->departmentCode !== '' ? $own->departmentCode : null;
+        return $officer->departmentCode;
     }
 
     private function register(User $actor, StaffRecord $staff, ?string $ipAddress): User

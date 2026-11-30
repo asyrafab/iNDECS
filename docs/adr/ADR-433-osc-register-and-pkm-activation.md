@@ -31,8 +31,9 @@ district without eligible officers blocks activation with a message. Managed on
 **Adding officers by MBSP staff number (2026-11-30).** Officers join a rotation only by MBSP
 staff number, looked up in the JTMK staff directory (`App\Contracts\StaffDirectory`,
 `MBSP_STAFF_DIRECTORY_*` in `.env`). The officer must be AKTIF with no passed or unreadable end
-date and in JPBD's MBSP department (`MBSP_STAFF_DIRECTORY_JPBD_CODE`, or the adding planner's own
-serving MBSP department when blank). An officer without an iNDECS account is registered on the
+date and in JPBD's MBSP department (`MBSP_STAFF_DIRECTORY_JPBD_CODE`, or, when blank, the MBSP
+department of a serving reference officer `MBSP_STAFF_DIRECTORY_REF_JPBD`, cached 12 hours;
+reference officers are also configured for JBANG, JLAND and JKEJ for later use). An officer without an iNDECS account is registered on the
 spot as a JPBD `planning_officer` signing in through MBSP (audit `staff_account_registered_from_mbsp`);
 e-mail or staff-number conflicts are referred to the administrator. IC numbers from the directory
 are never stored, flashed, logged or shown. See

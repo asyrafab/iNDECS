@@ -140,24 +140,35 @@ class PicRotationStaffNumberTest extends TestCase
         $this->assertSame([], $this->members());
     }
 
-    public function test_without_a_configured_code_the_planners_own_department_is_used(): void
+    public function test_without_a_configured_code_the_reference_officers_department_is_used(): void
     {
-        config(['services.mbsp_staff_directory.jpbd_department_code' => '']);
-        $planner = User::factory()->create(['role' => 'senior_planning_officer', 'department_id' => 'JPBD', 'staff_number' => '700100']);
-        Http::fake([self::URL => function ($request) {
-            return Http::response($request['nostaff'] === '700100'
-                ? $this->staff(['NOSTAFF' => '700100', 'KODJABATANSTAFF' => '105', 'EMEL' => 'kanan@mbsp.gov.my'])
-                : $this->staff());
-        }]);
+        config(['services.mbsp_staff_directory.jpbd_department_code' => '', 'services.mbsp_staff_directory.reference_staff.JPBD' => '70537']);
+        Http::fake([self::URL => fn ($request) => Http::response($request['nostaff'] === '70537'
+            ? $this->staff(['NOSTAFF' => '70537', 'KODJABATANSTAFF' => '105', 'EMEL' => 'rujukan@mbsp.gov.my'])
+            : $this->staff())]);
 
-        $this->actingAs($planner)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525'])->assertSessionHasNoErrors();
-        $this->assertCount(1, $this->members());
-
-        // A system administrator outside JPBD, with no configured code, cannot decide the department.
+        // The admin is in JBANG: the department comes from the reference officer, not from the person adding.
         $outsider = User::factory()->create(['role' => 'system_admin', 'department_id' => 'JBANG']);
-        $this->actingAs($outsider)->post(route('perancang.settings.rotation.add', 'utara'), ['staff_number' => '900525'])
+        $this->actingAs($outsider)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525'])->assertSessionHasNoErrors();
+        $this->assertCount(1, $this->members());
+        $this->assertFalse(User::query()->where('staff_number', '70537')->exists(), 'the reference officer is not registered');
+    }
+
+    public function test_without_a_code_or_serving_reference_officer_adding_is_refused(): void
+    {
+        config(['services.mbsp_staff_directory.jpbd_department_code' => '', 'services.mbsp_staff_directory.reference_staff.JPBD' => '']);
+        $planner = User::factory()->create(['role' => 'senior_planning_officer', 'department_id' => 'JPBD', 'staff_number' => '700100']);
+        $this->fakeDirectory($this->staff());
+        $this->actingAs($planner)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525'])
             ->assertSessionHasErrors('staff_number');
-        $this->assertSame([], $this->members('Seberang Perai Utara'));
+
+        config(['services.mbsp_staff_directory.reference_staff.JPBD' => '70537']);
+        Http::fake([self::URL => fn ($request) => Http::response($request['nostaff'] === '70537'
+            ? $this->staff(['NOSTAFF' => '70537', 'DESCSTATUSGAJI' => 'BERHENTI', 'KODSTATUSGAJI' => '2'])
+            : $this->staff())]);
+        $this->actingAs($planner)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525'])
+            ->assertSessionHasErrors('staff_number');
+        $this->assertSame([], $this->members());
     }
 
     public function test_conflicting_local_accounts_are_referred_to_the_admin(): void
@@ -174,19 +185,6 @@ class PicRotationStaffNumberTest extends TestCase
 
         $this->assertSame([], $this->members());
         $this->assertStringNotContainsString('nurul.aini@mbsp.gov.my', strtolower(json_encode(session('errors')?->all() ?? [])), 'another account email is not revealed');
-    }
-
-    public function test_the_planners_own_mbsp_record_must_be_serving_to_decide_the_department(): void
-    {
-        config(['services.mbsp_staff_directory.jpbd_department_code' => '']);
-        $planner = User::factory()->create(['role' => 'senior_planning_officer', 'department_id' => 'JPBD', 'staff_number' => '700100']);
-        Http::fake([self::URL => fn ($request) => Http::response($request['nostaff'] === '700100'
-            ? $this->staff(['NOSTAFF' => '700100', 'DESCSTATUSGAJI' => 'BERHENTI', 'KODSTATUSGAJI' => '2'])
-            : $this->staff())]);
-
-        $this->actingAs($planner)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525'])
-            ->assertSessionHasErrors('staff_number');
-        $this->assertSame([], $this->members());
     }
 
     public function test_officers_can_no_longer_be_added_by_account_id(): void
