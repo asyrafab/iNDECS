@@ -156,10 +156,11 @@ class PkmActivationTest extends TestCase
         $admin = User::factory()->create(['role' => 'system_admin', 'department_id' => 'JPBD']);
         [$one, $two] = [User::factory()->create(['role' => 'planning_officer', 'department_id' => 'JPBD']), User::factory()->create(['role' => 'planning_officer', 'department_id' => 'JPBD'])];
 
-        $this->actingAs($admin)->put(route('perancang.settings.rotation', 'tengah'), ['add_user_id' => $one->id])->assertRedirect();
-        $this->actingAs($admin)->put(route('perancang.settings.rotation', 'tengah'), [
-            'members' => [['user_id' => $one->id, 'sort_order' => 1, 'is_active' => 1]], 'add_user_id' => $two->id,
-        ])->assertSessionHasNoErrors();
+        // Officers join by MBSP staff number (PicRotationStaffNumberTest); this covers ordering and removal.
+        foreach ([$one, $two] as $i => $officer) {
+            DB::table('perancang.pic_rotation_members')->insert(['district' => 'Seberang Perai Tengah', 'user_id' => $officer->id, 'sort_order' => $i,
+                'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
         $this->assertSame([$one->id, $two->id], DB::table('perancang.pic_rotation_members')->where('district', 'Seberang Perai Tengah')
             ->orderBy('sort_order')->pluck('user_id')->map(fn ($id) => (int) $id)->all());
         $this->actingAs($admin)->put(route('perancang.settings.rotation', 'tengah'), [

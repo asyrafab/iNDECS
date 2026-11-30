@@ -15,6 +15,17 @@ return [
         'password_mode' => env('MBSP_STAFF_API_PASSWORD_MODE', 'md5'),
         'ca_bundle' => env('MBSP_STAFF_API_CA_BUNDLE', ''),
     ],
+    // MBSP staff directory (JTMK "join_staff/staff"): staff number to name, post, department, status, email.
+    'mbsp_staff_directory' => [
+        'url' => env('MBSP_STAFF_DIRECTORY_URL', ''),
+        'basic_username' => env('MBSP_STAFF_DIRECTORY_BASIC_USERNAME', ''),
+        'basic_password' => env('MBSP_STAFF_DIRECTORY_BASIC_PASSWORD', ''),
+        'api_key' => env('MBSP_STAFF_DIRECTORY_KEY', ''),
+        'api_token' => env('MBSP_STAFF_DIRECTORY_TOKEN', ''),
+        'ca_bundle' => env('MBSP_STAFF_DIRECTORY_CA_BUNDLE', ''),
+        // MBSP KODJABATANSTAFF of Jabatan Perancang Bandar; blank = use the adding planner's own MBSP department.
+        'jpbd_department_code' => env('MBSP_STAFF_DIRECTORY_JPBD_CODE', ''),
+    ],
 
     /*
     |--------------------------------------------------------------------------

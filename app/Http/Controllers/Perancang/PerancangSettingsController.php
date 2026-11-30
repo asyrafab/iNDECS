@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Perancang\PicRotationService;
+use App\Services\Perancang\RotationStaffRegistrar;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,14 +21,9 @@ class PerancangSettingsController extends Controller
     public function index(PicRotationService $rotation): View
     {
         $members = DB::table('perancang.pic_rotation_members')->orderBy('sort_order')->orderBy('id')->get()->groupBy('district');
-        $users = User::query()->where('department_id', 'JPBD')->where('account_type', 'staff')->where('is_active', true)
-            ->orderBy('name')->get();
-
         return view('perancang.settings.index', [
             'districts' => self::DISTRICTS,
             'members' => $members,
-            // Candidates per district use the same rule as the rotation itself (ADR-433 review).
-            'candidates' => collect(self::DISTRICTS)->map(fn (string $district) => $users->filter(fn (User $user) => $rotation->canServe($user, $district))->values()),
             'names' => User::query()->whereIn('id', $members->flatten()->pluck('user_id'))->pluck('name', 'id'),
             'next' => collect(self::DISTRICTS)->map(fn (string $district) => $rotation->preview($district)),
             'timers' => DB::table('perancang.timer_settings')->orderBy('scope')->orderBy('id')->get(),
@@ -44,17 +40,13 @@ class PerancangSettingsController extends Controller
             'members.*.user_id' => ['required', 'integer', 'distinct', Rule::in(DB::table('perancang.pic_rotation_members')->where('district', $district)->pluck('user_id')->map(fn ($id) => (int) $id)->all())],
             'members.*.sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'members.*.is_active' => ['nullable', 'boolean'],
-            'add_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('department_id', 'JPBD')->where('is_active', true)],
             'remove' => ['nullable', 'integer'],
-        ], [], ['members.*.user_id' => 'pegawai', 'add_user_id' => 'pegawai baharu']);
+        ], [], ['members.*.user_id' => 'pegawai']);
 
         $rows = collect($data['members'] ?? [])->map(fn ($row, $index) => ['user_id' => (int) $row['user_id'],
             'sort_order' => (int) ($row['sort_order'] ?? $index), 'is_active' => (bool) ($row['is_active'] ?? false)]);
         if (filled($data['remove'] ?? null)) {
             $rows = $rows->reject(fn (array $row) => $row['user_id'] === (int) $data['remove'])->values();
-        }
-        if (filled($data['add_user_id'] ?? null) && ! $rows->contains('user_id', (int) $data['add_user_id'])) {
-            $rows->push(['user_id' => (int) $data['add_user_id'], 'sort_order' => ($rows->max('sort_order') ?? -1) + 1, 'is_active' => true]);
         }
 
         DB::transaction(function () use ($district, $rows, $request): void {
@@ -81,6 +73,26 @@ class PerancangSettingsController extends Controller
         });
 
         return redirect()->route('perancang.settings.index')->with('success', "Giliran PIC {$district} dikemas kini.");
+    }
+
+    /** Semak: look the officer up in the MBSP staff directory and show who it is (no IC numbers). */
+    public function lookupStaff(Request $request, RotationStaffRegistrar $registrar, string $key): RedirectResponse
+    {
+        abort_unless(isset(self::DISTRICTS[$key]), 404);
+        $staffNumber = trim((string) $request->input('staff_number'));
+        $lookup = $registrar->check($request->user(), self::DISTRICTS[$key], $staffNumber);
+
+        return redirect()->route('perancang.settings.index')->with('staff_lookup', ['district' => $key, ...$lookup]);
+    }
+
+    /** Tambah ke giliran: checks MBSP again, registers the account when needed, then adds the officer. */
+    public function addStaff(Request $request, RotationStaffRegistrar $registrar, string $key): RedirectResponse
+    {
+        abort_unless(isset(self::DISTRICTS[$key]), 404);
+        $district = self::DISTRICTS[$key];
+        $officer = $registrar->add($request->user(), $district, trim((string) $request->input('staff_number')), $request->ip());
+
+        return redirect()->route('perancang.settings.index')->with('success', "{$officer->name} ditambah ke giliran PIC {$district}.");
     }
 
     public function updateTimers(Request $request): RedirectResponse

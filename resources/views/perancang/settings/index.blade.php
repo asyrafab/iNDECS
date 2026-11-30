@@ -23,38 +23,73 @@
                 <h2>Pegawai PIC mengikut daerah</h2>
             </div>
         </div>
-        <p class="helper-text">Setiap pengaktifan diberikan kepada pegawai seterusnya mengikut susunan dan kembali kepada pegawai pertama selepas pegawai terakhir. Pegawai yang tidak aktif dilangkau.</p>
+        <p class="helper-text">Setiap pengaktifan diberikan kepada pegawai seterusnya mengikut susunan dan kembali kepada pegawai pertama selepas pegawai terakhir. Pegawai yang tidak aktif dilangkau. Tambah pegawai dengan nombor kakitangan MBSP: hanya pegawai Jabatan Perancang Bandar yang masih berkhidmat boleh ditambah, dan akaun iNDECS didaftarkan jika belum ada.</p>
 
         <div class="rotation-grid">
             @foreach ($districts as $key => $district)
-                @php $rows = $members->get($district, collect()); @endphp
-                <form method="POST" action="{{ route('perancang.settings.rotation', $key) }}" class="application-form rotation-card">
-                    @csrf
-                    @method('PUT')
+                @php
+                    $rows = $members->get($district, collect());
+                    $lookup = session('staff_lookup');
+                    $lookup = ($lookup['district'] ?? null) === $key ? $lookup : null;
+                    $staffNumber = old('district_key') === $key ? old('staff_number') : ($lookup['staff_number'] ?? '');
+                @endphp
+                <div class="rotation-card">
                     <h3 class="subsection-title">{{ $district }}</h3>
                     <p class="helper-text">Seterusnya: <strong>{{ $next[$key]?->name ?? 'tiada pegawai aktif' }}</strong></p>
-                    @forelse ($rows as $index => $row)
-                        <div class="rotation-row">
-                            <input type="hidden" name="members[{{ $index }}][user_id]" value="{{ $row->user_id }}">
-                            <label class="field rotation-order"><span>Susunan</span><input type="number" min="0" max="999" name="members[{{ $index }}][sort_order]" value="{{ $row->sort_order }}"></label>
-                            <span class="rotation-name">{{ $names[$row->user_id] ?? 'Pegawai #'.$row->user_id }}</span>
-                            <label class="checkbox-field"><input type="hidden" name="members[{{ $index }}][is_active]" value="0"><input type="checkbox" name="members[{{ $index }}][is_active]" value="1" @checked($row->is_active)><span>Aktif</span></label>
-                            <button type="submit" class="button button-ghost button-small" name="remove" value="{{ $row->user_id }}" formaction="{{ route('perancang.settings.rotation', $key) }}" data-remove-member="{{ $index }}">Buang</button>
+                    <form method="POST" action="{{ route('perancang.settings.rotation', $key) }}" class="application-form rotation-members">
+                        @csrf
+                        @method('PUT')
+                        @forelse ($rows as $index => $row)
+                            <div class="rotation-row">
+                                <input type="hidden" name="members[{{ $index }}][user_id]" value="{{ $row->user_id }}">
+                                <label class="field rotation-order"><span>Susunan</span><input type="number" min="0" max="999" name="members[{{ $index }}][sort_order]" value="{{ $row->sort_order }}"></label>
+                                <span class="rotation-name">{{ $names[$row->user_id] ?? 'Pegawai #'.$row->user_id }}</span>
+                                <label class="checkbox-field"><input type="hidden" name="members[{{ $index }}][is_active]" value="0"><input type="checkbox" name="members[{{ $index }}][is_active]" value="1" @checked($row->is_active)><span>Aktif</span></label>
+                                <button type="submit" class="button button-ghost button-small" name="remove" value="{{ $row->user_id }}" data-remove-member="{{ $index }}">Buang</button>
+                            </div>
+                        @empty
+                            <p class="muted">Belum ada pegawai. Pengaktifan bagi daerah ini akan disekat.</p>
+                        @endforelse
+                        @if ($rows->isNotEmpty())
+                            <button type="submit" class="button button-secondary">Simpan giliran</button>
+                        @endif
+                    </form>
+
+                    <form method="POST" action="{{ route('perancang.settings.rotation.lookup', $key) }}" class="application-form rotation-lookup">
+                        @csrf
+                        <input type="hidden" name="district_key" value="{{ $key }}">
+                        <label class="field">
+                            <span>Tambah pegawai: No. kakitangan MBSP</span>
+                            <input type="text" name="staff_number" value="{{ $staffNumber }}" inputmode="numeric" pattern="[0-9]*" maxlength="30" autocomplete="off" required>
+                        </label>
+                        <button type="submit" class="button button-ghost">Semak</button>
+                    </form>
+                    @if (old('district_key') === $key)
+                        @error('staff_number')<p class="staff-lookup-refused" role="alert">{{ $message }}</p>@enderror
+                    @endif
+
+                    @if ($lookup)
+                        <div class="staff-lookup" aria-live="polite">
+                            <dl class="staff-lookup-details">
+                                <dt>Nama</dt><dd>{{ $lookup['name'] }}</dd>
+                                <dt>Jawatan</dt><dd>{{ $lookup['post'] ?: '-' }}</dd>
+                                <dt>Jabatan MBSP</dt><dd>{{ $lookup['department'] ?: '-' }}</dd>
+                                <dt>Status</dt><dd>{{ $lookup['status'] ?: '-' }}</dd>
+                                <dt>Akaun iNDECS</dt><dd>{{ $lookup['has_account'] ? 'Sudah ada' : 'Akan didaftarkan sebagai Pegawai Perancang' }}</dd>
+                            </dl>
+                            @if ($lookup['eligible'])
+                                <form method="POST" action="{{ route('perancang.settings.rotation.add', $key) }}">
+                                    @csrf
+                                    <input type="hidden" name="district_key" value="{{ $key }}">
+                                    <input type="hidden" name="staff_number" value="{{ $lookup['staff_number'] }}">
+                                    <button type="submit" class="button button-secondary">Tambah ke giliran</button>
+                                </form>
+                            @else
+                                <p class="staff-lookup-refused" role="status">{{ $lookup['reason'] }}</p>
+                            @endif
                         </div>
-                    @empty
-                        <p class="muted">Belum ada pegawai. Pengaktifan bagi daerah ini akan disekat.</p>
-                    @endforelse
-                    <label class="field">
-                        <span>Tambah pegawai</span>
-                        <select name="add_user_id">
-                            <option value="">Pilih pegawai</option>
-                            @foreach ($candidates[$key] as $user)
-                                @unless ($rows->contains('user_id', $user->id))<option value="{{ $user->id }}">{{ $user->name }}</option>@endunless
-                            @endforeach
-                        </select>
-                    </label>
-                    <button type="submit" class="button button-secondary">Simpan giliran</button>
-                </form>
+                    @endif
+                </div>
             @endforeach
         </div>
     </section>

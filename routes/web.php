@@ -95,6 +95,10 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
             Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');
             Route::put('/giliran/{key}', [PerancangSettingsController::class, 'updateRotation'])->whereIn('key', ['utara', 'tengah', 'selatan'])->name('rotation');
+            Route::post('/giliran/{key}/semak', [PerancangSettingsController::class, 'lookupStaff'])->whereIn('key', ['utara', 'tengah', 'selatan'])
+                ->middleware('throttle:30,1')->name('rotation.lookup');
+            Route::post('/giliran/{key}/tambah', [PerancangSettingsController::class, 'addStaff'])->whereIn('key', ['utara', 'tengah', 'selatan'])
+                ->middleware('throttle:30,1')->name('rotation.add');
             Route::put('/pemasa', [PerancangSettingsController::class, 'updateTimers'])->name('timers');
         });
         // Workshop PRC-006: records outside MBSP; registered before /{application} so the path is not taken as an id.

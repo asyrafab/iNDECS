@@ -6,12 +6,14 @@ use App\Airs\Events\AirsCheckCompleted;
 use App\Contracts\DocumentScanner;
 use App\Contracts\Identity\MyDigitalIdClient;
 use App\Contracts\StaffAuthenticator;
+use App\Contracts\StaffDirectory;
 use App\Contracts\TextExtractor;
 use App\Events\CheckPaymentConfirmed;
 use App\Models\CheckPayment;
 use App\Services\ClamAvDocumentScanner;
 use App\Services\Identity\MyDigitalIdOidcClient;
 use App\Services\MbspStaffAuthenticator;
+use App\Services\MbspStaffDirectory;
 use App\Services\PaidCheck\PaidCheckJourneyService;
 use App\Services\PaidCheck\PaymentGateway;
 use App\Services\PaidCheck\StagingPaymentGateway;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(MyDigitalIdClient::class, MyDigitalIdOidcClient::class);
         $this->app->bind(StaffAuthenticator::class, MbspStaffAuthenticator::class);
+        $this->app->bind(StaffDirectory::class, MbspStaffDirectory::class);
         $this->app->bind(DocumentScanner::class, ClamAvDocumentScanner::class);
         $this->app->bind(TextExtractor::class, LocalTextExtractor::class);
         // Only the staging driver exists until the MBSP payment gateway is integrated; it is refused in production.

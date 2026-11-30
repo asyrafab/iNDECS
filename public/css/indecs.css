@@ -564,6 +564,14 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
 .rotation-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: var(--rule-hair) solid var(--color-rule-soft); background: var(--color-neutral-100); }
 .rotation-row { display: grid; grid-template-columns: 72px 1fr auto auto; gap: var(--space-2); align-items: end; }
 .rotation-name { align-self: center; font-weight: 500; }
+.rotation-members { display: flex; flex-direction: column; gap: var(--space-3); }
+.rotation-lookup { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--rule-hair) solid var(--color-rule-soft); }
+.rotation-lookup .field { flex: 1 1 160px; margin: 0; }
+.staff-lookup { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-left: var(--rule-strong) solid var(--color-accent); background: var(--color-bg); }
+.staff-lookup-details { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--font-size-sm); }
+.staff-lookup-details dt { color: var(--color-neutral-700); }
+.staff-lookup-details dd { margin: 0; font-weight: 500; }
+.staff-lookup-refused { margin: 0; color: var(--status-critical-text); font-weight: 500; }
 .timer-days { max-width: 96px; }
 .timer-overdue { color: var(--status-critical-text); font-weight: 600; }
 .osc-filter-bar { flex-wrap: wrap; }

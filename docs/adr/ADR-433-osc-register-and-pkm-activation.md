@@ -28,6 +28,16 @@ next active, eligible JPBD officer after the last one is chosen, wrapping to the
 district without eligible officers blocks activation with a message. Managed on
 `perancang.settings.*` (permission `perancang.settings.manage`), audited.
 
+**Adding officers by MBSP staff number (2026-11-30).** Officers join a rotation only by MBSP
+staff number, looked up in the JTMK staff directory (`App\Contracts\StaffDirectory`,
+`MBSP_STAFF_DIRECTORY_*` in `.env`). The officer must be AKTIF with no passed or unreadable end
+date and in JPBD's MBSP department (`MBSP_STAFF_DIRECTORY_JPBD_CODE`, or the adding planner's own
+serving MBSP department when blank). An officer without an iNDECS account is registered on the
+spot as a JPBD `planning_officer` signing in through MBSP (audit `staff_account_registered_from_mbsp`);
+e-mail or staff-number conflicts are referred to the administrator. IC numbers from the directory
+are never stored, flashed, logged or shown. See
+`docs/superpowers/specs/2026-11-30-mbsp-staff-rotation-design.md`.
+
 **Timers.** `perancang.timer_settings` gives working days per Kategori KM and per add-on; the
 longest applicable value is used with the public-holiday `WorkingCalendar`. Placeholder values
 (60 / 30) are flagged unconfirmed until Perancang confirms them. Changing a setting does not move
