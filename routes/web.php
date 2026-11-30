@@ -102,6 +102,12 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/{application}/tempoh-km/perlanjutan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
         Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [\App\Http\Controllers\Perancang\KmValidityController::class, 'destroyExtension'])
             ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
+        // Workshop PRC-003 Part 2: developer portal access and online extension requests.
+        Route::post('/{application}/akses-portal', [\App\Http\Controllers\Perancang\KmPortalController::class, 'grant'])->whereUlid('application')->name('km.portal.grant');
+        Route::delete('/{application}/akses-portal/{access}', [\App\Http\Controllers\Perancang\KmPortalController::class, 'revoke'])->whereUlid('application')->whereNumber('access')->name('km.portal.revoke');
+        Route::post('/permohonan-perlanjutan/{extensionRequest}/lulus', [\App\Http\Controllers\Perancang\KmPortalController::class, 'approve'])->whereUlid('extensionRequest')->name('km.requests.approve');
+        Route::post('/permohonan-perlanjutan/{extensionRequest}/tolak', [\App\Http\Controllers\Perancang\KmPortalController::class, 'reject'])->whereUlid('extensionRequest')->name('km.requests.reject');
+        Route::get('/permohonan-perlanjutan/{extensionRequest}/surat', [\App\Http\Controllers\Perancang\KmPortalController::class, 'letter'])->whereUlid('extensionRequest')->name('km.requests.letter');
         // ADR-433 (workshop PRC-007): district PIC rotation and timer settings.
         Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
             Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');

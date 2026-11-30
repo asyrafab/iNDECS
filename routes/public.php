@@ -72,5 +72,11 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::post('/account', [PublicAccessController::class, 'claim'])->middleware('throttle:5,1')->name('claim');
         Route::get('/account/google', [GoogleLoginController::class, 'redirect'])->name('google.link');
         Route::post('/logout', [PublicAccessController::class, 'logout'])->name('logout');
+        // Workshop PRC-003 Part 2: KMs linked to this developer and online extension requests.
+        Route::get('/km', [\App\Http\Controllers\PortalKmController::class, 'index'])->name('km.index');
+        Route::get('/km/{application}', [\App\Http\Controllers\PortalKmController::class, 'show'])->whereUlid('application')->name('km.show');
+        Route::post('/km/{application}/perlanjutan', [\App\Http\Controllers\PortalKmController::class, 'store'])->whereUlid('application')->middleware('throttle:10,1')->name('km.request');
+        Route::post('/km/permohonan/{extensionRequest}/tarik-balik', [\App\Http\Controllers\PortalKmController::class, 'withdraw'])->whereUlid('extensionRequest')->middleware('throttle:20,1')->name('km.withdraw');
+        Route::get('/km/permohonan/{extensionRequest}/surat', [\App\Http\Controllers\PortalKmController::class, 'letter'])->whereUlid('extensionRequest')->middleware('throttle:30,1')->name('km.letter');
     });
 });

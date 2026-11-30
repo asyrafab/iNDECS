@@ -18,4 +18,13 @@ expiry; a Borang B after expiry leaves it not permanent and both pages warn, and
 extension that covers it re-checks and makes it permanent. A plan links only to a PKM in the same
 district (when both have one). Once a plan has made a KM permanent, its PKM link and Borang B are
 locked. Borang B is refused on rejected or withdrawn plans.
-All changes are audited. Online extension requests by the developer are Part 2.
+All changes are audited.
+
+**Part 2: online requests.** `KmPortalService`: an officer with `perancang.km.validity` links a
+verified public portal account to a PKM by email (`perancang.km_portal_access`, revocable). The
+developer sees only linked PKMs at `/portal/km` and may request an extension with a PDF letter
+(scanned by `DocumentScanner` before storage, private `local` disk) while the KM is tracked, not
+permanent, under 4 extensions and with no other pending request (`perancang.km_extension_requests`,
+one pending per PKM). The PIC gets a task and an email; approving records the extension with source
+`portal`, rejecting needs a reason; the developer is emailed either way and may withdraw a pending
+request. The fee is paid at the counter until the MBSP payment gateway exists.

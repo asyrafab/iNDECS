@@ -9,6 +9,10 @@
     $kmCanRecord = auth()->user()->canPerformPkm('perancang.km.validity');
     $kmCanRemove = auth()->user()->canPerformPkm('perancang.km.extension.remove');
     $kmErrors = $errors->getBag('km');
+    $kmPortal = app(\App\Services\Perancang\KmPortalService::class);
+    $kmAccess = $kmPortal->accessFor($application);
+    $kmRequests = $kmPortal->requests($application);
+    $kmPending = $kmRequests->firstWhere('status', 'menunggu');
     $kmPermanentPlan = $kmPkm?->km_permanent_by_application_id ? $kmPlans->firstWhere('id', $kmPkm->km_permanent_by_application_id) : null;
 @endphp
 <section class="content-card detail-card km-validity" id="tempoh-km">
@@ -69,6 +73,49 @@
     @if ($kmPlans->isNotEmpty())
         <p class="helper-text">Pelan bangunan berkaitan: {{ $kmPlans->map(fn ($plan) => $plan->application_reference.($plan->bangunan?->borang_b_date ? ' (Borang B '.$plan->bangunan->borang_b_date->format('d/m/Y').')' : ''))->implode(', ') }}</p>
     @endif
+
+    @if ($kmPending)
+        <div class="km-request">
+            <h3 class="subsection-title">Permohonan perlanjutan dari portal</h3>
+            <p>{{ $kmPending->requester_name }} ({{ $kmPending->requester_email }}) · {{ \Illuminate\Support\Carbon::parse($kmPending->created_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }} ·
+                <a href="{{ route('perancang.km.requests.letter', $kmPending->id) }}">{{ $kmPending->letter_name }}</a></p>
+            @if ($kmPending->notes)<p class="muted">{{ $kmPending->notes }}</p>@endif
+            @if ($kmCanRecord)
+                <form method="POST" action="{{ route('perancang.km.requests.approve', $kmPending->id) }}" class="application-form inline-fields">
+                    @csrf
+                    <label class="field"><span>Diluluskan pada</span><input type="date" name="approved_on" value="{{ now('Asia/Kuala_Lumpur')->toDateString() }}" max="{{ now('Asia/Kuala_Lumpur')->toDateString() }}" required></label>
+                    <label class="field"><span>Rujukan surat kelulusan</span><input name="letter_reference" maxlength="160" required></label>
+                    <button type="submit" class="button button-primary">Luluskan (+1 tahun)</button>
+                </form>
+                <form method="POST" action="{{ route('perancang.km.requests.reject', $kmPending->id) }}" class="application-form inline-fields">
+                    @csrf
+                    <label class="field"><span>Sebab ditolak</span><input name="decision_note" maxlength="2000" required></label>
+                    <button type="submit" class="button button-ghost">Tolak</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
+    <div class="km-portal">
+        <h3 class="subsection-title">Akses portal pemaju / PSP</h3>
+        @forelse ($kmAccess as $access)
+            <div class="km-portal-row">
+                <span>{{ $access->name }} · {{ $access->email }}</span>
+                @if ($kmCanRecord)
+                    <form method="POST" action="{{ route('perancang.km.portal.revoke', [$application, $access->id]) }}">@csrf @method('DELETE')<button type="submit" class="button button-ghost button-small" data-confirm="Tamatkan akses portal akaun ini?">Tamatkan</button></form>
+                @endif
+            </div>
+        @empty
+            <p class="muted">Belum ada akaun portal dipautkan. Pemaju boleh memohon perlanjutan dalam talian selepas dipautkan.</p>
+        @endforelse
+        @if ($kmCanRecord)
+            <form method="POST" action="{{ route('perancang.km.portal.grant', $application) }}" class="application-form inline-fields">
+                @csrf
+                <label class="field"><span>E-mel akaun portal</span><input type="email" name="email" maxlength="255" required></label>
+                <button type="submit" class="button button-secondary">Pautkan akaun</button>
+            </form>
+        @endif
+    </div>
 
     @if ($kmCanRecord && ! $kmPkm?->km_permanent_at)
         <div class="km-forms">

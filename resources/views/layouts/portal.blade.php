@@ -44,6 +44,7 @@
                     <strong>Tetapan &amp; bantuan</strong>
                     <a href="{{ route('portal.account') }}"><x-icon name="settings-2" />Akaun saya</a>
                     <a href="{{ route('portal.home') }}"><x-icon name="files" />Fail saya</a>
+                    <a href="{{ route('portal.km.index') }}"><x-icon name="file-text" />Kebenaran Merancang saya</a>
                     <a href="{{ route('about') }}"><x-icon name="circle-dot" />Tentang iNDECS</a>
                     <a href="#portal-helpdesk" data-portal-open="portal-helpdesk"><x-icon name="messages-square" />Helpdesk</a>
                     @hasSection('counter')
