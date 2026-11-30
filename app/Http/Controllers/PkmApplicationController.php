@@ -167,9 +167,6 @@ class PkmApplicationController extends Controller
     {
         abort_unless($application->application_type_id === 'PKM', 404);
         abort_unless($request->user()->canAccessApplication($application), 403);
-        // Workshop PRC-008: bring an amendment follow-up up to date before showing it.
-        app(\App\Services\Perancang\PkmAmendmentFollowupService::class)->advanceFor($application);
-        $application->refresh();
 
         $application->load([
             'pkm.components',

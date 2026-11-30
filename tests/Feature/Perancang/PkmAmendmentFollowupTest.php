@@ -79,6 +79,8 @@ class PkmAmendmentFollowupTest extends TestCase
 
     private function advance(): void
     {
+        // OSC endorses and accepts proposed papers as usual (returned ones stay returned).
+        DB::table('core.osc_agenda_items')->where('application_id', $this->application->id)->where('status', 'proposed')->update(['status' => 'accepted']);
         $this->artisan('pkm:amendment-followups')->assertSuccessful();
     }
 
@@ -190,6 +192,73 @@ class PkmAmendmentFollowupTest extends TestCase
 
         $this->assertSame('perlu_manual', $this->followup()->state);
         $this->actingAs($this->planner)->get(route('perancang.show', $this->application))->assertSee('Perlu dicadangkan secara manual');
+    }
+
+    public function test_a_returned_paper_is_proposed_again_instead_of_counting_as_a_round(): void
+    {
+        $this->meeting('Bil. 23/2026', '2026-12-17');
+        $this->meeting('Bil. 24/2026', '2027-01-07');
+        $this->record();
+        $first = $this->items()->sole();
+        DB::table('core.osc_agenda_items')->where('id', $first->id)->update(['status' => 'returned', 'return_reason' => 'Kertas tidak lengkap']);
+
+        Carbon::setTestNow('2026-12-18 09:00:00');
+        $this->advance();
+
+        $this->assertSame(1, (int) $this->followup()->current_round, 'a returned paper is not a round held');
+        $this->assertSame('Bil. 24/2026', $this->items()->last()->meeting->number);
+    }
+
+    public function test_a_paper_tabled_by_hand_is_linked_not_duplicated(): void
+    {
+        $meeting = $this->meeting('Bil. 23/2026', '2026-12-17');
+        app(\App\Services\Osc\AgendaService::class)->proposeLinked($meeting, $this->application, \App\Enums\Osc\TablingPurpose::Pindaan, $this->planner, $this->planner);
+
+        $this->record()->assertSessionHasNoErrors();
+
+        $this->assertCount(1, $this->items());
+        $this->assertSame('dalam_agenda', $this->followup()->state);
+    }
+
+    public function test_proposals_fall_back_to_the_pic_when_the_recording_officer_has_left(): void
+    {
+        $this->meeting('Bil. 23/2026', '2026-12-17');
+        $this->meeting('Bil. 24/2026', '2027-01-07');
+        $this->actingAs($this->chair)->post(route('perancang.amendment.store', $this->application), [
+            'decided_on' => '2026-11-26', 'meeting_number' => '22/2026', 'amendments' => 'Pinda pelan.',
+        ])->assertSessionHasNoErrors();
+        $this->chair->forceFill(['is_active' => false])->save();
+
+        Carbon::setTestNow('2026-12-18 09:00:00');
+        $this->advance();
+
+        $this->assertSame([2, 'dalam_agenda'], [(int) $this->followup()->current_round, $this->followup()->state]);
+        $this->assertSame($this->planner->id, $this->items()->last()->proposed_by);
+    }
+
+    public function test_viewing_the_pkm_page_never_proposes(): void
+    {
+        $this->record();
+        $this->meeting('Bil. 23/2026', '2026-12-17');
+
+        $this->actingAs($this->planner)->get(route('perancang.show', $this->application))->assertOk();
+
+        $this->assertCount(0, $this->items());
+    }
+
+    public function test_status_changes_write_stage_history_and_only_open_pkms_can_be_recorded(): void
+    {
+        $this->meeting('Bil. 23/2026', '2026-12-17');
+        $this->record();
+        $this->actingAs($this->planner)->post(route('perancang.amendment.comply', $this->application), ['complied_on' => '2026-11-30', 'plan_reference' => 'PSA/1']);
+
+        $actions = DB::table('stage_histories')->where('application_id', $this->application->id)->pluck('action')->all();
+        $this->assertContains('pkm_amendment_recorded', $actions);
+        $this->assertContains('pkm_amendment_complied', $actions);
+        $this->assertStringStartsWith('Makluman: pindaan dipatuhi', $this->items()->sole()->title);
+
+        $this->application->forceFill(['current_status' => 'rejected'])->save();
+        $this->record()->assertSessionHasErrors('amendments', null, 'pindaan');
     }
 
     public function test_only_officers_with_the_permission_record_and_decide(): void
