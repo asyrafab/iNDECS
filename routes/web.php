@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CompanyRegisterController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\BangunanApplicationController;
@@ -42,6 +43,15 @@ require __DIR__.'/identity-sandbox.php';
 require __DIR__.'/tasks.php';
 
 Route::middleware('auth')->group(function (): void {});
+
+// PRC-001: MBSP's register of portal companies (system administrators; checked in the controller and service).
+Route::middleware('auth')->prefix('pentadbir/syarikat')->name('admin.companies.')->group(function (): void {
+    Route::get('/', [CompanyRegisterController::class, 'index'])->name('index');
+    Route::get('/{company}', [CompanyRegisterController::class, 'show'])->whereUlid('company')->name('show');
+    Route::post('/{company}/gantung', [CompanyRegisterController::class, 'suspend'])->whereUlid('company')->middleware('throttle:20,1')->name('suspend');
+    Route::post('/{company}/aktifkan', [CompanyRegisterController::class, 'reactivate'])->whereUlid('company')->middleware('throttle:20,1')->name('reactivate');
+    Route::post('/{company}/pentadbir', [CompanyRegisterController::class, 'transfer'])->whereUlid('company')->middleware('throttle:20,1')->name('transfer');
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
