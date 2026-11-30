@@ -1,17 +1,25 @@
 <?php
 
 use App\Http\Controllers\AmiraChatController;
-use App\Http\Controllers\PortalChecklistController;
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\PublicAccessController;
+use App\Http\Controllers\PortalChecklistController;
 use App\Http\Controllers\PortalCheckPaymentController;
 use App\Http\Controllers\PortalCheckResultController;
 use App\Http\Controllers\PortalDraftDocumentController;
 use App\Http\Controllers\PortalGuidanceController;
+use App\Http\Controllers\PortalKmController;
 use App\Http\Controllers\PublicPortalController;
+use App\Http\Controllers\VerifyDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/tentang-indecs', 'public.about')->name('about');
+
+// KEJ-001: public verification of iNDECS-issued documents. Fixed path so QR codes outlive a domain move.
+Route::get('/sahkan', [VerifyDocumentController::class, 'index'])->middleware('throttle:60,1')->name('verify.index');
+Route::post('/sahkan', [VerifyDocumentController::class, 'lookup'])->middleware('throttle:20,1')->name('verify.lookup');
+Route::get('/sahkan/{code}', [VerifyDocumentController::class, 'show'])->where('code', '[A-Za-z0-9-]{1,40}')->middleware('throttle:30,1')->name('verify.show');
+Route::post('/sahkan/{code}/semak', [VerifyDocumentController::class, 'hash'])->where('code', '[A-Za-z0-9-]{1,40}')->middleware('throttle:20,1')->name('verify.hash');
 
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
@@ -73,10 +81,10 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/account/google', [GoogleLoginController::class, 'redirect'])->name('google.link');
         Route::post('/logout', [PublicAccessController::class, 'logout'])->name('logout');
         // Workshop PRC-003 Part 2: KMs linked to this developer and online extension requests.
-        Route::get('/km', [\App\Http\Controllers\PortalKmController::class, 'index'])->name('km.index');
-        Route::get('/km/{application}', [\App\Http\Controllers\PortalKmController::class, 'show'])->whereUlid('application')->name('km.show');
-        Route::post('/km/{application}/perlanjutan', [\App\Http\Controllers\PortalKmController::class, 'store'])->whereUlid('application')->middleware('throttle:10,1')->name('km.request');
-        Route::post('/km/permohonan/{extensionRequest}/tarik-balik', [\App\Http\Controllers\PortalKmController::class, 'withdraw'])->whereUlid('extensionRequest')->middleware('throttle:20,1')->name('km.withdraw');
-        Route::get('/km/permohonan/{extensionRequest}/surat', [\App\Http\Controllers\PortalKmController::class, 'letter'])->whereUlid('extensionRequest')->middleware('throttle:30,1')->name('km.letter');
+        Route::get('/km', [PortalKmController::class, 'index'])->name('km.index');
+        Route::get('/km/{application}', [PortalKmController::class, 'show'])->whereUlid('application')->name('km.show');
+        Route::post('/km/{application}/perlanjutan', [PortalKmController::class, 'store'])->whereUlid('application')->middleware('throttle:10,1')->name('km.request');
+        Route::post('/km/permohonan/{extensionRequest}/tarik-balik', [PortalKmController::class, 'withdraw'])->whereUlid('extensionRequest')->middleware('throttle:20,1')->name('km.withdraw');
+        Route::get('/km/permohonan/{extensionRequest}/surat', [PortalKmController::class, 'letter'])->whereUlid('extensionRequest')->middleware('throttle:30,1')->name('km.letter');
     });
 });
