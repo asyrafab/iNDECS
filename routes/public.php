@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PublicAccessController;
 use App\Http\Controllers\PortalChecklistController;
 use App\Http\Controllers\PortalCheckPaymentController;
 use App\Http\Controllers\PortalCheckResultController;
+use App\Http\Controllers\PortalCompanyController;
 use App\Http\Controllers\PortalDraftDocumentController;
 use App\Http\Controllers\PortalGuidanceController;
 use App\Http\Controllers\PortalKmController;
@@ -41,6 +42,15 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::post('/amira/messages', [PortalGuidanceController::class, 'store'])->middleware('throttle:30,1')->name('amira.messages');
         Route::get('/', [PublicPortalController::class, 'home'])->name('home');
         Route::get('/account', [PublicAccessController::class, 'account'])->name('account');
+        // PRC-001: companies (PSP / developer) and membership.
+        Route::get('/syarikat', [PortalCompanyController::class, 'index'])->name('company');
+        Route::post('/syarikat', [PortalCompanyController::class, 'register'])->middleware('throttle:20,1')->name('company.register');
+        Route::post('/syarikat/sertai', [PortalCompanyController::class, 'join'])->middleware('throttle:20,1')->name('company.join');
+        Route::post('/syarikat/keluar', [PortalCompanyController::class, 'leave'])->middleware('throttle:20,1')->name('company.leave');
+        Route::post('/syarikat/ahli/{member}/lulus', [PortalCompanyController::class, 'approve'])->whereNumber('member')->middleware('throttle:20,1')->name('company.approve');
+        Route::post('/syarikat/ahli/{member}/tolak', [PortalCompanyController::class, 'reject'])->whereNumber('member')->middleware('throttle:20,1')->name('company.reject');
+        Route::post('/syarikat/ahli/{member}/buang', [PortalCompanyController::class, 'remove'])->whereNumber('member')->middleware('throttle:20,1')->name('company.remove');
+        Route::post('/syarikat/ahli/{member}/peranan', [PortalCompanyController::class, 'role'])->whereNumber('member')->middleware('throttle:20,1')->name('company.role');
         Route::get('/library/{document}', [PublicPortalController::class, 'download'])->whereUlid('document')->middleware('throttle:30,1')->name('library.download');
         Route::get('/drafts', [PublicPortalController::class, 'index'])->name('drafts.index');
         Route::get('/drafts/create', [PublicPortalController::class, 'create'])->name('drafts.create');

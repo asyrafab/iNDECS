@@ -26,5 +26,8 @@
     @if ($user->email_verified_at && ! $user->google_subject && config('services.google.client_id') && config('services.google.client_secret'))
         <a class="button button-secondary" href="{{ route('portal.google.link') }}">Pautkan akaun Google</a>
     @endif
+    @if ($user->email_verified_at)
+        <p><a class="button button-secondary" href="{{ route('portal.company') }}">Syarikat (PSP / Pemaju)</a></p>
+    @endif
     <form method="POST" action="{{ route('portal.logout') }}">@csrf<button class="button button-secondary">Log keluar</button></form>
 @endsection
