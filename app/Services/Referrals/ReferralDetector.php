@@ -52,11 +52,11 @@ final class ReferralDetector
     }
 
     /** The alert to show this user on the record, or null when quiet. */
-    public function alert(User $user, Application $application, string $department = 'JLAND'): ?array
+    public function alert(User $user, Application $application, string $department = 'JLAND', ?bool $canSend = null): ?array
     {
         // Decided and closed records (most imported history) stay quiet; the alert is for work in progress.
         $status = $application->current_status instanceof \BackedEnum ? $application->current_status->value : (string) $application->current_status;
-        if (in_array($status, self::QUIET_STATUSES, true) || ! app(DepartmentReferralService::class)->canSend($user, $application)) {
+        if (in_array($status, self::QUIET_STATUSES, true) || ! ($canSend ?? app(DepartmentReferralService::class)->canSend($user, $application))) {
             return null;
         }
         $detection = $this->detect($application, $department);
@@ -74,11 +74,12 @@ final class ReferralDetector
         return $detection + ['department' => $department];
     }
 
-    public function dismiss(User $user, Application $application, string $department = 'JLAND'): void
+    /** Dismisses only the text the officer was shown: a stale fingerprint is ignored. */
+    public function dismiss(User $user, Application $application, ?string $shownFingerprint, string $department = 'JLAND'): bool
     {
         $detection = $this->detect($application, $department);
-        if ($detection === null) {
-            return;
+        if ($detection === null || ! is_string($shownFingerprint) || ! hash_equals($detection['fingerprint'], $shownFingerprint)) {
+            return false;
         }
         DB::transaction(function () use ($user, $application, $department, $detection): void {
             $inserted = DB::table('core.referral_detection_dismissals')->insertOrIgnore([
@@ -91,6 +92,8 @@ final class ReferralDetector
                     'after_values' => ['department_id' => $department, 'matched_terms' => $detection['terms']], 'ip_address' => request()?->ip()]);
             }
         });
+
+        return true;
     }
 
     /**
@@ -128,7 +131,7 @@ final class ReferralDetector
             }
         }
         $texts[] = ['Syarat teknikal'.$suffix, $pkm->technical_conditions];
-        foreach ($pkm->conditions()->orderBy('condition_number')->pluck('condition_text') as $condition) {
+        foreach ($pkm->conditions->pluck('condition_text') as $condition) {
             $texts[] = ['Syarat KM'.$suffix, $condition];
         }
 
@@ -152,7 +155,7 @@ final class ReferralDetector
                 if (filled($application->development_case_id)) {
                     $query->orWhere('development_case_id', $application->development_case_id);
                 }
-            })->select('id'))->limit(10)->get();
+            })->select('id'))->orderBy('application_id')->limit(10)->with('conditions')->get();
     }
 
     private function pattern(string $word): string

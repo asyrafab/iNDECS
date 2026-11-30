@@ -82,7 +82,8 @@ class LandskapDetectionTest extends TestCase
     public function test_dismissing_holds_until_the_matched_text_changes(): void
     {
         $application = $this->pkm('Tapak melibatkan pokok sedia ada.');
-        $this->actingAs($this->planner)->post(route('referrals.dismiss', $application))->assertSessionHasNoErrors();
+        $shown = app(\App\Services\Referrals\ReferralDetector::class)->detect($application, 'JLAND')['fingerprint'];
+        $this->actingAs($this->planner)->post(route('referrals.dismiss', $application), ['fingerprint' => $shown])->assertSessionHasNoErrors();
         $this->show($application)->assertDontSee('Perlu rujukan Landskap');
 
         $application->forceFill(['description' => 'Tapak melibatkan pokok sedia ada dan perlebaran jalan.'])->save();
@@ -124,6 +125,17 @@ class LandskapDetectionTest extends TestCase
         $plan->forceFill(['base_file_reference' => 'MBSP/70/39/1'])->save();
         $this->actingAs($builder)->get(route('bangunan.show', $plan))->assertOk()
             ->assertSee('Perlu rujukan Landskap')->assertSee('perlebaran jalan')->assertSee('Syarat KM berkaitan');
+    }
+
+    public function test_dismissing_only_covers_the_text_that_was_shown(): void
+    {
+        $application = $this->pkm('Tapak melibatkan pokok sedia ada.');
+        $shown = app(\App\Services\Referrals\ReferralDetector::class)->detect($application, 'JLAND')['fingerprint'];
+        $application->forceFill(['description' => 'Tapak melibatkan pokok dan perlebaran jalan.'])->save();
+
+        $this->actingAs($this->planner)->post(route('referrals.dismiss', $application), ['fingerprint' => $shown]);
+
+        $this->show($application)->assertSee('Perlu rujukan Landskap')->assertSee('perlebaran jalan');
     }
 
     public function test_decided_or_closed_applications_raise_no_alert(): void

@@ -3,7 +3,10 @@
     $referralService = app(\App\Services\Referrals\DepartmentReferralService::class);
     $referralList = $referralService->forApplication($application);
     $canRefer = auth()->check() && $referralService->canSend(auth()->user(), $application);
-    $referralAlert = auth()->check() ? app(\App\Services\Referrals\ReferralDetector::class)->alert(auth()->user(), $application) : null;
+    $referralAlert = auth()->check() ? app(\App\Services\Referrals\ReferralDetector::class)->alert(auth()->user(), $application, 'JLAND', $canRefer) : null;
+    // Old input belongs to this form only when it was this form that failed (other forms also post "reason").
+    $referralOld = fn (string $key) => old('_form') === 'referral' ? old($key) : null;
+    $referralErrors = $errors->getBag('referral');
     $referralDepartments = collect($referralService->departments())->except($application->responsible_department_id);
     $openTo = $referralList->filter->isOpen()->pluck('to_department_id')->all();
 @endphp
@@ -23,11 +26,13 @@
                         @csrf
                         <input type="hidden" name="to_department_id" value="JLAND">
                         <input type="hidden" name="from_detection" value="1">
+                        <input type="hidden" name="_form" value="referral">
                         <input type="hidden" name="reason" value="Mohon ulasan Jabatan Landskap. iNDECS mengesan: {{ implode(', ', $referralAlert['terms']) }}.">
                         <button type="submit" class="button button-primary">Rujuk kepada Landskap</button>
                     </form>
                     <form method="POST" action="{{ route('referrals.dismiss', $application) }}">
                         @csrf
+                        <input type="hidden" name="fingerprint" value="{{ $referralAlert['fingerprint'] }}">
                         <button type="submit" class="button button-ghost" data-confirm="Abaikan amaran ini? Amaran akan muncul semula jika teks berkaitan berubah.">Abaikan</button>
                     </form>
                 </div>
@@ -38,8 +43,8 @@
     <section class="content-card detail-card" id="rujukan-jabatan">
         <div class="card-heading"><div><span class="eyebrow">Ulasan jabatan lain</span><h2>Rujukan jabatan</h2></div></div>
 
-        @if ($errors->has('to_department_id') || $errors->has('reason') || $errors->has('reply_by') || $errors->has('referral'))
-            <div class="alert alert-error" role="alert"><x-icon name="circle-alert" /><div>{{ $errors->first('to_department_id') ?: $errors->first('reason') ?: $errors->first('reply_by') ?: $errors->first('referral') }}</div></div>
+        @if ($referralErrors->any())
+            <div class="alert alert-error" role="alert"><x-icon name="circle-alert" /><div>@foreach ($referralErrors->all() as $error)<p>{{ $error }}</p>@endforeach</div></div>
         @endif
 
         @if ($referralList->isEmpty())
@@ -74,26 +79,27 @@
         @endif
 
         @if ($canRefer)
-            <details class="referral-send" @if ($errors->has('to_department_id') || $errors->has('reason') || $errors->has('reply_by')) open @endif>
+            <details class="referral-send" @if ($referralErrors->hasAny(['to_department_id', 'reason', 'reply_by'])) open @endif>
                 <summary>Rujuk kepada jabatan</summary>
                 <form method="POST" action="{{ route('referrals.store', $application) }}" class="application-form">
                     @csrf
+                    <input type="hidden" name="_form" value="referral">
                     <label class="field">
                         <span>Jabatan <b>*</b></span>
                         <select name="to_department_id" required>
                             <option value="">Pilih jabatan</option>
                             @foreach ($referralDepartments as $id => $name)
-                                <option value="{{ $id }}" @selected(old('to_department_id') === $id) @disabled(in_array($id, $openTo, true))>{{ $name }}{{ in_array($id, $openTo, true) ? ' (rujukan belum dijawab)' : '' }}</option>
+                                <option value="{{ $id }}" @selected($referralOld('to_department_id') === $id) @disabled(in_array($id, $openTo, true))>{{ $name }}{{ in_array($id, $openTo, true) ? ' (rujukan belum dijawab)' : '' }}</option>
                             @endforeach
                         </select>
                     </label>
                     <label class="field">
                         <span>Perkara yang dirujuk <b>*</b></span>
-                        <textarea name="reason" rows="3" maxlength="2000" required>{{ old('reason') }}</textarea>
+                        <textarea name="reason" rows="3" maxlength="2000" required>{{ $referralOld('reason') }}</textarea>
                     </label>
                     <label class="field">
                         <span>Jawapan diperlukan sebelum</span>
-                        <input type="date" name="reply_by" value="{{ old('reply_by') }}" min="{{ now('Asia/Kuala_Lumpur')->toDateString() }}">
+                        <input type="date" name="reply_by" value="{{ $referralOld('reply_by') }}" min="{{ now('Asia/Kuala_Lumpur')->toDateString() }}">
                     </label>
                     <button type="submit" class="button button-secondary">Hantar rujukan</button>
                 </form>

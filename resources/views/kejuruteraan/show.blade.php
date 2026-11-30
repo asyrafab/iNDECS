@@ -25,6 +25,8 @@
         <small>Permohonan tetap diterima. Pegawai menentukan pengecualian atau tindakan seterusnya.</small></details>
 @endif
 
+@include('referrals.partials.record-panel', ['application' => $application])
+
 @foreach ($view['checks'] as $check)
 @php($collapsed = $view['final_check_number'] !== null && $view['final_check_number'] !== $check['number'])
 @if ($collapsed)
@@ -43,7 +45,6 @@
         <p class="muted">Kos MATRIX (anggaran pelanggan, bukan invois): USD {{ number_format((float) ($check['usage']['estimated_cost_usd'] ?? 0), 4) }}</p>
         </details>
         @include('kejuruteraan.partials.technical-review')
-        @include('referrals.partials.record-panel', ['application' => $application])
 <details class="review-secondary-details" @if (!$focusReview) open @endif><summary>Profil diekstrak oleh MATRIX & semakan medan</summary>@includeIf('kejuruteraan.partials.fields', ['check' => $check])</details>
     @elseif ($check['status'] === 'FAILED')
         <p>Semakan gagal ({{ $check['error_code'] }}). Semakan boleh dijalankan semula tanpa menggunakan semakan berbayar.</p>

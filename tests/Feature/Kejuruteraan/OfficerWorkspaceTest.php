@@ -107,8 +107,11 @@ final class OfficerWorkspaceTest extends TestCase
     public function test_workspace_layout_names_jabatan_kejuruteraan(): void
     {
         [$application] = $this->paidLjup();
-        $this->actingAs($this->engineer())->get(route('kejuruteraan.show', $application))->assertOk()
-            ->assertSee('iNDECS Engineering')->assertSee('Jabatan Kejuruteraan')->assertDontSee('Jabatan Perancang Bandar');
+        $html = $this->actingAs($this->engineer())->get(route('kejuruteraan.show', $application))->assertOk()
+            ->assertSee('iNDECS Engineering')->assertSee('Jabatan Kejuruteraan')->getContent();
+        // The ADR-434 referral panel lists the other departments to refer to; the workspace itself never names Perancang.
+        $outsideReferrals = preg_replace('/<section class="content-card detail-card" id="rujukan-jabatan">.*?<\/section>/s', '', $html);
+        $this->assertStringNotContainsString('Jabatan Perancang Bandar', $outsideReferrals);
     }
 
     public function test_earlier_check_is_collapsed_under_the_final_check(): void

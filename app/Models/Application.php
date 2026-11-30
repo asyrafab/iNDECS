@@ -60,6 +60,25 @@ class Application extends Model
     }
 
     /**
+     * Records a receiving department sees through a referral (ADR-434): same district rule as
+     * their own records, but a record with no site or lot yet is visible to every officer so the
+     * referral still reaches someone.
+     */
+    public function scopeVisibleToReferralOfficer(Builder $query, User $user): Builder
+    {
+        if ($user->role === 'system_admin' || blank($user->district)) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $districtQuery) use ($user): void {
+            $districtQuery
+                ->whereHas('sites', fn (Builder $siteQuery) => $siteQuery->where('district', $user->district))
+                ->orWhereHas('lots', fn (Builder $lotQuery) => $lotQuery->where('district', $user->district))
+                ->orWhere(fn (Builder $unlocated) => $unlocated->whereDoesntHave('sites')->whereDoesntHave('lots'));
+        });
+    }
+
+    /**
      * LJUP applications visible to a Kejuruteraan officer. District scope (ADR-307) applies when the
      * application has site/lot rows; portal applications carry only a free-text address, so they are
      * visible to every LJUP officer until their site is recorded.

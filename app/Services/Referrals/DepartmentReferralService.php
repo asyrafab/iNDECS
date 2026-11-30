@@ -30,6 +30,9 @@ final class DepartmentReferralService
 {
     public const DEPARTMENTS = ['JPBD', 'JBANG', 'JKEJ', 'JLAND'];
 
+    /** @var array<int, bool> per-request answers; the service is bound scoped (one per request) */
+    private array $responders = [];
+
     public function __construct(private readonly CorePermissionService $permissions, private readonly ReferralDetector $detector) {}
 
     /** @return array<string, string> department id => name, in a stable order */
@@ -54,18 +57,15 @@ final class DepartmentReferralService
 
     public function canRespond(User $user): bool
     {
-        if ($user->role === 'system_admin') {
-            return $this->permissions->userCan($user, 'core.referrals.respond');
-        }
-
-        return in_array($user->department_id, self::DEPARTMENTS, true)
-            && $this->permissions->userCan($user, 'core.referrals.respond', $user->department_id);
+        return $this->responders[$user->id] ??= $user->role === 'system_admin'
+            ? $this->permissions->userCan($user, 'core.referrals.respond')
+            : in_array($user->department_id, self::DEPARTMENTS, true) && $this->permissions->userCan($user, 'core.referrals.respond', $user->department_id);
     }
 
     /** Referrals addressed to the user's department for records within their district rule. */
     public function inbox(User $user, ?string $department = null): Builder
     {
-        $query = DepartmentReferral::query()->whereHas('application', fn (Builder $application) => $application->visibleTo($user));
+        $query = DepartmentReferral::query()->whereHas('application', fn (Builder $application) => $application->visibleToReferralOfficer($user));
         if (! $this->canRespond($user)) {
             return $query->whereRaw('false');
         }
@@ -96,7 +96,7 @@ final class DepartmentReferralService
             'reason' => ['required', 'string', 'max:2000'],
             'reply_by' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.now('Asia/Kuala_Lumpur')->toDateString()],
             'from_detection' => ['nullable', 'boolean'],
-        ], [], ['to_department_id' => 'jabatan', 'reason' => 'perkara yang dirujuk', 'reply_by' => 'tarikh jawapan diperlukan'])->validate();
+        ], [], ['to_department_id' => 'jabatan', 'reason' => 'perkara yang dirujuk', 'reply_by' => 'tarikh jawapan diperlukan'])->validateWithBag('referral');
         $to = $data['to_department_id'];
         $detection = $this->detector->detect($application, $to);
 
@@ -104,7 +104,7 @@ final class DepartmentReferralService
             return DB::transaction(function () use ($actor, $application, $data, $owner, $to, $detection, $ipAddress): DepartmentReferral {
                 DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['referral:'.$application->id.':'.$to]);
                 if (DepartmentReferral::query()->where('application_id', $application->id)->where('to_department_id', $to)->whereIn('status', DepartmentReferral::OPEN)->exists()) {
-                    throw ValidationException::withMessages(['to_department_id' => 'Rujukan kepada jabatan ini masih belum dijawab.']);
+                    throw ValidationException::withMessages(['to_department_id' => 'Rujukan kepada jabatan ini masih belum dijawab.'])->errorBag('referral');
                 }
                 $fromDetection = (bool) ($data['from_detection'] ?? false) && $detection !== null;
                 $referral = DepartmentReferral::query()->create([
@@ -122,13 +122,16 @@ final class DepartmentReferralService
                 return $referral;
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['to_department_id' => 'Rujukan kepada jabatan ini masih belum dijawab.']);
+            throw ValidationException::withMessages(['to_department_id' => 'Rujukan kepada jabatan ini masih belum dijawab.'])->errorBag('referral');
         }
     }
 
     public function take(User $actor, DepartmentReferral $referral, ?string $ipAddress = null): DepartmentReferral
     {
         return $this->change($referral, function (DepartmentReferral $locked) use ($actor, $ipAddress): void {
+            if ($locked->taken_by !== null && $locked->taken_by !== $actor->id) {
+                throw ValidationException::withMessages(['referral' => 'Rujukan ini sedang diteliti oleh '.($locked->taker?->name ?? 'pegawai lain').'.'])->errorBag('referral');
+            }
             $before = $locked->only(['status', 'taken_by']);
             $locked->forceFill(['status' => 'diambil', 'taken_by' => $actor->id, 'taken_at' => now(), 'row_version' => $locked->row_version + 1])->save();
             $this->audit($locked, 'referral_taken', $actor, $before, $locked->only(['status', 'taken_by']), $ipAddress);
@@ -165,7 +168,7 @@ final class DepartmentReferralService
     {
         return User::query()->where('department_id', $referral->to_department_id)->where('account_type', 'staff')->where('is_active', true)->get()
             ->filter(fn (User $user) => $this->permissions->userCan($user, 'core.referrals.respond', $referral->to_department_id)
-                && Application::query()->whereKey($referral->application_id)->visibleTo($user)->exists())
+                && Application::query()->whereKey($referral->application_id)->visibleToReferralOfficer($user)->exists())
             ->values();
     }
 
@@ -194,7 +197,7 @@ final class DepartmentReferralService
         return DB::transaction(function () use ($referral, $apply): DepartmentReferral {
             $locked = DepartmentReferral::query()->lockForUpdate()->findOrFail($referral->id);
             if (! $locked->isOpen()) {
-                throw ValidationException::withMessages(['referral' => 'Rujukan ini sudah dijawab atau ditarik balik.']);
+                throw ValidationException::withMessages(['referral' => 'Rujukan ini sudah dijawab atau ditarik balik.'])->errorBag('referral');
             }
             $apply($locked);
 

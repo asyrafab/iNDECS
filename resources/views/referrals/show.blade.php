@@ -11,10 +11,11 @@
         <p>{{ $application->title }}</p>
     </div>
 
-    @if ($errors->any())
+    @php($referralMessages = [...$errors->all(), ...$errors->getBag('referral')->all()])
+    @if ($referralMessages !== [])
         <div class="alert alert-error validation-summary" role="alert">
             <x-icon name="circle-alert" />
-            <div><strong>Sila semak maklumat yang dimasukkan.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+            <div><strong>Sila semak maklumat yang dimasukkan.</strong><ul>@foreach ($referralMessages as $error)<li>{{ $error }}</li>@endforeach</ul></div>
         </div>
     @endif
 

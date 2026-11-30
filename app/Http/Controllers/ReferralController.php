@@ -86,7 +86,9 @@ class ReferralController extends Controller
     public function dismiss(Request $request, Application $application, ReferralDetector $detector): RedirectResponse
     {
         abort_unless($this->referrals->canSend($request->user(), $application), 403);
-        $detector->dismiss($request->user(), $application);
+        if (! $detector->dismiss($request->user(), $application, $request->string('fingerprint')->toString() ?: null)) {
+            return back()->with('error', 'Teks permohonan telah berubah sejak halaman dibuka. Semak amaran semula.');
+        }
 
         return back()->with('success', 'Amaran rujukan Landskap diabaikan sehingga teks berkaitan berubah.');
     }

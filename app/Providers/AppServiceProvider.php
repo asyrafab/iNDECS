@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MyDigitalIdClient::class, MyDigitalIdOidcClient::class);
         $this->app->bind(StaffAuthenticator::class, MbspStaffAuthenticator::class);
         $this->app->bind(StaffDirectory::class, MbspStaffDirectory::class);
+        // ADR-434: one referral service per request so the menu count and record panel share permission answers.
+        $this->app->scoped(\App\Services\Referrals\DepartmentReferralService::class);
         $this->app->bind(DocumentScanner::class, ClamAvDocumentScanner::class);
         $this->app->bind(TextExtractor::class, LocalTextExtractor::class);
         // Only the staging driver exists until the MBSP payment gateway is integrated; it is refused in production.

@@ -75,13 +75,13 @@ class DepartmentReferralTest extends TestCase
     {
         $application = $this->pkm();
 
-        $this->send($application, ['to_department_id' => 'JPBD'])->assertSessionHasErrors('to_department_id');
-        $this->send($application, ['to_department_id' => 'XXX'])->assertSessionHasErrors('to_department_id');
-        $this->send($application, ['reason' => ''])->assertSessionHasErrors('reason');
-        $this->send($application, ['reason' => str_repeat('a', 2001)])->assertSessionHasErrors('reason');
-        $this->send($application, ['reply_by' => '2020-01-01'])->assertSessionHasErrors('reply_by');
+        $this->send($application, ['to_department_id' => 'JPBD'])->assertSessionHasErrors('to_department_id', null, 'referral');
+        $this->send($application, ['to_department_id' => 'XXX'])->assertSessionHasErrors('to_department_id', null, 'referral');
+        $this->send($application, ['reason' => ''])->assertSessionHasErrors('reason', null, 'referral');
+        $this->send($application, ['reason' => str_repeat('a', 2001)])->assertSessionHasErrors('reason', null, 'referral');
+        $this->send($application, ['reply_by' => '2020-01-01'])->assertSessionHasErrors('reply_by', null, 'referral');
         $this->send($application)->assertSessionHasNoErrors();
-        $this->send($application)->assertSessionHasErrors('to_department_id');
+        $this->send($application)->assertSessionHasErrors('to_department_id', null, 'referral');
         $this->assertSame(1, DepartmentReferral::query()->count());
     }
 
@@ -130,7 +130,7 @@ class DepartmentReferralTest extends TestCase
         $this->assertSame(['dijawab', 'disokong_bersyarat', $this->landskapTengah->id], [$referral->status, $referral->position, $referral->replied_by]);
         Notification::assertSentTo($this->planner, ReferralReplied::class);
         $this->actingAs($this->landskapAll)->post(route('referrals.reply', $referral), ['position' => 'tidak_disokong', 'comments' => 'Ubah'])
-            ->assertSessionHasErrors('referral');
+            ->assertSessionHasErrors('referral', null, 'referral');
         $this->assertSame('disokong_bersyarat', $referral->fresh()->position);
 
         $this->actingAs($this->planner)->get(route('perancang.show', $application))->assertOk()
@@ -159,12 +159,12 @@ class DepartmentReferralTest extends TestCase
         $this->assertSame('ditarik_balik', $referral->fresh()->status);
         $this->actingAs($this->landskapTengah)->get(route('referrals.index'))->assertDontSee($application->title);
         $this->actingAs($this->landskapTengah)->post(route('referrals.reply', $referral), ['position' => 'tiada_halangan', 'comments' => 'Ok'])
-            ->assertSessionHasErrors('referral');
+            ->assertSessionHasErrors('referral', null, 'referral');
 
         $this->send($application);
         $second = DepartmentReferral::query()->where('status', 'menunggu')->sole();
         $this->actingAs($this->landskapTengah)->post(route('referrals.reply', $second), ['position' => 'tiada_halangan', 'comments' => 'Ok']);
-        $this->actingAs($this->planner)->post(route('referrals.withdraw', $second))->assertSessionHasErrors('referral');
+        $this->actingAs($this->planner)->post(route('referrals.withdraw', $second))->assertSessionHasErrors('referral', null, 'referral');
         $this->assertSame('dijawab', $second->fresh()->status);
     }
 
@@ -206,6 +206,37 @@ class DepartmentReferralTest extends TestCase
         $this->assertStringContainsString('Tiada halangan', $status);
         $this->assertStringContainsString('Tiada pokok terlibat.', $all);
         $this->assertArrayNotHasKey('referral_jland', $exporter->columns('perancang'));
+    }
+
+    public function test_records_without_a_site_still_reach_district_officers(): void
+    {
+        $application = $this->pkm();
+        \Illuminate\Support\Facades\DB::table('application_lots')->where('application_id', $application->id)->delete();
+        \Illuminate\Support\Facades\DB::table('application_sites')->where('application_id', $application->id)->delete();
+
+        $this->send($application)->assertSessionHasNoErrors();
+
+        Notification::assertSentTo([$this->landskapTengah, $this->landskapUtara, $this->landskapAll], ReferralSent::class);
+        $this->actingAs($this->landskapUtara)->get(route('referrals.index'))->assertSee($application->title);
+    }
+
+    public function test_an_officer_cannot_take_over_a_referral_someone_else_holds(): void
+    {
+        $this->send($this->pkm());
+        $referral = DepartmentReferral::query()->sole();
+        $this->actingAs($this->landskapTengah)->post(route('referrals.take', $referral))->assertSessionHasNoErrors();
+
+        $this->actingAs($this->landskapAll)->post(route('referrals.take', $referral))->assertSessionHasErrors('referral', null, 'referral');
+
+        $this->assertSame($this->landskapTengah->id, $referral->fresh()->taken_by);
+    }
+
+    public function test_another_forms_reason_does_not_leak_into_the_referral_form(): void
+    {
+        $application = $this->pkm();
+
+        $this->actingAs($this->planner)->withSession(['_old_input' => ['reason' => 'Sebab pembetulan medan lain']])
+            ->get(route('perancang.show', $application))->assertOk()->assertDontSee('Sebab pembetulan medan lain');
     }
 
     public function test_people_without_respond_permission_have_no_inbox(): void
