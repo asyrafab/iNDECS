@@ -8,6 +8,7 @@ use App\Models\ApplicantDraft;
 use App\Models\ApplicationType;
 use App\Models\AuditLog;
 use App\Models\CheckPayment;
+use App\Models\IssuedLetter;
 use App\Models\LibraryDocument;
 use App\Models\User;
 use App\Services\Amira\ContextBuilder;
@@ -128,6 +129,11 @@ final class PublicPortalController extends Controller
             'checklist' => app(DraftChecklist::class)->for($draft),
             'checkResult' => ($journey = $draft->journey()->first()) ? app(ApplicantCheckPresenter::class)->for($journey) : null,
             'editable' => PaidCheckJourneyService::draftEditable($draft),
+            // KEJ-001: issued letters only; pending or failed letters stay internal.
+            'letters' => ($applicationId = $draft->journey()->value('application_id'))
+                ? IssuedLetter::query()->where('application_id', $applicationId)->where('state', 'issued')
+                    ->with('documents')->orderByDesc('issued_at')->get()
+                : collect(),
         ]);
     }
 

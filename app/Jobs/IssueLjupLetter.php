@@ -11,6 +11,8 @@ use App\Models\AuditLog;
 use App\Models\IssuedLetter;
 use App\Models\SignedDocument;
 use App\Models\User;
+use App\Notifications\Kejuruteraan\LjupLetterIssued;
+use App\Services\NotificationOutboxService;
 use App\Services\Signing\LetterRenderer;
 use App\Services\WorkflowService;
 use App\Support\Signing\SignatureRequest;
@@ -41,7 +43,7 @@ final class IssueLjupLetter implements ShouldQueue
 
     public function __construct(public readonly string $letterId) {}
 
-    public function handle(PdfSigner $signer, LetterRenderer $renderer, WorkflowService $workflow): void
+    public function handle(PdfSigner $signer, LetterRenderer $renderer, WorkflowService $workflow, NotificationOutboxService $outbox): void
     {
         $letter = IssuedLetter::query()->find($this->letterId);
         if ($letter === null || $letter->state !== 'pending') {
@@ -67,7 +69,7 @@ final class IssueLjupLetter implements ShouldQueue
             $letterPath = 'signed/letters/'.$letter->created_at->format('Y').'/'.$letter->id.'.pdf';
             $disk->put($letterPath, (string) file_get_contents($out));
 
-            DB::transaction(function () use ($letter, $result, $unsigned, $letterPath, $disk, $workflow): void {
+            DB::transaction(function () use ($letter, $result, $unsigned, $letterPath, $disk, $workflow, $outbox): void {
                 $locked = IssuedLetter::query()->lockForUpdate()->findOrFail($letter->id);
                 if ($locked->state !== 'pending') {
                     return;
@@ -92,8 +94,18 @@ final class IssueLjupLetter implements ShouldQueue
                 AuditLog::query()->create(['auditable_type' => IssuedLetter::class, 'auditable_id' => $locked->id, 'actor_id' => $issuer->id,
                     'event' => 'ljup_letter_issued', 'after_values' => ['reference_no' => $locked->reference_no, 'signed_sha256' => $result->signedSha256,
                         'signature_level' => $result->level, 'superseded' => $previous->modelKeys()]]);
-                self::afterIssued($locked);
+                // ADR-392 outbox: the applicant notice commits with the issue, or not at all.
+                $applicant = DB::table('core.paid_check_journeys as j')->join('core.applicant_drafts as d', 'd.id', '=', 'j.draft_id')
+                    ->where('j.application_id', $locked->application_id)->value('d.user_id');
+                if ($applicant !== null) {
+                    $outbox->queue((int) $applicant, LjupLetterIssued::class, ['letterId' => $locked->id]);
+                }
             });
+            try {
+                $outbox->sendDue();
+            } catch (Throwable $e) {
+                report($e); // the scheduled sweeper retries
+            }
         } catch (Throwable $e) {
             $attempts = $letter->attempts + 1;
             IssuedLetter::query()->whereKey($letter->id)->where('state', 'pending')->update([
@@ -106,9 +118,6 @@ final class IssueLjupLetter implements ShouldQueue
             }
         }
     }
-
-    /** Hook for work that must commit with the issue (Task 7: the applicant notification outbox). */
-    public static function afterIssued(IssuedLetter $letter): void {}
 
     private function signPlan(SignedDocument $plan, PdfSigner $signer, SignatureRequest $request, $disk, array &$temp): void
     {

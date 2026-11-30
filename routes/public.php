@@ -9,6 +9,7 @@ use App\Http\Controllers\PortalCheckResultController;
 use App\Http\Controllers\PortalDraftDocumentController;
 use App\Http\Controllers\PortalGuidanceController;
 use App\Http\Controllers\PortalKmController;
+use App\Http\Controllers\PortalLetterController;
 use App\Http\Controllers\PublicPortalController;
 use App\Http\Controllers\VerifyDocumentController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +71,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/payments/{payment}/staging', [PortalCheckPaymentController::class, 'staging'])->whereUlid('payment')->name('payments.staging');
         Route::post('/payments/{payment}/staging/confirm', [PortalCheckPaymentController::class, 'confirmStaging'])->whereUlid('payment')->middleware('throttle:10,1')->name('payments.staging.confirm');
         // Applicant-safe AIRS check results and the applicant's own evidence documents.
+        // KEJ-001: issued decision letters and signed plans for the draft's owner.
+        Route::get('/drafts/{draft}/surat/{letter}/{document?}', [PortalLetterController::class, 'download'])
+            ->whereUlid(['draft', 'letter'])->where('document', '[0-9]+')->middleware('throttle:30,1')->name('letters.download');
         Route::get('/drafts/{draft}/check', [PortalCheckResultController::class, 'show'])->whereUlid('draft')->middleware('throttle:60,1')->name('drafts.check');
         Route::get('/drafts/{draft}/check/documents/{document}', [PortalCheckResultController::class, 'document'])->whereUlid(['draft', 'document'])->middleware('throttle:60,1')->name('drafts.check.document');
         Route::post('/drafts/{draft}/check/extend', [PortalCheckResultController::class, 'extend'])->whereUlid('draft')->middleware('throttle:10,1')->name('drafts.check.extend');
