@@ -247,6 +247,13 @@ class User extends Authenticatable
         ];
     }
 
+    /** PRC-001: the user's active membership of an active company, if any. */
+    public function activeMembership(): ?CompanyMember
+    {
+        return CompanyMember::query()->with('company')->where('user_id', $this->id)->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))->first();
+    }
+
     public function isPublicAccount(): bool
     {
         return $this->is_active && in_array($this->account_type, ['public', 'guest'], true)
