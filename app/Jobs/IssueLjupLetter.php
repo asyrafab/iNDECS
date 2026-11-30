@@ -90,7 +90,7 @@ final class IssueLjupLetter implements ShouldQueue
                 $application = Application::query()->lockForUpdate()->findOrFail($locked->application_id);
                 $this->refuseIfStale($locked);
                 $previous = IssuedLetter::query()->where('application_id', $application->id)->whereKeyNot($locked->id)
-                    ->where('state', 'issued')->where('status', 'active')->where('created_at', '<', $locked->created_at)->lockForUpdate()->get();
+                    ->where('state', 'issued')->where('status', 'active')->lockForUpdate()->get();
                 foreach ($previous as $old) {
                     $old->forceFill(['status' => 'superseded', 'superseded_by' => $locked->id])->save();
                 }
@@ -139,15 +139,16 @@ final class IssueLjupLetter implements ShouldQueue
         }
     }
 
-    /** Review I1: a letter for an older recommendation, or older than an issued letter, must never go live. */
+    /**
+     * Review I1: only a letter for the latest recommendation may go live. Recommendation revisions order letters
+     * (one letter per decision, one decision per revision); timestamps do not, since two letters can share a second.
+     */
     private function refuseIfStale(IssuedLetter $letter): void
     {
         $revision = (int) ApplicationDecision::query()->whereKey($letter->decision_id)->value('recommendation_revision');
         $latest = (int) ApplicationRecommendation::query()->where('application_id', $letter->application_id)->max('revision');
-        $newer = IssuedLetter::query()->where('application_id', $letter->application_id)->whereKeyNot($letter->id)
-            ->where('state', 'issued')->where('created_at', '>', $letter->created_at)->exists();
-        if ($revision !== $latest || $newer) {
-            throw new LetterStale('Surat ini tidak lagi terkini: syor atau surat yang lebih baharu wujud. Keluarkan surat daripada keputusan terkini.');
+        if ($revision !== $latest) {
+            throw new LetterStale('Surat ini tidak lagi terkini: syor yang lebih baharu wujud. Keluarkan surat daripada keputusan terkini.');
         }
     }
 

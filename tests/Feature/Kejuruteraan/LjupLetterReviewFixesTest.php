@@ -173,4 +173,22 @@ final class LjupLetterReviewFixesTest extends TestCase
         $this->assertSame('Ahmad X.', VerificationPresenter::mask('Ahmad 880101075555'));
         $this->assertSame('Syarikat T. B. S. B.', VerificationPresenter::mask('Syarikat Taman Bukit Sdn Bhd'));
     }
+
+    public function test_letters_reserved_in_the_same_second_still_supersede(): void
+    {
+        [$application, $first, $approver] = $this->confirmedLjup();
+        $this->issue($approver, $first);
+        $old = IssuedLetter::query()->sole();
+        $second = $this->confirmLjup($approver, $application, $this->recommendLjup($this->engineer(), $application->fresh(), 'reject'));
+        $this->failingSigner();
+        $this->issue($approver, $second);
+        $new = IssuedLetter::query()->whereKeyNot($old->id)->sole();
+        DB::table('core.issued_letters')->where('id', $new->id)->update(['created_at' => $old->created_at]);
+        $this->app->instance(PdfSigner::class, new FakePdfSigner);
+
+        $this->artisan('letters:retry', ['--id' => $new->id])->assertExitCode(0);
+
+        $this->assertSame(['issued', 'active'], [$new->fresh()->state, $new->fresh()->status]);
+        $this->assertSame('superseded', $old->fresh()->status);
+    }
 }
