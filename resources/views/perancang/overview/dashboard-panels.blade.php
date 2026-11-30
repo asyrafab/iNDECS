@@ -51,6 +51,18 @@
     </div>
     <div class="panel-stack">
         <section class="content-card">
+            <div class="card-heading"><div><span class="eyebrow">Tempoh sah KM</span><h2>KM akan tamat dalam 90 hari</h2></div><a class="text-link" href="{{ route('perancang.km.index', ['state' => 'akan_tamat']) }}">Semua ({{ number_format($perancang['expiring']->total()) }})</a></div>
+            @if ($perancang['expiring']->isEmpty())
+                <p class="muted">Tiada KM yang akan tamat dalam 90 hari.</p>
+            @else
+                <ul class="km-expiring">
+                    @foreach ($perancang['expiring'] as $application)
+                        <li><a class="reference-link" href="{{ route('perancang.show', $application) }}#tempoh-km">{{ $application->base_file_reference ?: $application->application_reference }}</a><span>{{ $application->pkm?->approval_valid_until?->format('d/m/Y') }}</span></li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+        <section class="content-card">
             <div class="card-heading"><div><span class="eyebrow">Status semasa</span><h2>Dalam proses mengikut peringkat</h2></div><a class="text-link" href="{{ route('perancang.in-process') }}">Senarai penuh</a></div>
             @if ($perancang['stages']->isEmpty())
                 <p class="muted">Tiada permohonan dalam proses.</p>

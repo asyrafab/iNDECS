@@ -2141,3 +2141,13 @@ html[data-amira-entrance="pending"] [data-amira-entrance] .amira-counter-compose
 .referral-detected { display: block; color: var(--status-critical-text); font-size: var(--font-size-xs); }
 .referral-take { margin-bottom: var(--space-4); }
 .muted.block, small.block { display: block; }
+
+/* Workshop PRC-003: KM validity. */
+.km-state { display: inline-block; padding: var(--space-1) var(--space-2); border: var(--rule-hair) solid var(--color-rule-soft); font-size: var(--font-size-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.km-state-akan_tamat, .km-state-tamat { border-color: var(--status-critical-text); color: var(--status-critical-text); }
+.km-state-kekal { border-color: var(--color-accent); color: var(--color-text); }
+.km-forms { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--rule-hair) solid var(--color-rule-soft); }
+.inline-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.inline-fields .field { margin: 0; }
+.km-expiring { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.km-expiring li { display: flex; justify-content: space-between; gap: var(--space-3); }

@@ -52,13 +52,19 @@ final class StoreBangunanApplicationRequest extends FormRequest
             'lots' => ['required', 'array', 'min:1', 'max:50'],
             'lots.*' => ['required', 'array:lot_number'],
             'lots.*.lot_number' => ['required', 'string', 'max:100', 'distinct'],
-            'bangunan' => ['required', 'array:building_category,building_use,number_of_storeys,number_of_units,gross_floor_area,technical_notes'],
+            'bangunan' => ['required', 'array:building_category,building_use,number_of_storeys,number_of_units,gross_floor_area,technical_notes,pkm_reference'],
             'bangunan.building_category' => ['required', 'string', 'max:100'],
             'bangunan.building_use' => ['required', 'string', 'max:255'],
             'bangunan.number_of_storeys' => ['nullable', 'integer', 'min:1', 'max:999'],
             'bangunan.number_of_units' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'bangunan.gross_floor_area' => ['nullable', 'numeric', 'gt:0', 'max:999999999999.99'],
             'bangunan.technical_notes' => ['nullable', 'string', 'max:5000'],
+            // Workshop PRC-003: the PKM this plan builds on, by file number or iNDECS reference.
+            'bangunan.pkm_reference' => ['nullable', 'string', 'max:160', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (filled($value) && app(\App\Services\Perancang\KmValidityService::class)->resolvePkm((string) $value) === null) {
+                    $fail('Tiada satu PKM yang tepat dengan no. rujukan PKM ini.');
+                }
+            }],
         ];
 
         return $rules;

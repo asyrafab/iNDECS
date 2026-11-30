@@ -96,6 +96,12 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::get('/mesyuarat-osc/{key}', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'meeting'])
             ->where('key', '(h-[0-9a-f]{32}|m-[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26})')->name('meetings.show');
         Route::get('/dalam-proses', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'inProcess'])->name('in-process');
+        // Workshop PRC-003: KM validity and extensions.
+        Route::get('/tempoh-km', [\App\Http\Controllers\Perancang\KmValidityController::class, 'index'])->name('km.index');
+        Route::post('/{application}/tempoh-km/dikeluarkan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'issue'])->whereUlid('application')->name('km.issue');
+        Route::post('/{application}/tempoh-km/perlanjutan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
+        Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [\App\Http\Controllers\Perancang\KmValidityController::class, 'destroyExtension'])
+            ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
         // ADR-433 (workshop PRC-007): district PIC rotation and timer settings.
         Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
             Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');
@@ -165,6 +171,9 @@ Route::middleware(['auth', 'bangunan.access'])->prefix('bangunan')->name('bangun
     Route::post('/', [BangunanApplicationController::class, 'store'])->name('store');
     Route::get('/applications/{application}', [BangunanApplicationController::class, 'show'])->name('show');
     Route::post('/applications/{application}/transition', [BangunanApplicationController::class, 'transition'])->name('transition');
+    // Workshop PRC-003: PKM link and Borang B.
+    Route::post('/applications/{application}/pkm', [\App\Http\Controllers\BangunanKmController::class, 'link'])->name('pkm-link');
+    Route::post('/applications/{application}/borang-b', [\App\Http\Controllers\BangunanKmController::class, 'borangB'])->name('borang-b');
     Route::get('/document-catalogue/{type}', [BangunanDocumentCatalogueController::class, 'edit'])->name('document-catalogue.edit');
     Route::post('/document-catalogue/{type}', [BangunanDocumentCatalogueController::class, 'publish'])->name('document-catalogue.publish');
     Route::get('/applications/{application}/documents', [BangunanDocumentController::class, 'index'])->name('documents.index');

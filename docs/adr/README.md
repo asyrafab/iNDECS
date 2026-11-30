@@ -230,3 +230,4 @@ Date: YYYY-MM-DD. Status: Proposed | Accepted | Superseded by ADR-MMM.
 - [ADR-433: OSC register and PKM activation after pre-consultation](ADR-433-osc-register-and-pkm-activation.md)
 - [ADR-434: Department referrals and the Landskap detection alert](ADR-434-department-referrals.md)
 - [ADR-435: Perancang dashboard by Kategori KM, OSC meetings and work in process](ADR-435-perancang-dashboard.md)
+- [ADR-436: KM validity, extensions and permanent approval through Borang B](ADR-436-km-validity.md)

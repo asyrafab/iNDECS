@@ -1,0 +1,92 @@
+{{-- Workshop PRC-003 Part 1: KM validity on the PKM page. --}}
+@php
+    $kmService = app(\App\Services\Perancang\KmValidityService::class);
+    $kmPkm = $application->pkm;
+    $kmState = $kmService->state($kmPkm);
+    $kmExtensions = $kmService->extensions($application);
+    $kmPlans = $kmService->linkedPlans($application);
+    $kmLate = $kmService->lateBorangBPlans($application);
+    $kmCanRecord = auth()->user()->canPerformPkm('perancang.km.validity');
+    $kmCanRemove = auth()->user()->canPerformPkm('perancang.km.extension.remove');
+    $kmErrors = $errors->getBag('km');
+    $kmPermanentPlan = $kmPkm?->km_permanent_by_application_id ? $kmPlans->firstWhere('id', $kmPkm->km_permanent_by_application_id) : null;
+@endphp
+<section class="content-card detail-card km-validity" id="tempoh-km">
+    <div class="card-heading">
+        <div><span class="eyebrow">Kebenaran Merancang</span><h2>Tempoh sah KM</h2></div>
+        <span @class(['km-state', 'km-state-'.$kmState])>{{ $kmService->stateLabel($kmState) }}</span>
+    </div>
+
+    @if ($kmErrors->any())
+        <div class="alert alert-error" role="alert"><x-icon name="circle-alert" /><div>@foreach ($kmErrors->all() as $error)<p>{{ $error }}</p>@endforeach</div></div>
+    @endif
+    @foreach ($kmLate as $plan)
+        <div class="alert alert-error" role="alert"><x-icon name="circle-alert" /><div>KM telah tamat tempoh sebelum tarikh Borang B pelan {{ $plan->application_reference }} ({{ $plan->bangunan->borang_b_date->format('d/m/Y') }}). KM tidak dijadikan kekal; semak dengan Jabatan Bangunan.</div></div>
+    @endforeach
+
+    <dl class="detail-grid">
+        <div><dt>KM dikeluarkan</dt><dd>{{ $kmPkm?->km_issued_on?->format('d/m/Y') ?? 'Belum direkodkan' }}</dd></div>
+        <div><dt>Sah sehingga</dt><dd>{{ $kmState === 'kekal' ? 'Kekal' : ($kmPkm?->approval_valid_until?->format('d/m/Y') ?? '—') }}</dd></div>
+        <div><dt>Perlanjutan</dt><dd>{{ $kmExtensions->count() }} daripada {{ \App\Services\Perancang\KmValidityService::MAX_EXTENSIONS }}</dd></div>
+        <div><dt>Kelulusan kekal</dt><dd>
+            @if ($kmPkm?->km_permanent_at)
+                {{ $kmPkm->km_permanent_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }} · Borang B pelan {{ $kmPermanentPlan?->application_reference ?? '—' }}
+            @else
+                Selepas Borang B dan kerja bermula direkodkan oleh Jabatan Bangunan
+            @endif
+        </dd></div>
+    </dl>
+
+    @if ($kmExtensions->isNotEmpty())
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Bil.</th><th>Diluluskan</th><th>Rujukan surat</th><th>Sah sehingga</th><th>Direkod oleh</th><th></th></tr></thead>
+                <tbody>
+                    @foreach ($kmExtensions as $extension)
+                        <tr>
+                            <td>{{ $extension->sequence }}</td>
+                            <td>{{ \Illuminate\Support\Carbon::parse($extension->approved_on)->format('d/m/Y') }}</td>
+                            <td>{{ $extension->letter_reference }}</td>
+                            <td>{{ \Illuminate\Support\Carbon::parse($extension->previous_valid_until)->format('d/m/Y') }} → {{ \Illuminate\Support\Carbon::parse($extension->new_valid_until)->format('d/m/Y') }}</td>
+                            <td>{{ $extension->recorded_by_name }}{{ $extension->source === 'portal' ? ' (permohonan portal)' : '' }}</td>
+                            <td>
+                                @if ($kmCanRemove && $loop->last && ! $kmPkm?->km_permanent_at)
+                                    <form method="POST" action="{{ route('perancang.km.extension.destroy', [$application, $extension->id]) }}" class="inline-form">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input name="reason" maxlength="500" placeholder="Sebab dibuang" aria-label="Sebab perlanjutan dibuang" required>
+                                        <button type="submit" class="button button-ghost button-small" data-confirm="Buang perlanjutan terakhir ini?">Buang</button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    @if ($kmPlans->isNotEmpty())
+        <p class="helper-text">Pelan bangunan berkaitan: {{ $kmPlans->map(fn ($plan) => $plan->application_reference.($plan->bangunan?->borang_b_date ? ' (Borang B '.$plan->bangunan->borang_b_date->format('d/m/Y').')' : ''))->implode(', ') }}</p>
+    @endif
+
+    @if ($kmCanRecord && ! $kmPkm?->km_permanent_at)
+        <div class="km-forms">
+            @if ($kmExtensions->isEmpty())
+                <form method="POST" action="{{ route('perancang.km.issue', $application) }}" class="application-form inline-fields">
+                    @csrf
+                    <label class="field"><span>Tarikh KM dikeluarkan</span><input type="date" name="km_issued_on" value="{{ old('km_issued_on', $kmPkm?->km_issued_on?->toDateString()) }}" max="{{ now('Asia/Kuala_Lumpur')->toDateString() }}" required></label>
+                    <button type="submit" class="button button-secondary">{{ $kmPkm?->km_issued_on ? 'Betulkan tarikh' : 'Rekod tarikh' }}</button>
+                </form>
+            @endif
+            @if ($kmPkm?->km_issued_on && $kmExtensions->count() < \App\Services\Perancang\KmValidityService::MAX_EXTENSIONS)
+                <form method="POST" action="{{ route('perancang.km.extend', $application) }}" class="application-form inline-fields">
+                    @csrf
+                    <label class="field"><span>Perlanjutan diluluskan pada</span><input type="date" name="approved_on" value="{{ old('approved_on') }}" max="{{ now('Asia/Kuala_Lumpur')->toDateString() }}" required></label>
+                    <label class="field"><span>Rujukan surat</span><input name="letter_reference" value="{{ old('letter_reference') }}" maxlength="160" required></label>
+                    <button type="submit" class="button button-secondary">Rekod perlanjutan (+1 tahun)</button>
+                </form>
+            @endif
+        </div>
+    @endif
+</section>

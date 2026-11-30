@@ -150,6 +150,7 @@ class DatabaseSeeder extends Seeder
         $this->call(LibrarySeeder::class);
         $this->call(OfficerTaskSeeder::class);
         \App\Support\DepartmentReferralPermissions::apply(); // Workshop Wave 3: after every department's roles exist.
+        \App\Support\KmValidityPermissions::apply(); // Workshop PRC-003.
     }
 
     private function seedCorePermissions(): void

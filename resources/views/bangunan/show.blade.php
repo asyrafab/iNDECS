@@ -9,6 +9,7 @@
 @include('partials.file-dossier-siblings')
 @include('partials.application-site-siblings')
 @include('referrals.partials.record-panel', ['application' => $application])
+@include('bangunan.partials.km-borang-b')
 <section class="content-card detail-card" id="ringkasan"><div class="card-heading"><h2>Ringkasan permohonan</h2></div><dl class="detail-grid">
     <div><dt>Jenis</dt><dd>{{ $application->applicationType->name }}</dd></div><div><dt>Rujukan OSC</dt><dd>{{ $application->external_reference ?: 'Tidak berkenaan' }}</dd></div><div><dt>Tarikh penerimaan</dt><dd>{{ $application->submission_date->format('d/m/Y') }}</dd></div><div><dt>Keutamaan</dt><dd>{{ ['normal' => 'Normal', 'high' => 'Tinggi', 'urgent' => 'Segera'][$application->priority] ?? $application->priority }}</dd></div>
 </dl></section>

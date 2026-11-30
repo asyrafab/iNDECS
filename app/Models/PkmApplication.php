@@ -198,6 +198,8 @@ class PkmApplication extends Model
             'plot_ratio' => 'decimal:3',
             'building_height' => 'decimal:2',
             'approval_valid_until' => 'date',
+            'km_issued_on' => 'date',
+            'km_permanent_at' => 'datetime',
             'legacy_mjkp_id' => 'integer',
             'legacy_xid' => 'float',
             'legacy_yid' => 'float',

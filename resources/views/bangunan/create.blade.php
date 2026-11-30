@@ -43,6 +43,7 @@
     <label class="field"><span>Bilangan tingkat</span><input type="number" name="bangunan[number_of_storeys]" value="{{ old('bangunan.number_of_storeys') }}" min="1" max="999"></label>
     <label class="field"><span>Bilangan unit</span><input type="number" name="bangunan[number_of_units]" value="{{ old('bangunan.number_of_units') }}" min="1" max="1000000"></label>
     <label class="field"><span>Jumlah luas lantai (m²)</span><input type="number" name="bangunan[gross_floor_area]" value="{{ old('bangunan.gross_floor_area') }}" step="0.01" min="0.01"></label>
+    <label class="field"><span>No. rujukan PKM <small>(no. fail induk atau rujukan iNDECS, jika ada)</small></span><input name="bangunan[pkm_reference]" value="{{ old('bangunan.pkm_reference') }}" maxlength="160" placeholder="Contoh: MBSP/70/39/1"></label>
     <label class="field field-span-2"><span>Catatan teknikal</span><textarea name="bangunan[technical_notes]" rows="3" maxlength="5000">{{ old('bangunan.technical_notes') }}</textarea></label>
 </div></section>
 <div class="form-actions"><a href="{{ route('bangunan.index') }}" class="button button-ghost">Batal</a><button type="submit" class="button button-primary">Daftar permohonan</button></div>

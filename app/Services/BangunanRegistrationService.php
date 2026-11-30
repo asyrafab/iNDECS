@@ -50,7 +50,9 @@ final class BangunanRegistrationService
                 'current_status' => ApplicationStatus::from($template->initial_status),
                 'priority' => $data['priority'],
             ]);
-            $application->bangunan()->create($data['bangunan']);
+            $bangunan = collect($data['bangunan'])->except('pkm_reference')->all();
+            $bangunan['pkm_application_id'] = app(\App\Services\Perancang\KmValidityService::class)->resolvePkm($data['bangunan']['pkm_reference'] ?? null)?->id;
+            $application->bangunan()->create($bangunan);
             foreach (['applicant', 'consultant'] as $role) {
                 if (blank($data[$role]['name'] ?? null)) {
                     continue;

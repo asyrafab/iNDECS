@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['building_category', 'building_use', 'number_of_storeys', 'number_of_units', 'gross_floor_area', 'technical_notes'])]
+#[Fillable(['building_category', 'building_use', 'number_of_storeys', 'number_of_units', 'gross_floor_area', 'technical_notes', 'pkm_application_id'])]
 final class BangunanApplication extends Model
 {
     public const TYPES = ['PB', 'PBK', 'PBS', 'PMT', 'TEL'];
@@ -30,6 +30,7 @@ final class BangunanApplication extends Model
 
     protected function casts(): array
     {
-        return ['number_of_storeys' => 'integer', 'number_of_units' => 'integer', 'gross_floor_area' => 'decimal:2'];
+        return ['number_of_storeys' => 'integer', 'number_of_units' => 'integer', 'gross_floor_area' => 'decimal:2',
+            'borang_b_date' => 'date', 'work_started_on' => 'date', 'borang_b_recorded_at' => 'datetime', 'borang_b_recorded_by' => 'integer'];
     }
 }
