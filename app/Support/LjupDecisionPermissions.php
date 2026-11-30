@@ -57,9 +57,14 @@ final class LjupDecisionPermissions
         if (! DB::table('core.application_types')->where('id', 'LJUP')->exists()) {
             return;
         }
-        // LJUP applications are created by the paid portal journey, never by staff registration: this permission is granted to nobody.
+        // LJUP applications are created by the paid portal journey, never by staff registration: no staff route uses this
+        // permission. Only system_admin holds it, because system_admin holds every permission.
         DB::table('core.permissions')->updateOrInsert(['name' => 'kejuruteraan.ljup.register'], ['label' => 'Daftar LJUP (portal sahaja)',
-            'description' => 'Tidak diberikan kepada mana-mana peranan. Permohonan LJUP didaftarkan melalui portal pemohon.', 'updated_at' => $now, 'created_at' => $now]);
+            'description' => 'Permohonan LJUP didaftarkan melalui portal pemohon; tiada laluan pendaftaran kakitangan.', 'updated_at' => $now, 'created_at' => $now]);
+        if (in_array('system_admin', $roles, true)) {
+            DB::table('core.role_permissions')->updateOrInsert(['role_id' => 'system_admin', 'permission_name' => 'kejuruteraan.ljup.register',
+                'department_id' => null, 'application_type_id' => null], ['updated_at' => $now, 'created_at' => $now]);
+        }
         DB::table('core.workflow_templates')->insertOrIgnore(['application_type_id' => 'LJUP', 'version' => 1,
             'initial_stage' => 'technical_check', 'initial_status' => 'in_review', 'registration_permission' => 'kejuruteraan.ljup.register',
             'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
@@ -77,13 +82,15 @@ final class LjupDecisionPermissions
 
     public static function remove(): void
     {
+        // The LJUP template is ours: drop it so earlier rollbacks can delete the LJUP application type.
         $templateId = DB::table('core.workflow_templates')->where('application_type_id', 'LJUP')->where('version', 1)->value('id');
         if ($templateId !== null) {
-            DB::table('core.workflow_transitions')->where('workflow_template_id', $templateId)
-                ->whereIn('action', ['ljup_issue_approval', 'ljup_issue_refusal'])->delete();
+            DB::table('core.applications')->where('workflow_template_id', $templateId)->update(['workflow_template_id' => null]);
+            DB::table('core.workflow_transitions')->where('workflow_template_id', $templateId)->delete();
+            DB::table('core.workflow_templates')->where('id', $templateId)->delete();
         }
         DB::table('core.role_permissions')->where('role_id', self::ROLE)->delete();
-        DB::table('core.role_permissions')->where('permission_name', self::PERMISSION)->delete();
-        DB::table('core.permissions')->where('name', self::PERMISSION)->delete();
+        DB::table('core.role_permissions')->whereIn('permission_name', [self::PERMISSION, 'kejuruteraan.ljup.register'])->delete();
+        DB::table('core.permissions')->whereIn('name', [self::PERMISSION, 'kejuruteraan.ljup.register'])->delete();
     }
 }

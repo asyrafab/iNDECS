@@ -328,7 +328,8 @@ final class BangunanDocumentVerificationTest extends TestCase
         $count = DB::table('core.role_permissions')->count();
         $this->seed(BangunanDocumentWorkflowSeeder::class);
         $this->seed(BangunanDocumentWorkflowSeeder::class);
-        $this->assertDatabaseCount('core.workflow_transitions', 24);
+        // KEJ-001 adds six LJUP issue transitions; this test is about the Bangunan seeder.
+        $this->assertSame(24, DB::table('core.workflow_transitions')->where('action', 'not like', 'ljup_%')->count());
         $this->assertDatabaseCount('core.role_permissions', $count);
         $this->assertDatabaseCount('core.document_catalogues', 0);
     }

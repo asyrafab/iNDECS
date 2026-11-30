@@ -32,7 +32,7 @@ final class VerificationPresenter
         }
         $letter = $document->letter;
         $content = $letter->content_snapshot;
-        $application = $letter->application()->first(['id', 'application_reference', 'title']);
+        $application = $letter->application()->first(['id', 'application_reference']);
         $psp = PaidCheckJourney::query()->where('paid_check_journeys.application_id', $letter->application_id)
             ->join('core.applicant_drafts as d', 'd.id', '=', 'paid_check_journeys.draft_id')
             ->join('users as u', 'u.id', '=', 'd.user_id')->value('u.name');
@@ -48,7 +48,6 @@ final class VerificationPresenter
             'reference_no' => $letter->reference_no,
             'letter_code' => $letter->verification_code,
             'application_reference' => $application?->application_reference,
-            'title' => $application?->title,
             'issued_date' => $letter->issued_at?->timezone('Asia/Kuala_Lumpur')->format('d/m/Y'),
             'outcome_label' => ApplicationDecision::OUTCOME_LABELS[$content['outcome'] ?? ''] ?? null,
             'lots' => array_map(fn (array $lot): array => ['lot_number' => $lot['lot_number'], 'mukim' => $lot['mukim'], 'district' => $lot['district']],
@@ -88,8 +87,11 @@ final class VerificationPresenter
         if ($words === []) {
             return '';
         }
+        // Review M8: a word with a digit (an IC or company number typed into a name) is never shown, not even its first character.
+        $hide = fn (string $w): bool => preg_match('/\d/u', $w) === 1;
         $first = array_shift($words);
+        $first = $hide($first) ? 'X' : $first;
 
-        return trim($first.' '.implode(' ', array_map(fn (string $w): string => mb_strtoupper(mb_substr($w, 0, 1)).'.', $words)));
+        return trim($first.' '.implode(' ', array_map(fn (string $w): string => ($hide($w) ? 'X' : mb_strtoupper(mb_substr($w, 0, 1))).'.', $words)));
     }
 }

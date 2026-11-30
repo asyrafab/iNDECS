@@ -130,4 +130,20 @@ final class LjupDecisionSetupTest extends TestCase
         $this->actingAs($officer)->post(route('password.confirm.store'), ['password' => 'betul-123456'])->assertSessionHasErrors('password');
         $this->assertNull(session('auth.password_confirmed_at'));
     }
+
+    public function test_remove_undoes_the_workflow_so_rollback_can_drop_the_ljup_type(): void
+    {
+        [$application] = $this->paidLjup();
+
+        LjupDecisionPermissions::remove();
+
+        $this->assertFalse(DB::table('core.workflow_templates')->where('application_type_id', 'LJUP')->exists());
+        $this->assertNull(Application::query()->findOrFail($application->id)->workflow_template_id);
+        $this->assertFalse(DB::table('core.permissions')->whereIn('name', ['kejuruteraan.ljup.decide', 'kejuruteraan.ljup.register'])->exists());
+    }
+
+    public function test_system_admin_holds_the_portal_only_register_permission(): void
+    {
+        $this->assertTrue(DB::table('core.role_permissions')->where(['role_id' => 'system_admin', 'permission_name' => 'kejuruteraan.ljup.register'])->exists());
+    }
 }

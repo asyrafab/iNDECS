@@ -6,7 +6,9 @@ namespace App\Jobs;
 
 use App\Contracts\PdfSigner;
 use App\Models\Application;
+use App\Models\ApplicationDecision;
 use App\Models\ApplicationDocument;
+use App\Models\ApplicationRecommendation;
 use App\Models\AuditLog;
 use App\Models\IssuedLetter;
 use App\Models\SignedDocument;
@@ -15,6 +17,7 @@ use App\Notifications\Kejuruteraan\LjupLetterIssued;
 use App\Services\NotificationOutboxService;
 use App\Services\Signing\LetterRenderer;
 use App\Services\WorkflowService;
+use App\Support\Signing\LetterStale;
 use App\Support\Signing\SignatureRequest;
 use App\Support\Signing\SigningFailed;
 use Illuminate\Bus\Queueable;
@@ -24,6 +27,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -39,18 +43,26 @@ final class IssueLjupLetter implements ShouldQueue
 
     public const MAX_ATTEMPTS = 3;
 
+    public const CLAIM_MINUTES = 10;
+
     public int $tries = 1;
 
     public function __construct(public readonly string $letterId) {}
 
     public function handle(PdfSigner $signer, LetterRenderer $renderer, WorkflowService $workflow, NotificationOutboxService $outbox): void
     {
-        $letter = IssuedLetter::query()->find($this->letterId);
-        if ($letter === null || $letter->state !== 'pending') {
+        // Claim the letter so a duplicate or concurrent run of this job does nothing (review C1).
+        $claimed = IssuedLetter::query()->whereKey($this->letterId)->where('state', 'pending')
+            ->where(fn ($q) => $q->whereNull('claimed_until')->orWhere('claimed_until', '<', now()))
+            ->update(['claimed_until' => now()->addMinutes(self::CLAIM_MINUTES)]);
+        if ($claimed !== 1) {
             return;
         }
+        $letter = IssuedLetter::query()->findOrFail($this->letterId);
         $disk = Storage::disk((string) config('signing.storage_disk'));
         $temp = [];
+        $letterPath = null;
+        $committed = false;
         try {
             $request = new SignatureRequest('Dikeluarkan oleh iNDECS, '.$letter->reference_no, 'Seberang Perai');
             // Plans first: a plan found to be password-locked is listed, and the letter must say so.
@@ -66,17 +78,19 @@ final class IssueLjupLetter implements ShouldQueue
             $temp[] = $in = $this->tempFile($unsigned);
             $temp[] = $out = $this->tempFile('');
             $result = $signer->sign($in, $out, $request);
-            $letterPath = 'signed/letters/'.$letter->created_at->format('Y').'/'.$letter->id.'.pdf';
+            // A new path per attempt: an attempt that does not commit never touches an issued file.
+            $letterPath = 'signed/letters/'.$letter->created_at->format('Y').'/'.$letter->id.'-'.strtolower((string) Str::ulid()).'.pdf';
             $disk->put($letterPath, (string) file_get_contents($out));
 
-            DB::transaction(function () use ($letter, $result, $unsigned, $letterPath, $disk, $workflow, $outbox): void {
+            $committed = DB::transaction(function () use ($letter, $result, $unsigned, $letterPath, $disk, $workflow, $outbox): bool {
                 $locked = IssuedLetter::query()->lockForUpdate()->findOrFail($letter->id);
                 if ($locked->state !== 'pending') {
-                    return;
+                    return false;
                 }
                 $application = Application::query()->lockForUpdate()->findOrFail($locked->application_id);
+                $this->refuseIfStale($locked);
                 $previous = IssuedLetter::query()->where('application_id', $application->id)->whereKeyNot($locked->id)
-                    ->where('state', 'issued')->where('status', 'active')->lockForUpdate()->get();
+                    ->where('state', 'issued')->where('status', 'active')->where('created_at', '<', $locked->created_at)->lockForUpdate()->get();
                 foreach ($previous as $old) {
                     $old->forceFill(['status' => 'superseded', 'superseded_by' => $locked->id])->save();
                 }
@@ -100,6 +114,8 @@ final class IssueLjupLetter implements ShouldQueue
                 if ($applicant !== null) {
                     $outbox->queue((int) $applicant, LjupLetterIssued::class, ['letterId' => $locked->id]);
                 }
+
+                return true;
             });
             try {
                 $outbox->sendDue();
@@ -110,12 +126,28 @@ final class IssueLjupLetter implements ShouldQueue
             $attempts = $letter->attempts + 1;
             IssuedLetter::query()->whereKey($letter->id)->where('state', 'pending')->update([
                 'attempts' => $attempts, 'last_error' => mb_substr($e->getMessage() ?: $e::class, 0, 1000),
-                'state' => $attempts >= self::MAX_ATTEMPTS ? 'failed' : 'pending', 'updated_at' => now()]);
+                'state' => $e instanceof LetterStale || $attempts >= self::MAX_ATTEMPTS ? 'failed' : 'pending', 'updated_at' => now()]);
             report($e);
         } finally {
+            if (! $committed && $letterPath !== null) {
+                $disk->delete($letterPath); // review M3: no orphan signed letters
+            }
+            IssuedLetter::query()->whereKey($this->letterId)->update(['claimed_until' => null]);
             foreach ($temp as $file) {
                 @unlink($file);
             }
+        }
+    }
+
+    /** Review I1: a letter for an older recommendation, or older than an issued letter, must never go live. */
+    private function refuseIfStale(IssuedLetter $letter): void
+    {
+        $revision = (int) ApplicationDecision::query()->whereKey($letter->decision_id)->value('recommendation_revision');
+        $latest = (int) ApplicationRecommendation::query()->where('application_id', $letter->application_id)->max('revision');
+        $newer = IssuedLetter::query()->where('application_id', $letter->application_id)->whereKeyNot($letter->id)
+            ->where('state', 'issued')->where('created_at', '>', $letter->created_at)->exists();
+        if ($revision !== $latest || $newer) {
+            throw new LetterStale('Surat ini tidak lagi terkini: syor atau surat yang lebih baharu wujud. Keluarkan surat daripada keputusan terkini.');
         }
     }
 

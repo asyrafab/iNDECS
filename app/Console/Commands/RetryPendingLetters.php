@@ -17,10 +17,10 @@ final class RetryPendingLetters extends Command
 
     public function handle(LjupLetterService $letters): int
     {
-        $query = IssuedLetter::query()->whereIn('state', ['pending', 'failed'])->orderBy('created_at');
-        if ($this->option('id')) {
-            $query->whereKey((string) $this->option('id'));
-        }
+        // Failed letters are retried one at a time (--id), after an officer has looked at why they failed.
+        $query = $this->option('id')
+            ? IssuedLetter::query()->whereIn('state', ['pending', 'failed'])->whereKey((string) $this->option('id'))
+            : IssuedLetter::query()->where('state', 'pending')->orderBy('created_at');
         $count = 0;
         foreach ($query->pluck('id') as $id) {
             $letters->retry(null, $id);

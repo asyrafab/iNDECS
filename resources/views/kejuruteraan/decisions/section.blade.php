@@ -122,11 +122,11 @@
                             · kod {{ \App\Services\Signing\VerificationCode::format($issued->verification_code) }}
                             · <a href="{{ route('kejuruteraan.letters.download', [$application, $issued]) }}">Muat turun</a>
                         @else
-                            <span class="status-badge status-pending">{{ $issued->state === 'failed' ? 'Gagal dikeluarkan' : 'Sedang disediakan' }}</span>
+                            <span class="status-badge status-pending">{{ $issued->state === 'failed' || $issued->last_error ? 'Gagal dikeluarkan' : 'Sedang disediakan' }}</span>
                             @if ($issued->last_error)<span class="muted">— {{ $issued->last_error }}</span>@endif
                         @endif
                     </div>
-                    @if ($section['canDecide'] && $issued->state !== 'issued')
+                    @if ($section['canDecide'] && ($issued->state === 'failed' || ($issued->state === 'pending' && $issued->last_error)))
                         <form method="POST" action="{{ route('kejuruteraan.letters.retry', [$application, $issued]) }}">@csrf<button type="submit" class="button button-secondary button-small">Cuba semula</button></form>
                     @endif
                     @if ($section['canDecide'] && $issued->state === 'issued' && $issued->status === 'active')

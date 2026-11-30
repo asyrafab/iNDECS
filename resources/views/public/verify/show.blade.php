@@ -22,7 +22,6 @@
         @if ($record['file_name'])<div><dt>Fail</dt><dd>{{ $record['file_name'] }}</dd></div>@endif
         <div><dt>Rujukan surat</dt><dd>{{ $record['reference_no'] }}</dd></div>
         <div><dt>Rujukan permohonan</dt><dd>{{ $record['application_reference'] }}</dd></div>
-        <div><dt>Tajuk cadangan</dt><dd>{{ $record['title'] }}</dd></div>
         <div><dt>Keputusan</dt><dd>{{ $record['outcome_label'] }}</dd></div>
         <div><dt>Tarikh dikeluarkan</dt><dd>{{ $record['issued_date'] }}</dd></div>
         <div><dt>Lot</dt><dd>@foreach ($record['lots'] as $lot)Lot {{ $lot['lot_number'] }}, {{ $lot['mukim'] }}, {{ $lot['district'] }}@if (! $loop->last)<br>@endif @endforeach</dd></div>
