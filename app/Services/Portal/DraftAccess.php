@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Portal;
+
+use App\Models\ApplicantDraft;
+use App\Models\AuditLog;
+use App\Models\CheckPayment;
+use App\Models\CompanyMember;
+use App\Models\DraftHandler;
+use App\Models\PaidCheckJourney;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * PRC-001: the one place that decides who may open or act on an applicant draft.
+ *
+ * Personal draft (company_id null): its creator only, exactly as before companies existed.
+ * Company draft: active admins of the (active) company, and active members assigned as handlers.
+ * Access is derived per request from the database, so removal or suspension takes effect immediately.
+ */
+final class DraftAccess
+{
+    public const ABILITIES = ['view', 'upload', 'edit', 'pay', 'manage_handlers'];
+
+    public function can(User $user, ApplicantDraft $draft, string $ability): bool
+    {
+        if (! in_array($ability, self::ABILITIES, true)) {
+            return false;
+        }
+        if ($draft->company_id === null) {
+            return (int) $draft->user_id === (int) $user->id;
+        }
+        $membership = $this->membership($user, $draft->company_id);
+        if ($membership === null) {
+            return false;
+        }
+        if ($ability === 'manage_handlers') {
+            return $membership->role === 'admin';
+        }
+
+        return $membership->role === 'admin'
+            || DraftHandler::query()->where('draft_id', $draft->id)->where('user_id', $user->id)->exists();
+    }
+
+    /** 404 when the user cannot open the draft at all; 403 when they can open it but lack the ability. */
+    public function authorize(User $user, ApplicantDraft $draft, string $ability): void
+    {
+        abort_unless($this->can($user, $draft, 'view'), 404);
+        abort_unless($this->can($user, $draft, $ability), 403);
+    }
+
+    /** Users who receive the draft's notices: the owner of a personal draft, or the company's admins and handlers. */
+    public function holders(ApplicantDraft $draft): Collection
+    {
+        if ($draft->company_id === null) {
+            return User::query()->whereKey($draft->user_id)->get();
+        }
+        $active = CompanyMember::query()->where('company_id', $draft->company_id)->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'));
+        $ids = (clone $active)->where('role', 'admin')->pluck('user_id')
+            ->merge((clone $active)->whereIn('user_id', DraftHandler::query()->where('draft_id', $draft->id)->select('user_id'))->pluck('user_id'))
+            ->unique();
+
+        return User::query()->whereIn('id', $ids)->orderBy('id')->get();
+    }
+
+    /** Titles of the company's drafts for any active member (opening them still needs access). */
+    public function companyDraftTitles(User $user): Collection
+    {
+        $membership = $user->activeMembership();
+        if ($membership === null) {
+            return collect();
+        }
+
+        return ApplicantDraft::query()->where('company_id', $membership->company_id)->with('applicationType')
+            ->orderByDesc('updated_at')->limit(100)->get(['id', 'title', 'application_type_id', 'updated_at', 'company_id'])
+            ->map(fn (ApplicantDraft $d): array => ['id' => $d->id, 'title' => $d->title, 'type' => $d->applicationType?->name,
+                'updated_at' => $d->updated_at, 'can_open' => $this->can($user, $d, 'view')]);
+    }
+
+    /** New drafts by an active company member belong to the company; the creator becomes the first handler. */
+    public function attachNewDraft(User $creator, ApplicantDraft $draft): void
+    {
+        $membership = $creator->activeMembership();
+        if ($membership === null) {
+            return;
+        }
+        $draft->forceFill(['company_id' => $membership->company_id])->save();
+        $this->handler($draft, $creator->id, $creator->id);
+    }
+
+    public function assignHandler(User $admin, ApplicantDraft $draft, int $userId): void
+    {
+        $this->authorize($admin, $draft, 'manage_handlers');
+        DB::transaction(function () use ($admin, $draft, $userId): void {
+            $member = CompanyMember::query()->where('company_id', $draft->company_id)->where('user_id', $userId)
+                ->where('status', 'active')->lockForUpdate()->first();
+            if ($member === null) {
+                throw ValidationException::withMessages(['user_id' => 'Pilih ahli aktif syarikat anda.'])->errorBag('handlers');
+            }
+            if (! DraftHandler::query()->where('draft_id', $draft->id)->where('user_id', $userId)->exists()) {
+                $this->handler($draft, $userId, $admin->id);
+                $this->audit($draft, $admin, 'draft_handler_assigned', ['user_id' => $userId]);
+            }
+        });
+    }
+
+    public function removeHandler(User $admin, ApplicantDraft $draft, int $userId): void
+    {
+        $this->authorize($admin, $draft, 'manage_handlers');
+        $deleted = DraftHandler::query()->where('draft_id', $draft->id)->where('user_id', $userId)->delete();
+        if ($deleted > 0) {
+            $this->audit($draft, $admin, 'draft_handler_removed', ['user_id' => $userId]);
+        }
+    }
+
+    /** The creator of a personal draft moves it into their company, before any payment. */
+    public function moveToCompany(User $owner, ApplicantDraft $draft): void
+    {
+        DB::transaction(function () use ($owner, $draft): void {
+            $locked = ApplicantDraft::query()->lockForUpdate()->findOrFail($draft->id);
+            abort_unless($locked->company_id === null && (int) $locked->user_id === (int) $owner->id, 404);
+            $membership = $owner->activeMembership();
+            abort_if($membership === null, 409, 'Sertai syarikat dahulu sebelum memindahkan draf.');
+            abort_if(CheckPayment::query()->where('draft_id', $locked->id)->whereIn('status', ['pending', 'paid'])->exists()
+                || PaidCheckJourney::query()->where('draft_id', $locked->id)->exists(), 409, 'Draf tidak boleh dipindahkan selepas bayaran.');
+            $locked->forceFill(['company_id' => $membership->company_id])->save();
+            $this->handler($locked, $owner->id, $owner->id);
+            $this->audit($locked, $owner, 'draft_moved_to_company', ['company_id' => $membership->company_id]);
+        });
+    }
+
+    private function membership(User $user, string $companyId): ?CompanyMember
+    {
+        return CompanyMember::query()->where('company_id', $companyId)->where('user_id', $user->id)->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))->first();
+    }
+
+    private function handler(ApplicantDraft $draft, int $userId, int $assignedBy): void
+    {
+        DB::table('core.draft_handlers')->insertOrIgnore(['draft_id' => $draft->id, 'user_id' => $userId,
+            'assigned_by' => $assignedBy, 'created_at' => now()]);
+    }
+
+    private function audit(ApplicantDraft $draft, User $actor, string $event, array $after): void
+    {
+        AuditLog::query()->create(['auditable_type' => ApplicantDraft::class, 'auditable_id' => $draft->id, 'actor_id' => $actor->id,
+            'event' => $event, 'after_values' => $after, 'ip_address' => request()?->ip()]);
+    }
+}

@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\CheckPayment;
 use App\Models\PaidCheckJourney;
 use App\Models\User;
+use App\Services\Portal\DraftAccess;
 use App\Services\Precheck\DraftChecklist;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -35,7 +36,7 @@ final class CheckPaymentService
 
     public function start(User $owner, ApplicantDraft $draft, bool $acknowledgedMissing): CheckPayment
     {
-        if ($draft->user_id !== $owner->id) {
+        if (! app(DraftAccess::class)->can($owner, $draft, 'pay')) {
             throw (new ModelNotFoundException)->setModel(ApplicantDraft::class, [$draft->id]);
         }
         if ($draft->application_type_id === null) {

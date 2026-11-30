@@ -79,7 +79,7 @@ final class PortalGuidanceController extends Controller
 
     private function context(Request $request, ?string $draftId): array
     {
-        $draft = $draftId ? ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draftId) : null;
+        $draft = $draftId ? ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draftId) : null;
 
         return [$draft ? 'draft:'.$draft->id : 'home', $draft];
     }

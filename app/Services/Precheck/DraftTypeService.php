@@ -7,6 +7,7 @@ namespace App\Services\Precheck;
 use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\User;
+use App\Services\Portal\DraftAccess;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,7 @@ final class DraftTypeService
 
     public function confirm(User $owner, ApplicantDraft $draft, string $type): void
     {
-        if ($draft->user_id !== $owner->id) {
+        if (! app(DraftAccess::class)->can($owner, $draft, 'edit')) {
             throw (new ModelNotFoundException)->setModel(ApplicantDraft::class, [$draft->id]);
         }
         if (! in_array($type, $this->suggester->candidateTypes(), true)) {

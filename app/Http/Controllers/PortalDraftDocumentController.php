@@ -7,12 +7,12 @@ namespace App\Http\Controllers;
 use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\ApplicationType;
+use App\Services\Intake\IntakeAnswers;
 use App\Services\PaidCheck\PaidCheckJourneyService;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftDocumentService;
 use App\Services\Precheck\DraftDropService;
 use App\Services\Precheck\DraftTypeService;
-use App\Services\Intake\IntakeAnswers;
 use App\Services\Precheck\DropResult;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -158,7 +158,7 @@ final class PortalDraftDocumentController extends Controller
 
     private function draft(Request $request, string $id): ApplicantDraft
     {
-        return ApplicantDraft::query()->ownedBy($request->user())->findOrFail($id);
+        return ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($id);
     }
 
     private function document(ApplicantDraft $draft, string $id): ApplicantDraftDocument

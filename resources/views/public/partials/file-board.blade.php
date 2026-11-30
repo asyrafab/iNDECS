@@ -40,5 +40,19 @@
     @if($board['draftCount'] > \App\Services\Portal\PortalBoard::ACTIVE_LIMIT)
         <a class="file-board-more" href="{{ route('portal.drafts.index') }}">Semua draf ({{ $board['draftCount'] }})<x-icon name="arrow-right" /></a>
     @endif
+    @if (($board['companyDrafts'] ?? collect())->isNotEmpty())
+        <section class="file-board-section" aria-labelledby="draf-syarikat">
+            <h2 id="draf-syarikat">Draf syarikat · {{ $board['company']?->name }}</h2>
+            <ul class="plain-list">
+                @foreach ($board['companyDrafts'] as $item)
+                    <li>
+                        @if ($item['can_open'])<a href="{{ route('portal.drafts.edit', $item['id']) }}">{{ $item['title'] }}</a>@else{{ $item['title'] }}@endif
+                        · {{ $item['type'] ?? 'Jenis belum ditetapkan' }}
+                        @unless ($item['can_open'])<span class="muted">· Minta pentadbir syarikat menyerahkan draf ini kepada anda.</span>@endunless
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     <p class="file-board-note"><x-icon name="circle-dot" />Pilih kad untuk menyambung draf. Draf belum dihantar kepada MBSP.</p>
 </div>

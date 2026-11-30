@@ -28,7 +28,7 @@ final class PortalBoard
      */
     public function for(User $user, bool $justSaved = false, ?ApplicantDraft $focus = null): array
     {
-        $drafts = ApplicantDraft::query()->ownedBy($user);
+        $drafts = ApplicantDraft::query()->accessibleBy($user);
         $todos = [];
         if (! $user->email_verified_at) {
             $todos[] = ['text' => 'Sahkan emel anda untuk mula menyediakan permohonan.', 'href' => route('portal.account')];
@@ -71,6 +71,9 @@ final class PortalBoard
             'progress' => $progress,
             'mood' => $returnedForAmendment ? AmiraMood::Alert : AmiraMood::Calm,
             'greeting' => 'Selamat datang, '.rtrim(trim($user->name), '.').'.',
+            // PRC-001: the company's drafts, titles only; opening one still needs admin or handler access.
+            'companyDrafts' => app(DraftAccess::class)->companyDraftTitles($user),
+            'company' => $user->activeMembership()?->company,
         ];
     }
 }

@@ -17,7 +17,7 @@ final class PortalLetterController extends Controller
 {
     public function download(Request $request, string $draft, string $letter, ?string $document = null): Response
     {
-        $owned = ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
+        $owned = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
         $applicationId = PaidCheckJourney::query()->where('draft_id', $owned->id)->value('application_id');
         abort_if($applicationId === null, 404);
         $record = IssuedLetter::query()->where('application_id', $applicationId)->where('state', 'issued')->findOrFail($letter);

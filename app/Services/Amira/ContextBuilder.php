@@ -89,7 +89,7 @@ final class ContextBuilder
      */
     public function files(AmiraConversation $conversation): array
     {
-        $owned = ApplicantDraft::query()->where('user_id', $conversation->user_id);
+        $owned = ApplicantDraft::query()->accessibleBy(User::query()->findOrFail($conversation->user_id));
         $drafts = (clone $owned)->with('applicationType')->orderByDesc('updated_at')->orderByDesc('id')->limit(20)->get();
         $zone = (string) config('app.display_timezone', 'Asia/Kuala_Lumpur');
 

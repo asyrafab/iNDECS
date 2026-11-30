@@ -9,6 +9,7 @@ use App\Models\AmiraConversation;
 use App\Models\AmiraMessage;
 use App\Models\ApplicantDraft;
 use App\Models\User;
+use App\Services\Portal\DraftAccess;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,7 @@ final class ConversationService
     {
         abort_unless($user->email_verified_at, 403, 'Sahkan emel anda melalui halaman Akaun saya sebelum berbual dengan AMIRA.');
         abort_unless($user->amira_consented_at, 403, 'Sila baca dan setuju dengan persetujuan AMIRA sebelum berbual.');
-        if ($draft !== null && $draft->user_id !== $user->id) {
+        if ($draft !== null && ! app(DraftAccess::class)->can($user, $draft, 'view')) {
             throw (new ModelNotFoundException)->setModel(ApplicantDraft::class, [$draft->id]);
         }
         $question = trim($text);

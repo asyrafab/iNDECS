@@ -11,6 +11,7 @@ use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\User;
 use App\Services\PaidCheck\PaidCheckJourneyService;
+use App\Services\Portal\DraftAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -191,7 +192,7 @@ final class DraftDocumentService
 
     private function authorize(User $owner, ApplicantDraft $draft): void
     {
-        abort_unless($draft->user_id === $owner->id, 404);
+        abort_unless(app(DraftAccess::class)->can($owner, $draft, 'upload'), 404);
         abort_unless($owner->email_verified_at !== null, 403, 'Sahkan emel anda melalui halaman Akaun saya sebelum menyediakan draf.');
         // After payment, documents change only inside the single amendment window.
         abort_unless(PaidCheckJourneyService::draftEditable($draft), 403, 'Draf dikunci semasa semakan AIRS.');

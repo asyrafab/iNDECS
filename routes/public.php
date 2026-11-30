@@ -8,6 +8,7 @@ use App\Http\Controllers\PortalCheckPaymentController;
 use App\Http\Controllers\PortalCheckResultController;
 use App\Http\Controllers\PortalCompanyController;
 use App\Http\Controllers\PortalDraftDocumentController;
+use App\Http\Controllers\PortalDraftHandlerController;
 use App\Http\Controllers\PortalGuidanceController;
 use App\Http\Controllers\PortalKmController;
 use App\Http\Controllers\PortalLetterController;
@@ -55,6 +56,10 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/drafts', [PublicPortalController::class, 'index'])->name('drafts.index');
         Route::get('/drafts/create', [PublicPortalController::class, 'create'])->name('drafts.create');
         Route::post('/drafts', [PublicPortalController::class, 'store'])->middleware('throttle:20,1')->name('drafts.store');
+        // PRC-001: company draft handlers and moving a personal draft into the company.
+        Route::post('/drafts/{draft}/pengendali', [PortalDraftHandlerController::class, 'store'])->whereUlid('draft')->middleware('throttle:30,1')->name('drafts.handlers.store');
+        Route::delete('/drafts/{draft}/pengendali/{user}', [PortalDraftHandlerController::class, 'destroy'])->whereUlid('draft')->whereNumber('user')->middleware('throttle:30,1')->name('drafts.handlers.destroy');
+        Route::post('/drafts/{draft}/pindah-syarikat', [PortalDraftHandlerController::class, 'move'])->whereUlid('draft')->middleware('throttle:10,1')->name('drafts.move');
         Route::get('/drafts/{draft}/edit', [PublicPortalController::class, 'edit'])->whereUlid('draft')->name('drafts.edit');
         // ADR-363: owner-only uploads and free pre-check on a draft.
         // Upload-first drafts: drop files, a folder or one ZIP; AIRS's free local check sorts them, the rest wait in the tray.

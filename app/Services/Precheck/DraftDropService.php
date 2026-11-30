@@ -12,6 +12,7 @@ use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\User;
 use App\Services\PaidCheck\PaidCheckJourneyService;
+use App\Services\Portal\DraftAccess;
 use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,7 @@ final class DraftDropService
             $draft->version = 1;
             $draft->title_provisional = true;
             $draft->save();
+            app(DraftAccess::class)->attachNewDraft($owner, $draft); // PRC-001: company drafts
             DB::table('core.applicant_draft_revisions')->insert([
                 'draft_id' => $draft->id, 'actor_id' => $owner->id, 'version' => 1,
                 'snapshot' => json_encode($draft->only(['application_type_id', 'title', 'site_address', 'notes', ...ApplicantDraft::PARTICULARS, 'lighting_types']), JSON_THROW_ON_ERROR),
@@ -69,7 +71,7 @@ final class DraftDropService
     /** Accepts one dropped file; a ZIP is opened and each safe entry is treated as a dropped file. */
     public function accept(User $owner, ApplicantDraft $draft, UploadedFile $file): DropResult
     {
-        abort_unless($draft->user_id === $owner->id, 404);
+        abort_unless(app(DraftAccess::class)->can($owner, $draft, 'upload'), 404);
         abort_unless($owner->email_verified_at !== null, 403, 'Sahkan emel anda melalui halaman Akaun saya sebelum menyediakan draf.');
         abort_unless(PaidCheckJourneyService::draftEditable($draft), 403, 'Draf dikunci semasa semakan AIRS.');
 

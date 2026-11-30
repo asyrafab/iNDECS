@@ -63,7 +63,7 @@ final class PortalCheckResultController extends Controller
 
     private function journey(Request $request, string $draft): PaidCheckJourney
     {
-        $owned = ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
+        $owned = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
 
         return PaidCheckJourney::query()->where('draft_id', $owned->id)->firstOrFail();
     }

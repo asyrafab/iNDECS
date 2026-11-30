@@ -85,6 +85,6 @@ final class AmiraChatController extends Controller
 
     private function draft(Request $request, ?string $draft): ?ApplicantDraft
     {
-        return $draft === null ? null : ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
+        return $draft === null ? null : ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
     }
 }

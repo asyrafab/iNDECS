@@ -27,9 +27,38 @@ class ApplicantDraft extends Model
 
     protected $table = 'core.applicant_drafts';
 
+    /** Drafts this user created. For the per-user draft quota only; never use it to grant access (PRC-001). */
     public function scopeOwnedBy(Builder $query, User $user): Builder
     {
         return $query->where('user_id', $user->id);
+    }
+
+    /**
+     * PRC-001: drafts the user may open — their personal drafts, and drafts of their active company where they
+     * are an active admin or an assigned handler. Mirrors DraftAccess::can($user, $draft, 'view').
+     */
+    public function scopeAccessibleBy(Builder $query, User $user): Builder
+    {
+        $memberships = fn (bool $adminOnly) => CompanyMember::query()->select('company_id')->where('user_id', $user->id)
+            ->where('status', 'active')->when($adminOnly, fn ($q) => $q->where('role', 'admin'))
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'));
+
+        return $query->where(function (Builder $access) use ($user, $memberships): void {
+            $access->where(fn (Builder $personal) => $personal->whereNull('company_id')->where('user_id', $user->id))
+                ->orWhereIn('company_id', $memberships(true))
+                ->orWhere(fn (Builder $handled) => $handled->whereIn('company_id', $memberships(false))
+                    ->whereIn('id', DraftHandler::query()->select('draft_id')->where('user_id', $user->id)));
+        });
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function handlers(): HasMany
+    {
+        return $this->hasMany(DraftHandler::class, 'draft_id');
     }
 
     public function applicationType(): BelongsTo

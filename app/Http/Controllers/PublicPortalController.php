@@ -16,6 +16,7 @@ use App\Services\Intake\IntakeAnswers;
 use App\Services\Kejuruteraan\LjupParticulars;
 use App\Services\PaidCheck\ApplicantCheckPresenter;
 use App\Services\PaidCheck\PaidCheckJourneyService;
+use App\Services\Portal\DraftAccess;
 use App\Services\Portal\PortalBoard;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftTypeSuggester;
@@ -55,7 +56,7 @@ final class PublicPortalController extends Controller
     public function index(Request $request)
     {
         return view('public.drafts.index', [
-            'drafts' => ApplicantDraft::query()->ownedBy($request->user())->with('applicationType')
+            'drafts' => ApplicantDraft::query()->accessibleBy($request->user())->with('applicationType')
                 ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15),
         ]);
     }
@@ -109,6 +110,7 @@ final class PublicPortalController extends Controller
             $draft->user_id = $request->user()->id;
             $draft->version = 1;
             $draft->save();
+            app(DraftAccess::class)->attachNewDraft($request->user(), $draft); // PRC-001: company drafts
             $this->recordRevision($draft, $request->user());
 
             return $draft;
@@ -120,7 +122,7 @@ final class PublicPortalController extends Controller
     public function edit(Request $request, string $draft)
     {
         $this->requireVerified($request);
-        $draft = ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
+        $draft = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
 
         return view('public.drafts.edit', [
             'draft' => $draft,
@@ -141,7 +143,7 @@ final class PublicPortalController extends Controller
     {
         $this->requireVerified($request);
         // Check ownership before validating input; foreign IDs always return 404.
-        $owned = ApplicantDraft::query()->ownedBy($request->user())->findOrFail($draft);
+        $owned = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
         abort_unless(PaidCheckJourneyService::draftEditable($owned), 403, 'Draf dikunci semasa semakan AIRS.');
         // ADR-414: an untyped draft's form saves only the basic details. The type is set by confirming it
         // (DraftTypeService), which also places the files and moves the answers given to AMIRA.
@@ -157,7 +159,7 @@ final class PublicPortalController extends Controller
         }
         $request->validate(['version' => ['required', 'integer', 'min:1']]);
         DB::transaction(function () use ($request, $owned, $data): void {
-            $locked = ApplicantDraft::query()->ownedBy($request->user())->lockForUpdate()->findOrFail($owned->id);
+            $locked = ApplicantDraft::query()->accessibleBy($request->user())->lockForUpdate()->findOrFail($owned->id);
             if ($locked->version !== $request->integer('version')) {
                 throw ValidationException::withMessages(['version' => 'Draf telah berubah di tetingkap lain. Salin perubahan anda dan muat semula draf sebelum menyimpan.']);
             }
@@ -177,7 +179,7 @@ final class PublicPortalController extends Controller
     public function destroy(Request $request, string $draft)
     {
         DB::transaction(function () use ($request, $draft): void {
-            $owned = ApplicantDraft::query()->ownedBy($request->user())->lockForUpdate()->findOrFail($draft);
+            $owned = ApplicantDraft::query()->accessibleBy($request->user())->lockForUpdate()->findOrFail($draft);
             abort_unless($owned->removable(), 403, 'Draf tidak boleh dibuang selepas bayaran atau semakan AIRS bermula.');
             $request->validate(['version' => ['required', 'integer', 'min:1']]);
             if ($owned->version !== $request->integer('version')) {

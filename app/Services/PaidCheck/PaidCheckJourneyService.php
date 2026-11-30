@@ -263,7 +263,7 @@ final class PaidCheckJourneyService
     private function lockedFor(User $owner, PaidCheckJourney $journey): PaidCheckJourney
     {
         $locked = PaidCheckJourney::query()->lockForUpdate()->findOrFail($journey->id);
-        abort_unless(ApplicantDraft::query()->whereKey($locked->draft_id)->where('user_id', $owner->id)->exists(), 404);
+        abort_unless(ApplicantDraft::query()->whereKey($locked->draft_id)->accessibleBy($owner)->exists(), 404);
 
         return $locked;
     }
