@@ -84,8 +84,8 @@ final class PaidCheckJourneyService
             $journey->forceFill(['draft_id' => $draft->id, 'application_id' => $application->id, 'payment_id' => $payment->id,
                 'state' => PaidCheckState::Check1Running, 'lighting_types' => $draft->lightingTypes()])->save();
             $application->ljup()->update(['lighting_types' => json_encode($draft->lightingTypes(), JSON_THROW_ON_ERROR)]);
-            $this->linkParticulars($draft, $application);
-            $this->audit($journey, 'paid_check_started', null, ['application_id' => $application->id, 'payment_id' => $payment->id], $draft->user_id);
+            $this->linkParticulars($draft, $application, (int) ($payment->user_id ?? $draft->user_id));
+            $this->audit($journey, 'paid_check_started', null, ['application_id' => $application->id, 'payment_id' => $payment->id], $payment->user_id ?? $draft->user_id);
             $created = true;
 
             return $journey;
@@ -98,10 +98,10 @@ final class PaidCheckJourneyService
     }
 
     /** KEJ-001: drafts saved before owner/lot capture carry neither; the officer fills them before a decision. */
-    private function linkParticulars(ApplicantDraft $draft, Application $application): void
+    private function linkParticulars(ApplicantDraft $draft, Application $application, int $actorId): void
     {
         if (filled($draft->owner_name) && is_array($draft->lots) && $draft->lots !== []) {
-            $this->particulars->link($application, (string) $draft->owner_name, $draft->lots, $draft->user_id);
+            $this->particulars->link($application, (string) $draft->owner_name, $draft->lots, $actorId);
         }
     }
 
@@ -154,7 +154,7 @@ final class PaidCheckJourneyService
             $changes = $this->reviseDocuments($draft, $locked->application);
             $locked->forceFill(['amended_at' => now(), 'state' => PaidCheckState::Check2Running, 'lighting_types' => $draft->lightingTypes()])->save();
             $locked->application->ljup()->update(['lighting_types' => json_encode($draft->lightingTypes(), JSON_THROW_ON_ERROR)]);
-            $this->linkParticulars($draft, $locked->application);
+            $this->linkParticulars($draft, $locked->application, $owner->id);
             $this->audit($locked, 'amendment_submitted', null, $changes + ['lighting_types' => $draft->lightingTypes()], $owner->id);
 
             return $locked;
@@ -415,7 +415,7 @@ final class PaidCheckJourneyService
             'application_id' => $application->id, 'document_type_id' => $upload->document_type_id, 'revision_number' => $revision,
             'original_name' => $upload->original_name, 'storage_path' => $path, 'mime_type' => $upload->mime,
             'size_bytes' => $upload->size_bytes, 'checksum_sha256' => $upload->sha256, 'scan_status' => 'clean', 'scanned_at' => now(),
-            'uploaded_by' => $draft->user_id, 'uploaded_at' => now(), 'verification_status' => DocumentVerificationStatus::Pending,
+            'uploaded_by' => $upload->uploaded_by ?? $draft->user_id, 'uploaded_at' => now(), 'verification_status' => DocumentVerificationStatus::Pending,
             'is_current' => true, 'supersedes_id' => $previous?->id,
         ]);
     }

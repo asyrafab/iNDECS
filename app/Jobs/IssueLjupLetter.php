@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Contracts\PdfSigner;
+use App\Models\ApplicantDraft;
 use App\Models\Application;
 use App\Models\ApplicationDecision;
 use App\Models\ApplicationDocument;
@@ -15,6 +16,7 @@ use App\Models\SignedDocument;
 use App\Models\User;
 use App\Notifications\Kejuruteraan\LjupLetterIssued;
 use App\Services\NotificationOutboxService;
+use App\Services\Portal\DraftAccess;
 use App\Services\Signing\LetterRenderer;
 use App\Services\WorkflowService;
 use App\Support\Signing\LetterStale;
@@ -109,10 +111,11 @@ final class IssueLjupLetter implements ShouldQueue
                     'event' => 'ljup_letter_issued', 'after_values' => ['reference_no' => $locked->reference_no, 'signed_sha256' => $result->signedSha256,
                         'signature_level' => $result->level, 'superseded' => $previous->modelKeys()]]);
                 // ADR-392 outbox: the applicant notice commits with the issue, or not at all.
-                $applicant = DB::table('core.paid_check_journeys as j')->join('core.applicant_drafts as d', 'd.id', '=', 'j.draft_id')
-                    ->where('j.application_id', $locked->application_id)->value('d.user_id');
-                if ($applicant !== null) {
-                    $outbox->queue((int) $applicant, LjupLetterIssued::class, ['letterId' => $locked->id]);
+                // PRC-001: the draft's current holders (owner of a personal draft; company admins and handlers).
+                $draft = ApplicantDraft::query()->whereKey(DB::table('core.paid_check_journeys')
+                    ->where('application_id', $locked->application_id)->value('draft_id'))->first();
+                foreach ($draft ? app(DraftAccess::class)->holders($draft) : [] as $holder) {
+                    $outbox->queue((int) $holder->id, LjupLetterIssued::class, ['letterId' => $locked->id]);
                 }
 
                 return true;
