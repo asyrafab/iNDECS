@@ -27,18 +27,23 @@ final class RotationStaffRegistrar
 
     public const NEW_ACCOUNT_ROLE = 'planning_officer';
 
+    /** A typed e-mail (when MBSP has none) must be an official MBSP address. */
+    public const OFFICIAL_EMAIL_DOMAIN = '@mbsp.gov.my';
+
     public function __construct(private readonly StaffDirectory $directory, private readonly PicRotationService $rotation) {}
 
     /**
      * What the rotation card shows after Semak. Never contains IC numbers.
      *
-     * @return array{staff_number: string, name: string, post: string, department: string, status: string, has_account: bool, eligible: bool, reason: ?string}
+     * @return array{staff_number: string, name: string, post: string, department: string, status: string, has_account: bool, needs_email: bool, eligible: bool, reason: ?string}
      */
     public function check(User $actor, string $district, string $staffNumber): array
     {
         $staff = $this->find($staffNumber);
         $account = User::query()->where('staff_number', $staffNumber)->first();
-        $reason = $this->refusal($this->departmentCode(), $district, $staff, $account);
+        $needsEmail = $account === null && $this->mbspEmail($staff) === null;
+        // When the planner still has to type the e-mail, the e-mail checks wait for Tambah ke giliran.
+        $reason = $this->refusal($this->departmentCode(), $district, $staff, $account, $this->mbspEmail($staff), $needsEmail);
 
         return [
             'staff_number' => $staff->staffNumber,
@@ -47,37 +52,40 @@ final class RotationStaffRegistrar
             'department' => $staff->departmentName,
             'status' => $staff->statusName,
             'has_account' => $account !== null,
+            'needs_email' => $needsEmail,
             'eligible' => $reason === null,
             'reason' => $reason,
         ];
     }
 
     /** Adds the officer to the district rotation, registering their iNDECS account when they have none. */
-    public function add(User $actor, string $district, string $staffNumber, ?string $ipAddress = null): User
+    public function add(User $actor, string $district, string $staffNumber, ?string $ipAddress = null, ?string $typedEmail = null): User
     {
         // MBSP is called before the transaction so no lock is held while waiting on the network.
         $staff = $this->find($staffNumber);
         $code = $this->departmentCode();
+        // The MBSP e-mail always wins; the planner's is used only when MBSP has none.
+        $email = $this->mbspEmail($staff) ?? $this->officialEmail($typedEmail);
 
         try {
-            return DB::transaction(fn (): User => $this->addLocked($actor, $district, $staff, $code, $ipAddress));
+            return DB::transaction(fn (): User => $this->addLocked($actor, $district, $staff, $code, $email, $ipAddress));
         } catch (UniqueConstraintViolationException) {
             // A concurrent add of the same officer, or of the same e-mail, won the race.
             throw ValidationException::withMessages(['staff_number' => "{$staff->name} baru sahaja ditambah atau didaftarkan oleh pengguna lain. Muat semula halaman dan semak semula."]);
         }
     }
 
-    private function addLocked(User $actor, string $district, StaffRecord $staff, ?string $code, ?string $ipAddress): User
+    private function addLocked(User $actor, string $district, StaffRecord $staff, ?string $code, ?string $email, ?string $ipAddress): User
     {
         // Serialise adds for the same staff number, e-mail and district; a missing row cannot be row-locked.
-        foreach (['mbsp-staff:'.$staff->staffNumber, 'mbsp-email:'.$staff->email, 'pic-rotation:'.$district] as $lock) {
+        foreach (['mbsp-staff:'.$staff->staffNumber, 'mbsp-email:'.$email, 'pic-rotation:'.$district] as $lock) {
             DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', [$lock]);
         }
         $account = User::query()->where('staff_number', $staff->staffNumber)->lockForUpdate()->first();
-        if (($reason = $this->refusal($code, $district, $staff, $account)) !== null) {
+        if (($reason = $this->refusal($code, $district, $staff, $account, $email)) !== null) {
             throw ValidationException::withMessages(['staff_number' => $reason]);
         }
-        $account ??= $this->register($actor, $staff, $ipAddress);
+        $account ??= $this->register($actor, $staff, (string) $email, $ipAddress);
         if (! $this->rotation->canServe($account, $district)) {
             throw ValidationException::withMessages(['staff_number' => "{$staff->name} tidak boleh menerima tugasan PKM bagi {$district}. Hubungi pentadbir iNDECS untuk menyemak peranan akaun."]);
         }
@@ -109,7 +117,7 @@ final class RotationStaffRegistrar
         return $staff ?? throw ValidationException::withMessages(['staff_number' => "Nombor kakitangan {$staffNumber} tidak dijumpai dalam direktori MBSP."]);
     }
 
-    private function refusal(?string $code, string $district, StaffRecord $staff, ?User $account): ?string
+    private function refusal(?string $code, string $district, StaffRecord $staff, ?User $account, ?string $email, bool $emailPending = false): ?string
     {
         if (! $staff->isServing()) {
             return "{$staff->name} tidak aktif dalam MBSP, tempoh perkhidmatannya telah tamat atau tarikh berhentinya tidak dapat dibaca.";
@@ -130,11 +138,14 @@ final class RotationStaffRegistrar
 
             return null;
         }
-        if (! filter_var($staff->email, FILTER_VALIDATE_EMAIL)) {
-            return "MBSP tidak memberikan e-mel yang sah bagi {$staff->name}, jadi akaun iNDECS tidak dapat didaftarkan. Hubungi pentadbir iNDECS.";
+        if ($emailPending) {
+            return null;
         }
-        if (User::query()->whereRaw('lower(email) = ?', [$staff->email])->exists()) {
-            return "E-mel MBSP bagi {$staff->name} sudah digunakan oleh akaun iNDECS lain. Hubungi pentadbir iNDECS untuk memautkan nombor kakitangan.";
+        if ($email === null) {
+            return "MBSP tidak mempunyai e-mel bagi {$staff->name}. Masukkan e-mel rasmi pegawai yang berakhir dengan ".self::OFFICIAL_EMAIL_DOMAIN.'.';
+        }
+        if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
+            return "E-mel bagi {$staff->name} sudah digunakan oleh akaun iNDECS lain. Hubungi pentadbir iNDECS untuk memautkan nombor kakitangan.";
         }
 
         return null;
@@ -168,13 +179,27 @@ final class RotationStaffRegistrar
         return $officer->departmentCode;
     }
 
-    private function register(User $actor, StaffRecord $staff, ?string $ipAddress): User
+    private function mbspEmail(StaffRecord $staff): ?string
     {
+        return filter_var($staff->email, FILTER_VALIDATE_EMAIL) ? $staff->email : null;
+    }
+
+    private function officialEmail(?string $typed): ?string
+    {
+        $email = strtolower(trim((string) $typed));
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) && str_ends_with($email, self::OFFICIAL_EMAIL_DOMAIN) && strlen($email) <= 255 ? $email : null;
+    }
+
+    private function register(User $actor, StaffRecord $staff, string $email, ?string $ipAddress): User
+    {
+        $fromMbsp = $email === $this->mbspEmail($staff);
         $user = new User;
         $user->forceFill([
             'name' => $staff->name,
-            'email' => $staff->email,
-            'email_verified_at' => now(),
+            'email' => $email,
+            // Only an address MBSP itself holds counts as verified.
+            'email_verified_at' => $fromMbsp ? now() : null,
             'password' => Hash::make(Str::password(40)),
             'department_id' => self::DEPARTMENT,
             'role' => self::NEW_ACCOUNT_ROLE,
@@ -190,7 +215,8 @@ final class RotationStaffRegistrar
             'event' => 'staff_account_registered_from_mbsp',
             'actor_id' => $actor->id,
             'after_values' => ['staff_number' => $staff->staffNumber, 'department_id' => self::DEPARTMENT,
-                'role' => self::NEW_ACCOUNT_ROLE, 'mbsp_department' => $staff->departmentName, 'source' => 'perancang.settings'],
+                'role' => self::NEW_ACCOUNT_ROLE, 'mbsp_department' => $staff->departmentName, 'source' => 'perancang.settings',
+                'email_source' => $fromMbsp ? 'mbsp' : 'typed_by_planner'],
             'ip_address' => $ipAddress,
         ]);
 

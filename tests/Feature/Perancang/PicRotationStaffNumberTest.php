@@ -187,6 +187,40 @@ class PicRotationStaffNumberTest extends TestCase
         $this->assertStringNotContainsString('nurul.aini@mbsp.gov.my', strtolower(json_encode(session('errors')?->all() ?? [])), 'another account email is not revealed');
     }
 
+    public function test_when_mbsp_has_no_email_the_planner_types_the_official_one(): void
+    {
+        $this->fakeDirectory($this->staff(['EMEL' => '']));
+
+        $this->actingAs($this->admin)->post(route('perancang.settings.rotation.lookup', 'tengah'), ['staff_number' => '900525']);
+        $lookup = session('staff_lookup');
+        $this->assertTrue($lookup['eligible']);
+        $this->assertTrue($lookup['needs_email']);
+        $this->actingAs($this->admin)->get(route('perancang.settings.index'))->assertSee('name="email"', false)->assertDontSee('tidak dapat didaftarkan');
+
+        foreach (['', 'nurul@gmail.com', 'bukan-emel'] as $email) {
+            $this->actingAs($this->admin)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525', 'email' => $email])
+                ->assertSessionHasErrors('staff_number');
+        }
+        $this->assertSame([], $this->members());
+
+        $this->actingAs($this->admin)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525', 'email' => ' Nurul.Hassan@MBSP.gov.my '])
+            ->assertSessionHasNoErrors();
+        $user = User::query()->where('staff_number', '900525')->firstOrFail();
+        $this->assertSame(['nurul.hassan@mbsp.gov.my', null], [$user->email, $user->email_verified_at]);
+        $this->assertSame([$user->id], $this->members());
+        $this->assertSame('typed_by_planner', AuditLog::query()->where('event', 'staff_account_registered_from_mbsp')->firstOrFail()->after_values['email_source']);
+    }
+
+    public function test_a_typed_email_never_replaces_the_mbsp_one(): void
+    {
+        $this->fakeDirectory($this->staff());
+
+        $this->actingAs($this->admin)->post(route('perancang.settings.rotation.add', 'tengah'), ['staff_number' => '900525', 'email' => 'lain@mbsp.gov.my'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('nurul.aini@mbsp.gov.my', User::query()->where('staff_number', '900525')->value('email'));
+    }
+
     public function test_officers_can_no_longer_be_added_by_account_id(): void
     {
         $officer = User::factory()->create(['role' => 'planning_officer', 'department_id' => 'JPBD']);

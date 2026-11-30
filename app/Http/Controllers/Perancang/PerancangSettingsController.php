@@ -90,7 +90,8 @@ class PerancangSettingsController extends Controller
     {
         abort_unless(isset(self::DISTRICTS[$key]), 404);
         $district = self::DISTRICTS[$key];
-        $officer = $registrar->add($request->user(), $district, trim((string) $request->input('staff_number')), $request->ip());
+        $officer = $registrar->add($request->user(), $district, trim((string) $request->input('staff_number')), $request->ip(),
+            $request->filled('email') ? (string) $request->input('email') : null);
 
         return redirect()->route('perancang.settings.index')->with('success', "{$officer->name} ditambah ke giliran PIC {$district}.");
     }

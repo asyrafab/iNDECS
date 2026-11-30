@@ -35,7 +35,9 @@ directory, shows who it is, and on confirmation adds them, creating their iNDECS
   An account in another iNDECS department is refused and referred to the admin.
 - No linked account: a new JPBD staff account is created with role `planning_officer`, the MBSP
   name and email, the staff number linked, no local password (staff sign in through MBSP), audited
-  as `staff_account_registered_from_mbsp`. If the email already belongs to another account the
+  as `staff_account_registered_from_mbsp`. When MBSP has no e-mail for the officer, the planner types the
+  official address (must end with @mbsp.gov.my); it is saved unverified and the audit records
+  `email_source: typed_by_planner`. An MBSP e-mail, when present, always wins. If the email already belongs to another account the
   add is refused and referred to the admin (`staff:link`).
 - The usual PIC check (`PicRotationService::canServe`) still applies before the officer is added.
 - Privacy: IC numbers (`NOKPSTAFF`, `NOIC`) are dropped as soon as the reply is parsed: never

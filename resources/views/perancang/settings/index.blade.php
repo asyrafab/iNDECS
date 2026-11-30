@@ -76,12 +76,19 @@
                                 <dt>Jabatan MBSP</dt><dd>{{ $lookup['department'] ?: '-' }}</dd>
                                 <dt>Status</dt><dd>{{ $lookup['status'] ?: '-' }}</dd>
                                 <dt>Akaun iNDECS</dt><dd>{{ $lookup['has_account'] ? 'Sudah ada' : 'Akan didaftarkan sebagai Pegawai Perancang' }}</dd>
+                                @unless ($lookup['has_account'])<dt>E-mel</dt><dd>{{ ($lookup['needs_email'] ?? false) ? 'Tiada dalam MBSP' : 'Daripada MBSP' }}</dd>@endunless
                             </dl>
                             @if ($lookup['eligible'])
                                 <form method="POST" action="{{ route('perancang.settings.rotation.add', $key) }}">
                                     @csrf
                                     <input type="hidden" name="district_key" value="{{ $key }}">
                                     <input type="hidden" name="staff_number" value="{{ $lookup['staff_number'] }}">
+                                    @if ($lookup['needs_email'] ?? false)
+                                        <label class="field">
+                                            <span>E-mel rasmi pegawai <small>(tiada dalam MBSP)</small></span>
+                                            <input type="email" name="email" value="{{ old('email') }}" placeholder="nama{{ \App\Services\Perancang\RotationStaffRegistrar::OFFICIAL_EMAIL_DOMAIN }}" maxlength="255" autocomplete="off" required>
+                                        </label>
+                                    @endif
                                     <button type="submit" class="button button-secondary">Tambah ke giliran</button>
                                 </form>
                             @else
