@@ -39,3 +39,7 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 /.venv
+
+# Signing (KEJ-001)
+/tools/signer/.venv/
+/storage/app/signing/
