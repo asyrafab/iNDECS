@@ -8,6 +8,9 @@ use App\Models\DocumentRequirement;
 use App\Models\DocumentType;
 use App\Models\User;
 use App\Services\Perancang\PkmDetailFields;
+use App\Support\DepartmentReferralPermissions;
+use App\Support\KmValidityPermissions;
+use App\Support\LjupDecisionPermissions;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -149,8 +152,9 @@ class DatabaseSeeder extends Seeder
         // After module seeders so Penolong Pengarah mirrors every department access grant (ADR-362).
         $this->call(LibrarySeeder::class);
         $this->call(OfficerTaskSeeder::class);
-        \App\Support\DepartmentReferralPermissions::apply(); // Workshop Wave 3: after every department's roles exist.
-        \App\Support\KmValidityPermissions::apply(); // Workshop PRC-003.
+        DepartmentReferralPermissions::apply(); // Workshop Wave 3: after every department's roles exist.
+        KmValidityPermissions::apply(); // Workshop PRC-003.
+        LjupDecisionPermissions::apply(); // Workshop KEJ-001.
     }
 
     private function seedCorePermissions(): void

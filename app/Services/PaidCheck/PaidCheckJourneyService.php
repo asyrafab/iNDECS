@@ -74,6 +74,8 @@ final class PaidCheckJourneyService
                 'submission_date' => today(),
                 'submission_year' => (int) now()->format('Y'),
                 'responsible_department_id' => $type->primary_department_id,
+                'workflow_template_id' => DB::table('core.workflow_templates')->where('application_type_id', $type->id)
+                    ->where('is_active', true)->orderByDesc('version')->value('id'),
                 'current_stage' => ApplicationStage::TechnicalCheck,
                 'current_status' => ApplicationStatus::InReview,
             ]);

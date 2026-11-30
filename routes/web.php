@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\BangunanApplicationController;
 use App\Http\Controllers\BangunanDocumentCatalogueController;
 use App\Http\Controllers\BangunanDocumentController;
+use App\Http\Controllers\BangunanKmController;
 use App\Http\Controllers\BangunanLegacyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EngineeringRegistrationController;
@@ -19,11 +21,16 @@ use App\Http\Controllers\Osc\AgendaPaperController;
 use App\Http\Controllers\Osc\GisRefreshController;
 use App\Http\Controllers\Osc\LayoutImageController;
 use App\Http\Controllers\Osc\MeetingController;
-use App\Http\Controllers\Osc\OscApplicationController;
 use App\Http\Controllers\Osc\MeetingMapController;
+use App\Http\Controllers\Osc\OscApplicationController;
 use App\Http\Controllers\Perancang\ExternalPlanningRecordController;
+use App\Http\Controllers\Perancang\KmPortalController;
+use App\Http\Controllers\Perancang\KmValidityController;
+use App\Http\Controllers\Perancang\PerancangOverviewController;
 use App\Http\Controllers\Perancang\PerancangSettingsController;
+use App\Http\Controllers\Perancang\PkmAmendmentController;
 use App\Http\Controllers\PkmApplicationController;
+use App\Http\Controllers\ReferralController;
 use App\Services\ApplicationLauncher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +44,12 @@ Route::middleware('auth')->group(function (): void {});
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+});
+
+// KEJ-001: re-authentication before official letter actions (middleware password.confirm:password.confirm,900).
+Route::middleware('auth')->group(function (): void {
+    Route::get('/sahkan-kata-laluan', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+    Route::post('/sahkan-kata-laluan', [ConfirmPasswordController::class, 'store'])->middleware('throttle:10,1')->name('password.confirm.store');
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
@@ -92,26 +105,26 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('store');
         // Workshop PRC-005: OSC meetings and PKMs in process; registered before /{application}.
-        Route::get('/mesyuarat-osc', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'meetings'])->name('meetings.index');
-        Route::get('/mesyuarat-osc/{key}', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'meeting'])
+        Route::get('/mesyuarat-osc', [PerancangOverviewController::class, 'meetings'])->name('meetings.index');
+        Route::get('/mesyuarat-osc/{key}', [PerancangOverviewController::class, 'meeting'])
             ->where('key', '(h-[0-9a-f]{32}|m-[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26})')->name('meetings.show');
-        Route::get('/dalam-proses', [\App\Http\Controllers\Perancang\PerancangOverviewController::class, 'inProcess'])->name('in-process');
+        Route::get('/dalam-proses', [PerancangOverviewController::class, 'inProcess'])->name('in-process');
         // Workshop PRC-003: KM validity and extensions.
-        Route::get('/tempoh-km', [\App\Http\Controllers\Perancang\KmValidityController::class, 'index'])->name('km.index');
-        Route::post('/{application}/tempoh-km/dikeluarkan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'issue'])->whereUlid('application')->name('km.issue');
-        Route::post('/{application}/tempoh-km/perlanjutan', [\App\Http\Controllers\Perancang\KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
-        Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [\App\Http\Controllers\Perancang\KmValidityController::class, 'destroyExtension'])
+        Route::get('/tempoh-km', [KmValidityController::class, 'index'])->name('km.index');
+        Route::post('/{application}/tempoh-km/dikeluarkan', [KmValidityController::class, 'issue'])->whereUlid('application')->name('km.issue');
+        Route::post('/{application}/tempoh-km/perlanjutan', [KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
+        Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [KmValidityController::class, 'destroyExtension'])
             ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
         // Workshop PRC-008: Lulus dengan pindaan follow-up.
-        Route::post('/{application}/lulus-pindaan', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'store'])->whereUlid('application')->name('amendment.store');
-        Route::post('/{application}/lulus-pindaan/dipatuhi', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'comply'])->whereUlid('application')->name('amendment.comply');
-        Route::post('/{application}/lulus-pindaan/keputusan', [\App\Http\Controllers\Perancang\PkmAmendmentController::class, 'decide'])->whereUlid('application')->name('amendment.decide');
+        Route::post('/{application}/lulus-pindaan', [PkmAmendmentController::class, 'store'])->whereUlid('application')->name('amendment.store');
+        Route::post('/{application}/lulus-pindaan/dipatuhi', [PkmAmendmentController::class, 'comply'])->whereUlid('application')->name('amendment.comply');
+        Route::post('/{application}/lulus-pindaan/keputusan', [PkmAmendmentController::class, 'decide'])->whereUlid('application')->name('amendment.decide');
         // Workshop PRC-003 Part 2: developer portal access and online extension requests.
-        Route::post('/{application}/akses-portal', [\App\Http\Controllers\Perancang\KmPortalController::class, 'grant'])->whereUlid('application')->name('km.portal.grant');
-        Route::delete('/{application}/akses-portal/{access}', [\App\Http\Controllers\Perancang\KmPortalController::class, 'revoke'])->whereUlid('application')->whereNumber('access')->name('km.portal.revoke');
-        Route::post('/permohonan-perlanjutan/{extensionRequest}/lulus', [\App\Http\Controllers\Perancang\KmPortalController::class, 'approve'])->whereUlid('extensionRequest')->name('km.requests.approve');
-        Route::post('/permohonan-perlanjutan/{extensionRequest}/tolak', [\App\Http\Controllers\Perancang\KmPortalController::class, 'reject'])->whereUlid('extensionRequest')->name('km.requests.reject');
-        Route::get('/permohonan-perlanjutan/{extensionRequest}/surat', [\App\Http\Controllers\Perancang\KmPortalController::class, 'letter'])->whereUlid('extensionRequest')->name('km.requests.letter');
+        Route::post('/{application}/akses-portal', [KmPortalController::class, 'grant'])->whereUlid('application')->name('km.portal.grant');
+        Route::delete('/{application}/akses-portal/{access}', [KmPortalController::class, 'revoke'])->whereUlid('application')->whereNumber('access')->name('km.portal.revoke');
+        Route::post('/permohonan-perlanjutan/{extensionRequest}/lulus', [KmPortalController::class, 'approve'])->whereUlid('extensionRequest')->name('km.requests.approve');
+        Route::post('/permohonan-perlanjutan/{extensionRequest}/tolak', [KmPortalController::class, 'reject'])->whereUlid('extensionRequest')->name('km.requests.reject');
+        Route::get('/permohonan-perlanjutan/{extensionRequest}/surat', [KmPortalController::class, 'letter'])->whereUlid('extensionRequest')->name('km.requests.letter');
         // ADR-433 (workshop PRC-007): district PIC rotation and timer settings.
         Route::prefix('tetapan')->name('settings.')->middleware('perancang.permission:perancang.settings.manage')->group(function (): void {
             Route::get('/', [PerancangSettingsController::class, 'index'])->name('index');
@@ -182,8 +195,8 @@ Route::middleware(['auth', 'bangunan.access'])->prefix('bangunan')->name('bangun
     Route::get('/applications/{application}', [BangunanApplicationController::class, 'show'])->name('show');
     Route::post('/applications/{application}/transition', [BangunanApplicationController::class, 'transition'])->name('transition');
     // Workshop PRC-003: PKM link and Borang B.
-    Route::post('/applications/{application}/pkm', [\App\Http\Controllers\BangunanKmController::class, 'link'])->name('pkm-link');
-    Route::post('/applications/{application}/borang-b', [\App\Http\Controllers\BangunanKmController::class, 'borangB'])->name('borang-b');
+    Route::post('/applications/{application}/pkm', [BangunanKmController::class, 'link'])->name('pkm-link');
+    Route::post('/applications/{application}/borang-b', [BangunanKmController::class, 'borangB'])->name('borang-b');
     Route::get('/document-catalogue/{type}', [BangunanDocumentCatalogueController::class, 'edit'])->name('document-catalogue.edit');
     Route::post('/document-catalogue/{type}', [BangunanDocumentCatalogueController::class, 'publish'])->name('document-catalogue.publish');
     Route::get('/applications/{application}/documents', [BangunanDocumentController::class, 'index'])->name('documents.index');
@@ -236,14 +249,14 @@ Route::middleware(['auth', 'landskap.access'])->prefix('landskap')->name('landsk
 
 // Workshop Wave 3 (LSK-001 / LSK-002): department referrals. Permission and district checks live in the service.
 Route::middleware('auth')->prefix('rujukan')->name('referrals.')->group(function (): void {
-    Route::get('/', [\App\Http\Controllers\ReferralController::class, 'index'])->name('index');
-    Route::post('/permohonan/{application}', [\App\Http\Controllers\ReferralController::class, 'store'])->whereUlid('application')
+    Route::get('/', [ReferralController::class, 'index'])->name('index');
+    Route::post('/permohonan/{application}', [ReferralController::class, 'store'])->whereUlid('application')
         ->middleware('throttle:30,1')->name('store');
-    Route::post('/permohonan/{application}/abaikan', [\App\Http\Controllers\ReferralController::class, 'dismiss'])->whereUlid('application')->name('dismiss');
-    Route::get('/{referral}', [\App\Http\Controllers\ReferralController::class, 'show'])->whereUlid('referral')->name('show');
-    Route::post('/{referral}/ambil', [\App\Http\Controllers\ReferralController::class, 'take'])->whereUlid('referral')->name('take');
-    Route::post('/{referral}/jawab', [\App\Http\Controllers\ReferralController::class, 'reply'])->whereUlid('referral')->middleware('throttle:30,1')->name('reply');
-    Route::post('/{referral}/tarik-balik', [\App\Http\Controllers\ReferralController::class, 'withdraw'])->whereUlid('referral')->name('withdraw');
+    Route::post('/permohonan/{application}/abaikan', [ReferralController::class, 'dismiss'])->whereUlid('application')->name('dismiss');
+    Route::get('/{referral}', [ReferralController::class, 'show'])->whereUlid('referral')->name('show');
+    Route::post('/{referral}/ambil', [ReferralController::class, 'take'])->whereUlid('referral')->name('take');
+    Route::post('/{referral}/jawab', [ReferralController::class, 'reply'])->whereUlid('referral')->middleware('throttle:30,1')->name('reply');
+    Route::post('/{referral}/tarik-balik', [ReferralController::class, 'withdraw'])->whereUlid('referral')->name('withdraw');
 });
 
 // ADR-433 (workshop OSC-001 / PRC-007): OSC register of every development application and PKM activation.

@@ -57,6 +57,12 @@ class User extends Authenticatable
             && app(CorePermissionService::class)->userCan($this, 'kejuruteraan.ljup.'.$action, $this->department_id, 'LJUP');
     }
 
+    /** KEJ-001: confirm LJUP decisions and issue or revoke signed letters (ADR-392 separation of duties). */
+    public function canDecideLjup(): bool
+    {
+        return $this->canPerformLjup('decide');
+    }
+
     public function canAccessKejuruteraan(): bool
     {
         return $this->canPerformLjup('access') || $this->canPerformEngineering('access', 'PKT') || $this->canPerformEngineering('access', 'PKP');
@@ -205,11 +211,16 @@ class User extends Authenticatable
             'PKM' => $this->canAccessPkm(),
             'PL' => $application->responsible_department_id === 'JLAND' && $this->canAccessLandskap(),
             'PKT', 'PKP' => $application->responsible_department_id === 'JKEJ' && $this->canPerformEngineering('access', $application->application_type_id),
+            'LJUP' => $application->responsible_department_id === 'JKEJ' && $this->canPerformLjup('access'),
             default => $application->responsible_department_id === 'JBANG' && $this->canPerformBangunan('access', $application->application_type_id),
         };
 
         if (! $canAccess) {
             return false;
+        }
+        if ($application->application_type_id === 'LJUP') {
+            // Same district rule as the LJUP workspace: unlocated applications stay visible.
+            return Application::query()->visibleToLjupOfficer($this)->whereKey($application->id)->exists();
         }
 
         if ($this->role === 'system_admin' || blank($this->district)) {
