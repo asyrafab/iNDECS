@@ -149,6 +149,7 @@ class DatabaseSeeder extends Seeder
         // After module seeders so Penolong Pengarah mirrors every department access grant (ADR-362).
         $this->call(LibrarySeeder::class);
         $this->call(OfficerTaskSeeder::class);
+        \App\Support\DepartmentReferralPermissions::apply(); // Workshop Wave 3: after every department's roles exist.
     }
 
     private function seedCorePermissions(): void

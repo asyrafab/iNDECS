@@ -56,6 +56,7 @@
     <div class="record-main">
         @include('partials.file-dossier-siblings')
 @include('partials.application-site-siblings')
+@include('referrals.partials.record-panel', ['application' => $application])
 <section class="content-card detail-card" id="ringkasan">
             <div class="card-heading"><h2>Ringkasan permohonan</h2></div>
             <dl class="detail-grid">

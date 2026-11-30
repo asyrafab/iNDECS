@@ -169,6 +169,9 @@ indicator uses one square = standalone application, two = linked pair, three = d
   district PIC by rotation, creates their task and starts the working-day timer. Never
   number files or assign PICs elsewhere. `/osc/permohonan` is read-only across all
   departments and never grants department access.
+- ADR-434 (workshop Wave 3): ask another department through `DepartmentReferralService`
+  only. The receiving department sees a read-only summary under its own district rule,
+  never the full record. `ReferralDetector` only alerts; never auto-send a referral.
 
 - ADR-432 (workshop Wave 1): `PkmDetailFields` is the one definition of the optional
   PKM detail sections, add-ons and Penyerahan Hak rules; extend it rather than adding

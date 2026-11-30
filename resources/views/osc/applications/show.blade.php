@@ -95,6 +95,7 @@
         </dl>
     </section>
 
+    @include('referrals.partials.record-panel', ['application' => $application])
     <section class="content-card detail-card">
         <div class="card-heading"><div><span class="eyebrow">Jejak audit</span><h2>Sejarah peringkat</h2></div></div>
         <div class="table-wrap">

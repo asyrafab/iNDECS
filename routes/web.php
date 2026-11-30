@@ -210,6 +210,18 @@ Route::middleware(['auth', 'landskap.access'])->prefix('landskap')->name('landsk
     Route::get('/applications/{application}/documents/files/{document}', [LandskapDocumentController::class, 'download'])->name('documents.download');
 });
 
+// Workshop Wave 3 (LSK-001 / LSK-002): department referrals. Permission and district checks live in the service.
+Route::middleware('auth')->prefix('rujukan')->name('referrals.')->group(function (): void {
+    Route::get('/', [\App\Http\Controllers\ReferralController::class, 'index'])->name('index');
+    Route::post('/permohonan/{application}', [\App\Http\Controllers\ReferralController::class, 'store'])->whereUlid('application')
+        ->middleware('throttle:30,1')->name('store');
+    Route::post('/permohonan/{application}/abaikan', [\App\Http\Controllers\ReferralController::class, 'dismiss'])->whereUlid('application')->name('dismiss');
+    Route::get('/{referral}', [\App\Http\Controllers\ReferralController::class, 'show'])->whereUlid('referral')->name('show');
+    Route::post('/{referral}/ambil', [\App\Http\Controllers\ReferralController::class, 'take'])->whereUlid('referral')->name('take');
+    Route::post('/{referral}/jawab', [\App\Http\Controllers\ReferralController::class, 'reply'])->whereUlid('referral')->middleware('throttle:30,1')->name('reply');
+    Route::post('/{referral}/tarik-balik', [\App\Http\Controllers\ReferralController::class, 'withdraw'])->whereUlid('referral')->name('withdraw');
+});
+
 // ADR-433 (workshop OSC-001 / PRC-007): OSC register of every development application and PKM activation.
 // Permission checks live in the controller so the register does not depend on meeting access.
 Route::middleware('auth')->prefix('osc/permohonan')->name('osc.applications.')->group(function (): void {

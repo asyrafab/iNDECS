@@ -2123,3 +2123,21 @@ html[data-amira-entrance="pending"] [data-amira-entrance] .amira-counter-compose
 
 .application-reference { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); max-width: 100%; overflow-wrap: anywhere; }
 .application-reference > small { font-size: var(--font-size-sm); }
+
+/* Workshop Wave 3 (LSK-001 / LSK-002): department referrals. */
+.nav-count { display: inline-grid; min-width: 20px; height: 20px; margin-left: auto; padding: 0 var(--space-1); place-items: center; background: var(--color-accent); color: var(--color-surface); font-size: var(--font-size-xs); font-weight: 700; }
+.referral-alert p { margin: var(--space-1) 0 var(--space-3); }
+.referral-source { display: block; }
+.referral-alert-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.referral-list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.referral-item { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; border-top: var(--rule-hair) solid var(--color-rule-soft); }
+.referral-item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.referral-status { font-size: var(--font-size-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-neutral-700); }
+.referral-status-dijawab { color: var(--color-text); }
+.referral-reason, .referral-comments { margin: 0; white-space: pre-line; }
+.referral-reply { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border-left: var(--rule-strong) solid var(--color-accent); background: var(--color-bg); }
+.referral-send summary { cursor: pointer; font-weight: 600; }
+.referral-send form { margin-top: var(--space-3); }
+.referral-detected { display: block; color: var(--status-critical-text); font-size: var(--font-size-xs); }
+.referral-take { margin-bottom: var(--space-4); }
+.muted.block, small.block { display: block; }

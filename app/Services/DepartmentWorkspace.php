@@ -52,6 +52,11 @@ final class DepartmentWorkspace
         $meetings = $item('Daftar Mesyuarat', 'folder-open', $user->canAccessOsc() ? route('osc.meetings.index') : null, ['osc.*']);
         $meetings['active'] = $meetings['active'] && ! $request->routeIs('osc.applications.*');
         $work[] = $meetings;
+        $referrals = app(\App\Services\Referrals\DepartmentReferralService::class);
+        if ($referrals->canRespond($user)) {
+            // Workshop LSK-001: counts referrals to the user's own department, whatever workspace is open.
+            $work[] = $item('Rujukan jabatan', 'messages-square', route('referrals.index'), ['referrals.*']) + ['count' => $referrals->openCount($user)];
+        }
         if ($user->canPerformOsc('osc.applications.view')) {
             // ADR-433: OSC-only extra; department officers without the permission keep the common menu.
             $work[] = $item('Daftar permohonan OSC', 'files', route('osc.applications.index'), ['osc.applications.*']);

@@ -112,9 +112,11 @@ every record with open space); Bangunan technical notes, plus the conditions of 
 it: perlebaran jalan, pelebaran jalan, pokok, tebang, penebangan, ubah tanam, pindah tanam,
 landskap, rizab hijau, kawasan lapang. When a match is found and no referral to Landskap is open,
 and neither a reply nor a dismissal covers the same matched text (fingerprint), the record shows a red "Perlu rujukan Landskap" alert listing the words, with
-"Rujuk kepada Landskap" (prefilled reason) and "Abaikan" (recorded with the officer's name). The
-alert also counts on the owning department's dashboard. Detection runs when the record page is
-shown; no background job.
+"Rujuk kepada Landskap" (prefilled reason) and "Abaikan" (recorded with the officer's name). Detection
+runs when the record page is shown; no background job. *(Builder's calls while building: the alert
+shows only while the application is in progress, because about half of imported PKMs carry
+standard KM conditions mentioning pokok or pelebaran jalan; the dashboard alert count is left
+out, because counting would mean scanning every record on each dashboard load.)*
 
 **Reports.** The OSC register and Excel export gain "Rujukan Landskap" status columns.
 

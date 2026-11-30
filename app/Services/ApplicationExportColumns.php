@@ -61,6 +61,11 @@ final class ApplicationExportColumns
                 'base_file_reference' => 'No. fail induk', 'activated_at' => 'Tarikh diaktifkan OSC',
                 'timer_working_days' => 'Tempoh sasaran (hari bekerja)',
             ]) + $this->fields('pkm.', ['permission_category' => 'Kategori KM (PKM)', 'additional_applications_text' => 'Tambahan permohonan (PKM)']);
+            // Workshop LSK-001 (Wave 3): department referrals.
+            $groups['Rujukan jabatan'] = [
+                'referral_jland' => ['label' => 'Rujukan Landskap', 'referral' => 'JLAND'],
+                'referrals' => ['label' => 'Rujukan jabatan (semua)', 'dataset' => 'referrals'],
+            ];
         }
         if ($department === 'perancang') {
             $groups['Borang Perancang'] = $this->fields('pkm.', [
@@ -213,6 +218,9 @@ final class ApplicationExportColumns
             if (in_array($root, ['sites', 'lots', 'assignee', 'responsibleDepartment', 'developmentCase', 'pkm', 'bangunan', 'landscape', 'earthworks', 'drainage', 'legacyBuilding'], true)) {
                 $relations[] = $root;
             }
+            if (isset($column['referral'])) {
+                $relations[] = 'referrals';
+            }
             if (isset($column['party_role']) || ($column['dataset'] ?? '') === 'parties') {
                 $relations[] = 'applicationParties';
             }
@@ -223,7 +231,7 @@ final class ApplicationExportColumns
                 'pkm_neighbour_notices' => ['pkm.neighbourNotices'], 'pkm_issues' => ['pkm.issues'],
                 'pkm_conditions' => ['pkm.conditions'],
                 'ljup' => ['ljup'], 'documents' => ['documents.documentType', 'documents.uploader', 'documents.verifier'],
-                'stageHistory' => ['stageHistory.actor'], 'legacy_ccc' => ['legacyBuilding.ccc'], default => [],
+                'stageHistory' => ['stageHistory.actor'], 'referrals' => ['referrals.toDepartment', 'referrals.replier'], 'legacy_ccc' => ['legacyBuilding.ccc'], default => [],
             });
         }
 
@@ -244,6 +252,16 @@ final class ApplicationExportColumns
             }
 
             return $sites->map(fn ($site) => ($sites->count() > 1 ? $site->development_address.': ' : '').$site->electoralAreaLabel($column['electoral_area']))->implode("\n");
+        }
+        if (isset($column['referral'])) {
+            $latest = $application->referrals->where('to_department_id', $column['referral'])->sortByDesc('created_at')->first();
+            if ($latest === null) {
+                return '';
+            }
+
+            return $latest->status === 'dijawab'
+                ? 'Dijawab: '.$latest->positionLabel().' ('.$latest->replied_at?->timezone('Asia/Kuala_Lumpur')->format('d/m/Y').')'
+                : $latest->statusLabel().' (dirujuk '.$latest->created_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y').')';
         }
         if (isset($column['party_role'])) {
             $roles = match ($column['party_role']) {
@@ -273,6 +291,11 @@ final class ApplicationExportColumns
                 'pkm_issues' => $application->pkm?->issues->map(fn ($iss) => $iss->only(['issue_category', 'subject_or_agency', 'description', 'charge_amount']))->all(),
                 'pkm_conditions' => $application->pkm?->conditions->map(fn ($c) => $c->only(['source', 'condition_number', 'condition_text']))->all(),
                 'ljup' => $application->ljup?->only(['lighting_types']),
+                'referrals' => $application->referrals->sortBy('created_at')->map(fn ($referral) => [
+                    'to' => $referral->toDepartment?->name, 'date' => $referral->created_at?->toIso8601String(), 'reason' => $referral->reason,
+                    'status' => $referral->statusLabel(), 'position' => $referral->positionLabel(), 'comments' => $referral->comments,
+                    'replied_by' => $referral->replier?->name, 'replied_at' => $referral->replied_at?->toIso8601String(),
+                ])->values()->all(),
                 'legacy_ccc' => $application->legacyBuilding?->ccc->map(fn ($ccc) => ['link_status' => $ccc->link_status, 'source' => $ccc->source_payload])->all(),
                 'documents' => $application->documents->map(fn ($document) => [
                     'name' => $document->original_name, 'type' => $document->documentType?->name,

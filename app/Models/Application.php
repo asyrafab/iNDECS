@@ -164,6 +164,12 @@ class Application extends Model
         return $this->hasOne(ImportedBuildingRecord::class);
     }
 
+    /** Workshop LSK-001 (Wave 3): referrals of this application to other departments. */
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(DepartmentReferral::class);
+    }
+
     public function pkm(): HasOne
     {
         return $this->hasOne(PkmApplication::class);
