@@ -95,10 +95,11 @@ class PublicPortalTest extends TestCase
             ->assertSee('Belum ada fail')->assertDontSee('data-section="active"', false);
     }
 
-    public function test_unverified_home_shows_alert_amira_and_verify_notice(): void
+    // ADR-415: AMIRA stays calm before verification; only an application returned for amendment turns it to alert.
+    public function test_unverified_home_shows_verify_notice_with_calm_amira(): void
     {
         $this->actingAs($this->applicant(verified: false))->get(route('portal.home'))->assertOk()
-            ->assertSee('data-mood="alert"', false)
+            ->assertSee('data-mood="calm"', false)->assertDontSee('data-mood="alert"', false)
             ->assertSee('Sahkan emel anda untuk mula menyediakan permohonan.')
             ->assertSee('Sahkan emel anda sebelum memulakan draf.');
     }
@@ -110,12 +111,13 @@ class PublicPortalTest extends TestCase
             ->assertSee('Draf · PKM')->assertSee('Belum dihantar kepada MBSP')->assertSee('Rumah di Lot 101');
     }
 
-    public function test_draft_editor_uses_counter_and_amira_is_happy_after_save(): void
+    // ADR-415: saving does not change AMIRA's mood; it stays calm.
+    public function test_draft_editor_uses_counter_and_amira_stays_calm_after_save(): void
     {
         $this->actingAs($this->applicant())->get(route('portal.drafts.create'))->assertOk()
             ->assertSee('class="counter"', false)->assertSee('data-mood="calm"', false);
         $this->followingRedirects()->post(route('portal.drafts.store'), $this->data())->assertOk()
-            ->assertSee('class="counter"', false)->assertSee('data-mood="happy"', false);
+            ->assertSee('class="counter"', false)->assertSee('data-mood="calm"', false)->assertDontSee('data-mood="happy"', false);
     }
 
     public function test_public_library_documents_appear_for_their_type_and_download(): void
