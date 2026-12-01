@@ -93,6 +93,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/payments/{payment}/staging', [PortalCheckPaymentController::class, 'staging'])->whereUlid('payment')->name('payments.staging');
         Route::post('/payments/{payment}/staging/confirm', [PortalCheckPaymentController::class, 'confirmStaging'])->whereUlid('payment')->middleware('throttle:10,1')->name('payments.staging.confirm');
         // Applicant-safe AIRS check results and the applicant's own evidence documents.
+        // PRC-001 Part 2: the holding party releases an issued letter to the other party (final).
+        Route::post('/drafts/{draft}/surat/{letter}/lepas', [PortalLetterController::class, 'release'])
+            ->whereUlid(['draft', 'letter'])->middleware('throttle:10,1')->name('letters.release');
         // KEJ-001: issued decision letters and signed plans for the draft's owner.
         Route::get('/drafts/{draft}/surat/{letter}/{document?}', [PortalLetterController::class, 'download'])
             ->whereUlid(['draft', 'letter'])->where('document', '[0-9]+')->middleware('throttle:30,1')->name('letters.download');

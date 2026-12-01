@@ -10,7 +10,7 @@ use App\Models\DraftParty;
 use App\Models\User;
 use App\Services\Portal\CompanyService;
 use App\Services\Portal\DraftAccess;
-use Tests\Feature\Kejuruteraan\BuildsHandedOverLjup;
+use Tests\Feature\Kejuruteraan\BuildsIssuableLjup;
 
 /**
  * PRC-001 Part 2 fixture: PSP "Perunding" registers an LJUP draft (created by its handler) and developer "Pemaju"
@@ -18,7 +18,7 @@ use Tests\Feature\Kejuruteraan\BuildsHandedOverLjup;
  */
 trait BuildsTwoCompanyDraft
 {
-    use BuildsHandedOverLjup;
+    use BuildsIssuableLjup;
 
     protected Company $psp;
 

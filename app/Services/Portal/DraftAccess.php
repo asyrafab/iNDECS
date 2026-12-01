@@ -9,9 +9,12 @@ use App\Models\ApplicantDraftDocument;
 use App\Models\ApplicationDocument;
 use App\Models\AuditLog;
 use App\Models\CheckPayment;
+use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\DraftHandler;
 use App\Models\DraftParty;
+use App\Models\IssuedLetter;
+use App\Models\OutputRelease;
 use App\Models\PaidCheckJourney;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -129,19 +132,70 @@ final class DraftAccess
         abort_unless($this->can($user, $draft, $ability), 403);
     }
 
-    /** Users who receive the draft's notices: the owner of a personal draft, or the company's admins and handlers. */
+    /**
+     * Users who receive the issued-letter notice: the owner of a personal draft, otherwise the holding party's
+     * admins and handlers (Part 2: the PSP holds the approved outputs).
+     */
     public function holders(ApplicantDraft $draft): Collection
     {
         if ($draft->company_id === null) {
             return User::query()->whereKey($draft->user_id)->get();
         }
-        $active = CompanyMember::query()->where('company_id', $draft->company_id)->where('status', 'active')
-            ->whereHas('company', fn ($q) => $q->where('status', 'active'));
-        $ids = (clone $active)->where('role', 'admin')->pluck('user_id')
-            ->merge((clone $active)->whereIn('user_id', DraftHandler::query()->where('draft_id', $draft->id)->select('user_id'))->pluck('user_id'))
-            ->unique();
 
-        return User::query()->whereIn('id', $ids)->orderBy('id')->get();
+        return $this->companyPeople($draft, (string) $this->holdingCompanyId($draft));
+    }
+
+    /**
+     * PRC-001 Part 2: who holds issued letters and signed plans — the PSP on the draft (registering or assigned);
+     * otherwise the registering company; null for a personal draft, whose owner holds them.
+     */
+    public function holdingCompanyId(ApplicantDraft $draft): ?string
+    {
+        if ($draft->company_id === null) {
+            return null;
+        }
+        $assigned = $this->assignedCompanyId($draft);
+        if ($assigned !== null) {
+            $types = Company::query()->whereIn('id', [$draft->company_id, $assigned])->pluck('type', 'id');
+            foreach ([$draft->company_id, $assigned] as $companyId) {
+                if (($types[$companyId] ?? null) === 'psp') {
+                    return $companyId;
+                }
+            }
+        }
+
+        return $draft->company_id;
+    }
+
+    /** The active party on the draft that does not hold the outputs, if any. */
+    public function otherPartyId(ApplicantDraft $draft): ?string
+    {
+        $assigned = $this->assignedCompanyId($draft);
+        if ($assigned === null) {
+            return null;
+        }
+
+        return $this->holdingCompanyId($draft) === $assigned ? $draft->company_id : $assigned;
+    }
+
+    /** The user is on the holding side: the owner of a personal draft, or the holding company's admin or handler. */
+    public function holdsOutputs(User $user, ApplicantDraft $draft): bool
+    {
+        $context = $this->context($user, $draft);
+
+        return $context !== null && ($context['side'] === 'owner' || $context['company_id'] === $this->holdingCompanyId($draft));
+    }
+
+    /** The holding side downloads; the other party only after this letter was released to its company. */
+    public function canDownloadOutput(User $user, ApplicantDraft $draft, IssuedLetter $letter): bool
+    {
+        if ($this->holdsOutputs($user, $draft)) {
+            return true;
+        }
+        $companyId = $this->actingCompanyId($user, $draft);
+
+        return $companyId !== null
+            && OutputRelease::query()->where('issued_letter_id', $letter->id)->where('released_to_company_id', $companyId)->exists();
     }
 
     /** One company's people on the draft: its active admins and its handlers who are still active members. */
