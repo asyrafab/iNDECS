@@ -6,6 +6,7 @@ namespace App\Services\Precheck;
 
 use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
+use App\Models\Company;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -51,6 +52,10 @@ final class DraftDocumentPlacer
                 return true;
             }
             $current = $this->currentFiles($draft, $winner['code']);
+            // PRC-001: the assigned company's file never displaces the registering company's.
+            if (! self::mayReplace($draft, $document->company_id, $current)) {
+                return false;
+            }
             $newest = end($current) ?: null;
             // Never displace a file the applicant placed or confirmed.
             if ($newest !== null && ($newest->sort_source !== 'auto' || $newest->confirmed_at !== null || (int) $newest->sort_score >= $winner['score'])) {
@@ -80,10 +85,34 @@ final class DraftDocumentPlacer
                     throw ValidationException::withMessages(['file' => $message]);
                 }
             } else {
-                self::supersede($this->currentFiles($draft, $itemCode));
+                $current = $this->currentFiles($draft, $itemCode);
+                if (! self::mayReplace($draft, $document->company_id, $current)) {
+                    throw ValidationException::withMessages(['file' => self::filledMessage($draft)]);
+                }
+                self::supersede($current);
             }
             $this->move($draft, $document, $itemCode, $typeId, $source, null);
         });
+    }
+
+    /**
+     * PRC-001: a single-file item's current files may be replaced by the registering side (which owns the submission;
+     * for a personal draft both company ids are null), or by the company that owns every one of them.
+     *
+     * @param  list<ApplicantDraftDocument>  $current
+     */
+    public static function mayReplace(ApplicantDraft $draft, ?string $incomingCompanyId, array $current): bool
+    {
+        if ($incomingCompanyId === $draft->company_id) {
+            return true;
+        }
+
+        return collect($current)->every(fn (ApplicantDraftDocument $file) => $file->company_id === $incomingCompanyId);
+    }
+
+    public static function filledMessage(ApplicantDraft $draft): string
+    {
+        return 'Dokumen ini telah diisi oleh '.Company::query()->whereKey($draft->company_id)->value('name').'.';
     }
 
     /** Why a multi-file item cannot take this file now (checked under the draft lock), or null. */

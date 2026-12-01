@@ -31,6 +31,10 @@ final class DraftPrefiller
             if ($draft === null || ! PaidCheckJourneyService::draftEditable($draft)) {
                 return false;
             }
+            // PRC-001: the particulars belong to the registering company; the assigned company's files never fill them.
+            if ($draft->company_id !== null && $document->company_id !== $draft->company_id) {
+                return false;
+            }
             if ($draft->application_type_id !== 'LJUP') {
                 unset($found['lighting_types']);
             }

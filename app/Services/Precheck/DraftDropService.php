@@ -154,7 +154,8 @@ final class DraftDropService
         }
         $extension = in_array($extension, $rules['extensions'], true) ? $extension : $rules['extensions'][0];
 
-        [$document, $read] = DB::transaction(function () use ($owner, $draft, $path, $name, $extension, $mime, $sha): array {
+        $companyId = app(DraftAccess::class)->actingCompanyId($owner, $draft); // PRC-001: the uploader's company
+        [$document, $read] = DB::transaction(function () use ($owner, $draft, $path, $name, $extension, $mime, $sha, $companyId): array {
             ApplicantDraft::query()->whereKey($draft->id)->lockForUpdate()->firstOrFail();
             $inbox = "drafts/{$draft->id}/inbox";
             $read = ApplicantDraftDocument::query()->where('draft_id', $draft->id)->where('path', 'like', $inbox.'/%')->count()
@@ -167,7 +168,7 @@ final class DraftDropService
                 $document = new ApplicantDraftDocument;
                 $document->forceFill(['draft_id' => $draft->id, 'item_code' => null, 'document_type_id' => null, 'sequence' => 0,
                     'original_name' => $name, 'path' => $stored, 'mime' => $mime, 'size_bytes' => filesize($path), 'sha256' => $sha,
-                    'uploaded_by' => $owner->id, 'precheck_status' => 'pending', 'scan_pending' => true])->save();
+                    'uploaded_by' => $owner->id, 'company_id' => $companyId, 'shared' => true, 'precheck_status' => 'pending', 'scan_pending' => true])->save();
 
                 return [$document, $read];
             } catch (Throwable $e) {

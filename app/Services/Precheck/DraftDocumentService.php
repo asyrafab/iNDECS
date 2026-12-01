@@ -61,7 +61,9 @@ final class DraftDocumentService
 
         $extension = in_array(strtolower((string) $file->guessExtension()), $extensions, true) ? strtolower((string) $file->guessExtension()) : $extensions[0];
         $multi = $item['max_files'] > 1;
-        $document = DB::transaction(function () use ($owner, $draft, $itemCode, $file, $type, $sha, $extension, $sniffed, $multi, $item): ApplicantDraftDocument {
+        // PRC-001: the uploader's company (null on a personal draft); new uploads are shared with the other party.
+        $companyId = app(DraftAccess::class)->actingCompanyId($owner, $draft);
+        $document = DB::transaction(function () use ($owner, $draft, $itemCode, $file, $type, $sha, $extension, $sniffed, $multi, $item, $companyId): ApplicantDraftDocument {
             ApplicantDraft::query()->whereKey($draft->id)->lockForUpdate()->firstOrFail();
             // Re-checked under the draft lock: two tabs or a background sort may have added a file meanwhile.
             $placer = app(DraftDocumentPlacer::class);
@@ -72,6 +74,9 @@ final class DraftDocumentService
                 }
                 self::assertRoom(['max_files' => $item['max_files'], 'documents' => $current]);
             } else {
+                if (! DraftDocumentPlacer::mayReplace($draft, $companyId, $current)) {
+                    throw ValidationException::withMessages(['file' => DraftDocumentPlacer::filledMessage($draft)]);
+                }
                 DraftDocumentPlacer::supersede($current);
             }
             $sequence = (int) ApplicantDraftDocument::query()->where('draft_id', $draft->id)->where('item_code', $itemCode)->max('sequence') + 1;
@@ -85,7 +90,7 @@ final class DraftDocumentService
                 $document->forceFill(['draft_id' => $draft->id, 'item_code' => $itemCode, 'document_type_id' => $type->id,
                     'sequence' => $sequence, 'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'path' => $path,
                     'mime' => $sniffed, 'size_bytes' => $file->getSize(), 'sha256' => $sha,
-                    'uploaded_by' => $owner->id, 'precheck_status' => 'pending', 'sort_source' => 'manual'])->save();
+                    'uploaded_by' => $owner->id, 'company_id' => $companyId, 'shared' => true, 'precheck_status' => 'pending', 'sort_source' => 'manual'])->save();
 
                 return $document;
             } catch (Throwable $e) {
@@ -110,6 +115,7 @@ final class DraftDocumentService
     {
         $draft = $document->draft;
         $this->authorize($owner, $draft);
+        $this->assertOwnFile($owner, $document, 'Anda hanya boleh mengesahkan fail syarikat anda.');
         $item = collect($this->checklist->for($draft)['items'])->firstWhere('code', $document->item_code);
         if ($item === null || ! collect($item['documents'])->contains(fn (ApplicantDraftDocument $current) => $current->id === $document->id)) {
             throw ValidationException::withMessages(['file' => 'Dokumen ini bukan versi semasa.']);
@@ -129,6 +135,7 @@ final class DraftDocumentService
     {
         $draft = $document->draft;
         $this->authorize($owner, $draft);
+        $this->assertOwnFile($owner, $document, 'Anda hanya boleh meletakkan fail syarikat anda.');
         $checklist = $this->checklist->for($draft);
         if (! collect($checklist['unsorted'])->contains(fn (ApplicantDraftDocument $tray) => $tray->id === $document->id)) {
             throw ValidationException::withMessages(['file' => 'Fail ini sudah berada dalam senarai semak.']);
@@ -158,6 +165,7 @@ final class DraftDocumentService
     {
         $draft = $document->draft;
         $this->authorize($owner, $draft);
+        $this->assertOwnFile($owner, $document, 'Anda hanya boleh membuang fail syarikat anda.');
         $checklist = $this->checklist->for($draft);
         $inTray = collect($checklist['unsorted'])->contains(fn (ApplicantDraftDocument $tray) => $tray->id === $document->id);
         // One file of an item holding several (a multi-file item, or one whose limit was lowered) may be removed.
@@ -188,6 +196,15 @@ final class DraftDocumentService
                 $old->delete();
                 Storage::disk('local')->delete($path);
             });
+    }
+
+    /** PRC-001: the assigned company acts only on its own files; the registering side owns the submission and acts on any. */
+    private function assertOwnFile(User $user, ApplicantDraftDocument $document, string $message): void
+    {
+        $access = app(DraftAccess::class);
+        if ($access->side($user, $document->draft) === 'assigned' && $document->company_id !== $access->actingCompanyId($user, $document->draft)) {
+            abort(403, $message);
+        }
     }
 
     private function authorize(User $owner, ApplicantDraft $draft): void
