@@ -18,7 +18,8 @@
                 <div class="portal-dialog-head"><span class="eyebrow">Fail belum dipadankan</span><button class="icon-button" type="button" data-portal-close aria-label="Tutup butiran fail"><x-icon name="x" /></button></div>
                 <div class="precheck-item-head">
                     <div><h2 id="unsorted-title-{{ $file->id }}">@if ($file->scan_pending || $file->rejected_reason){{ $file->original_name }}@else<a href="{{ route('portal.drafts.documents.download', [$draft, $file]) }}">{{ $file->original_name }}</a>@endif</h2>
-                        @if ($file->rejected_reason)<p>{{ $file->rejected_reason }} Buang fail ini.</p>@elseif ($file->scan_pending)<p>Sedang diimbas untuk keselamatan.</p>@endif</div>
+                        @if ($file->rejected_reason)<p>{{ $file->rejected_reason }} Buang fail ini.</p>@elseif ($file->scan_pending)<p>Sedang diimbas untuk keselamatan.</p>@endif
+                        @include('public.drafts.partials.file-sharing')</div>
                     <span class="status-badge {{ $label->badgeClass() }}">{{ $label === \App\Enums\PrecheckLabel::Pending ? $label->value : 'Belum dipadankan' }}</span>
                 </div>
                 @if ($editable ?? true)

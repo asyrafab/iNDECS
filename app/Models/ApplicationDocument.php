@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
+    'draft_document_id',
+    'portal_company_id',
+    'portal_shared',
     'scan_status',
     'scanned_at',
     'application_id',
@@ -44,6 +47,12 @@ class ApplicationDocument extends Model
     public function documentType(): BelongsTo
     {
         return $this->belongsTo(DocumentType::class);
+    }
+
+    /** PRC-001 Part 2: the portal company that uploaded the file (null for personal or staff uploads). */
+    public function portalCompany(): BelongsTo
+    {
+        return $this->belongsTo(Company::class, 'portal_company_id');
     }
 
     public function uploader(): BelongsTo

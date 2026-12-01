@@ -2,7 +2,8 @@
 @section('title', $draft->exists ? 'Sambung draf' : 'Mulakan draf')
 @section('counter', '1')
 @section('content')
-@php($prefill = $draft->prefill_sources ?? [])
+{{-- PRC-001 Part 2: the assigned company reads the particulars; fill sources name the registering company's files. --}}
+@php($prefill = ($canEdit ?? true) ? ($draft->prefill_sources ?? []) : [])
     <x-portal-counter :board="$board" :draft="$draft" guide="Lengkapkan jenis permohonan, tajuk dan butiran projek, kemudian simpan draf. Senarai dokumen mengikut butiran projek anda; muat naik setiap dokumen untuk semakan awal percuma. Bayaran dan penghantaran rasmi belum dibuka."><x-slot:file>
     <div class="page-heading"><a class="back-link" href="{{ route('portal.home') }}"><x-icon name="arrow-left" />Kembali ke Fail saya</a><span class="eyebrow">Persediaan permohonan</span><h1>{{ $draft->exists ? 'Sambung draf' : 'Mulakan draf baharu' }}</h1><p>Simpan maklumat awal cadangan anda. Maklumat boleh dikemas kini kemudian.</p></div>
     @php($paidCheckOpen = $draft->exists && (config('airs.modules.'.$draft->application_type_id.'.enabled') ?? false) === true && \App\Services\PaidCheck\CheckPaymentService::feeSen() !== null)
@@ -42,14 +43,16 @@
         @endif
         @include('public.drafts.partials.lighting-types', ['showLighting' => old('application_type_id', $draft->application_type_id) === 'LJUP'])
         @include('public.drafts.partials.owner-lots', ['showOwnerLots' => old('application_type_id', $draft->application_type_id) === 'LJUP'])
-        @if ($editable ?? true)
+        @if (! ($canEdit ?? true))
+        <div class="form-actions"><div><a class="button button-secondary" href="{{ route('portal.home') }}">Kembali ke Fail saya</a></div><small>Butiran draf diisi oleh {{ $draft->company?->name }}. Syarikat anda boleh melihat butiran dan memuat naik dokumen sahaja.</small></div>
+        @elseif ($editable ?? true)
         <div class="form-actions"><div><button class="button button-primary" type="submit"><x-icon name="check" />Simpan draf</button><a class="button button-secondary" href="{{ route('portal.home') }}">Kembali ke Fail saya</a></div><small>@if($draft->exists)Versi {{ $draft->version }} · @endif Simpanan manual. Simpan sebelum meninggalkan halaman.</small></div>
         @else
         <div class="form-actions"><div><a class="button button-secondary" href="{{ route('portal.home') }}">Kembali ke Fail saya</a></div><small>Draf dikunci semasa semakan AIRS dan selepas penyerahan. Perubahan hanya dibenarkan dalam tempoh pindaan.</small></div>
         @endif
     </form>
     @unless ($draft->exists)</details>@endunless
-    @include('public.drafts.partials.remove')
+    @if ($canEdit ?? true)@include('public.drafts.partials.remove')@endif
     @if ($draft->exists && $draft->application_type_id === null)
         {{-- Guided start (ADR-414): no checklist, particulars or payment until the PSP confirms a type. --}}
         @include('public.drafts.partials.type-pending')

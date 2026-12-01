@@ -417,6 +417,8 @@ final class PaidCheckJourneyService
             'size_bytes' => $upload->size_bytes, 'checksum_sha256' => $upload->sha256, 'scan_status' => 'clean', 'scanned_at' => now(),
             'uploaded_by' => $upload->uploaded_by ?? $draft->user_id, 'uploaded_at' => now(), 'verification_status' => DocumentVerificationStatus::Pending,
             'is_current' => true, 'supersedes_id' => $previous?->id,
+            // PRC-001 Part 2: sharing carries over, so the submitted application keeps the registering company's choice.
+            'draft_document_id' => $upload->id, 'portal_company_id' => $upload->company_id, 'portal_shared' => (bool) $upload->shared,
         ]);
     }
 

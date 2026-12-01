@@ -128,7 +128,9 @@ final class PublicPortalController extends Controller
             'draft' => $draft,
             'types' => $this->types()->get(),
             'board' => $this->board->for($request->user(), justSaved: $request->session()->has('status'), focus: $draft),
-            'checklist' => app(DraftChecklist::class)->for($draft),
+            'checklist' => app(DraftChecklist::class)->forViewer($draft, $request->user()),
+            // PRC-001 Part 2: the assigned company reads the particulars; only the registering side edits them.
+            'canEdit' => app(DraftAccess::class)->can($request->user(), $draft, 'edit'),
             'checkResult' => ($journey = $draft->journey()->first()) ? app(ApplicantCheckPresenter::class)->for($journey, $request->user()) : null,
             'editable' => PaidCheckJourneyService::draftEditable($draft),
             // KEJ-001: issued letters only; pending or failed letters stay internal.

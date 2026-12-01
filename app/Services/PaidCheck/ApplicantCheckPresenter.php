@@ -44,7 +44,11 @@ final class ApplicantCheckPresenter
     {
         $case = ReviewCase::query()->where('application_id', $journey->application_id)->first();
         $versions = $case === null ? collect() : $case->versions()->orderBy('check_number')->get();
-        $checks = $versions->map(fn (ReviewVersion $version) => $this->check($journey, $case, $version))->values()->all();
+        // PRC-001 Part 2: evidence pointing at a file the viewer may not see is left out.
+        $hidden = $viewer === null ? [] : ApplicationDocument::query()->where('application_id', $journey->application_id)->get()
+            ->reject(fn (ApplicationDocument $document) => app(DraftAccess::class)->canSeeApplicationDocument($viewer, $journey->draft, $document))
+            ->modelKeys();
+        $checks = $versions->map(fn (ReviewVersion $version) => $this->check($journey, $case, $version, $hidden))->values()->all();
         // A running journey whose check never started (recorded as paid_check_start_failed) needs staff, not polling.
         $waitingFor = PaidCheckJourneyService::runningCheckNumber($journey);
         if ($waitingFor !== null && ! $versions->contains('check_number', $waitingFor)
@@ -83,7 +87,8 @@ final class ApplicantCheckPresenter
             ->pluck('name')->values()->all();
     }
 
-    private function check(PaidCheckJourney $journey, ReviewCase $case, ReviewVersion $version): array
+    /** @param  list<string>  $hidden  application document ids the viewer may not see */
+    private function check(PaidCheckJourney $journey, ReviewCase $case, ReviewVersion $version, array $hidden = []): array
     {
         $status = match ($version->status) {
             'COMPLETED' => 'completed',
@@ -106,7 +111,8 @@ final class ApplicantCheckPresenter
                         'title' => (string) ($finding['title'] ?? ''),
                         'status_label' => self::STATUS_LABELS[$finding['status'] ?? ''] ?? 'Akan disemak oleh pegawai',
                         'standard_comment' => $finding['standard_comment'] ?? null,
-                        'evidence' => collect($finding['evidence'] ?? [])->filter(fn ($evidence) => ! empty($evidence['source_document_id']))
+                        'evidence' => collect($finding['evidence'] ?? [])->filter(fn ($evidence) => ! empty($evidence['source_document_id'])
+                            && ! in_array((string) $evidence['source_document_id'], $hidden, true))
                             ->map(fn ($evidence) => ['document' => (string) ($evidence['document'] ?? ''), 'page' => $evidence['page'] ?? null,
                                 'document_id' => (string) $evidence['source_document_id']])->values()->all(),
                     ];

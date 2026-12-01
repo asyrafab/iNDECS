@@ -7,8 +7,10 @@ namespace App\Http\Controllers;
 use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
 use App\Models\ApplicationType;
+use App\Models\AuditLog;
 use App\Services\Intake\IntakeAnswers;
 use App\Services\PaidCheck\PaidCheckJourneyService;
+use App\Services\Portal\DocumentSharing;
 use App\Services\Portal\DraftAccess;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftDocumentService;
@@ -138,10 +140,18 @@ final class PortalDraftDocumentController extends Controller
 
     public function download(Request $request, string $draft, string $document): StreamedResponse
     {
-        $record = $this->document($this->draft($request, $draft), $document);
+        $owned = $this->draft($request, $draft);
+        $record = $this->document($owned, $document);
         // An unscanned or refused drop is never served back.
         abort_if($record->scan_pending || $record->rejected_reason !== null, 404);
+        // PRC-001 Part 2: a private file of the registering company does not exist for the assigned company.
+        $access = app(DraftAccess::class);
+        abort_unless($access->canSeeDocument($request->user(), $record), 404);
         abort_unless(Storage::disk('local')->exists($record->path), 404);
+        if ($access->side($request->user(), $owned) === 'assigned' && $record->company_id !== $access->actingCompanyId($request->user(), $owned)) {
+            AuditLog::query()->create(['auditable_type' => ApplicantDraftDocument::class, 'auditable_id' => $record->id, 'actor_id' => $request->user()->id,
+                'event' => 'draft_document_downloaded_by_party', 'after_values' => ['draft_id' => $owned->id], 'ip_address' => $request->ip()]);
+        }
 
         return Storage::disk('local')->download($record->path, $record->original_name, [
             'Content-Type' => $record->mime, 'X-Content-Type-Options' => 'nosniff',
@@ -153,9 +163,21 @@ final class PortalDraftDocumentController extends Controller
     {
         $owned = $this->draft($request, $draft);
 
-        return view('public.drafts.partials.checklist', ['draft' => $owned, 'checklist' => $this->checklist->for($owned),
+        return view('public.drafts.partials.checklist', ['draft' => $owned, 'checklist' => $this->checklist->forViewer($owned, $request->user()),
             'editable' => PaidCheckJourneyService::draftEditable($owned),
             'checkResult' => $owned->journey()->exists() ? true : null]);
+    }
+
+    /** PRC-001 Part 2: the registering company shares one of its own files with the other party, or makes it private. */
+    public function sharing(Request $request, DocumentSharing $sharing, string $draft, string $document): RedirectResponse
+    {
+        $owned = $this->draft($request, $draft);
+        $record = $this->document($owned, $document);
+        $shared = $request->boolean('shared');
+        $sharing->set($request->user(), $record, $shared);
+
+        return redirect()->to(route('portal.drafts.edit', $owned).'#dokumen')
+            ->with('status', $shared ? 'Fail dikongsi dengan pihak lain.' : 'Fail dijadikan peribadi. Salinan yang telah dimuat turun tidak ditarik balik.');
     }
 
     private function draft(Request $request, string $id): ApplicantDraft

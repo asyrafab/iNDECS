@@ -2,7 +2,7 @@
     <div class="technical-plan-head"><h4><x-icon name="file-text" />Pelan & dokumen</h4><span class="muted">Semakan {{ $check['number'] }}</span><button type="button" class="button button-ghost button-small" data-review-split-reset hidden>Tetapan lebar asal</button></div>
     @if ($check['documents'] !== [])
         <label class="field"><span>Dokumen bagi semakan ini</span><select data-review-document aria-controls="technical-document-{{ $check['number'] }}">
-            @foreach ($check['documents'] as $document)<option value="{{ $document['id'] }}" data-document-url="{{ $document['url'] }}">{{ $document['name'] }} · versi {{ $document['revision'] }}</option>@endforeach
+            @foreach ($check['documents'] as $document)<option value="{{ $document['id'] }}" data-document-url="{{ $document['url'] }}">{{ $document['name'] }} · versi {{ $document['revision'] }}@if ($document['company'] ?? null) · {{ $document['company'] }}@endif</option>@endforeach
         </select></label>
         <div class="technical-plan-page" data-review-page-controls hidden><label class="field"><span>Halaman (PDF)</span><input type="number" min="1" max="99999" value="1" data-review-document-page></label><button type="button" class="button button-secondary button-small" data-review-go-page>Papar halaman</button></div>
         <p class="muted technical-plan-caption" data-review-document-caption role="status" aria-live="polite">Pilih pautan bukti untuk melihat halaman yang dirujuk.</p>

@@ -78,6 +78,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::post('/drafts/{draft}/documents/{document}/assign', [PortalDraftDocumentController::class, 'assign'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.assign');
         Route::delete('/drafts/{draft}/documents/{document}', [PortalDraftDocumentController::class, 'remove'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.remove');
         Route::post('/drafts/{draft}/documents/{code}', [PortalDraftDocumentController::class, 'store'])->whereUlid('draft')->where('code', '[a-z][a-z0-9_]{0,35}')->middleware('throttle:20,1')->name('drafts.documents.store');
+        Route::post('/drafts/{draft}/documents/{document}/kongsi', [PortalDraftDocumentController::class, 'sharing'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.sharing');
         Route::post('/drafts/{draft}/documents/{document}/confirm', [PortalDraftDocumentController::class, 'confirm'])->whereUlid(['draft', 'document'])->middleware('throttle:30,1')->name('drafts.documents.confirm');
         Route::get('/drafts/{draft}/documents/{document}', [PortalDraftDocumentController::class, 'download'])->whereUlid(['draft', 'document'])->name('drafts.documents.download');
         Route::get('/drafts/{draft}/checklist', [PortalDraftDocumentController::class, 'checklist'])->whereUlid('draft')->middleware('throttle:60,1')->name('drafts.checklist');

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\Models\ApplicantDraft;
+use App\Models\ApplicantDraftDocument;
+use App\Models\ApplicationDocument;
 use App\Models\AuditLog;
 use App\Models\CheckPayment;
 use App\Models\CompanyMember;
@@ -58,6 +60,29 @@ final class DraftAccess
     public function actingCompanyId(User $user, ApplicantDraft $draft): ?string
     {
         return $this->context($user, $draft)['company_id'] ?? null;
+    }
+
+    /** PRC-001 Part 2: the assigned company sees shared files and its own; everyone else who can open the draft sees all. */
+    public function canSeeDocument(User $user, ApplicantDraftDocument $document): bool
+    {
+        $draft = $document->draft;
+        $context = $draft === null ? null : $this->context($user, $draft);
+        if ($context === null) {
+            return false;
+        }
+
+        return $context['side'] !== 'assigned' || $document->shared || $document->company_id === $context['company_id'];
+    }
+
+    /** The same rule for a submitted application's documents, on the flags carried over from the draft. */
+    public function canSeeApplicationDocument(User $user, ApplicantDraft $draft, ApplicationDocument $document): bool
+    {
+        $context = $this->context($user, $draft);
+        if ($context === null) {
+            return false;
+        }
+
+        return $context['side'] !== 'assigned' || $document->portal_shared || $document->portal_company_id === $context['company_id'];
     }
 
     /** The company whose assignment to the draft is active (accepted), if any. */

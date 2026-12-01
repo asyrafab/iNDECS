@@ -37,7 +37,8 @@ final class ContextBuilder
         $sources = $this->library->search($question->body, $draft?->application_type_id, (int) config('amira.sources', 4));
         $checklist = [];
         if ($draft !== null) {
-            foreach (array_slice($this->checklists->for($draft)['items'], 0, 50) as $item) {
+            // PRC-001 Part 2: only the files this user may see (the assigned company never gets private file names).
+            foreach (array_slice($this->checklists->forViewer($draft, $conversation->user)['items'], 0, 50) as $item) {
                 $checklist[] = ['name' => mb_substr($item['name'], 0, 255), 'required' => (bool) $item['is_required'],
                     'label' => $item['label']->value, 'guidance' => $item['guidance'] !== null ? mb_substr($item['guidance'], 0, 2000) : null,
                     'file' => $item['document'] !== null ? mb_substr((string) $item['document']->original_name, 0, 255) : null];
@@ -89,12 +90,13 @@ final class ContextBuilder
      */
     public function files(AmiraConversation $conversation): array
     {
-        $owned = ApplicantDraft::query()->accessibleBy(User::query()->findOrFail($conversation->user_id));
+        $viewer = User::query()->findOrFail($conversation->user_id);
+        $owned = ApplicantDraft::query()->accessibleBy($viewer);
         $drafts = (clone $owned)->with('applicationType')->orderByDesc('updated_at')->orderByDesc('id')->limit(20)->get();
         $zone = (string) config('app.display_timezone', 'Asia/Kuala_Lumpur');
 
-        return ['total' => (clone $owned)->count(), 'drafts' => $drafts->values()->map(function (ApplicantDraft $draft, int $i) use ($zone): array {
-            $list = $this->checklists->for($draft);
+        return ['total' => (clone $owned)->count(), 'drafts' => $drafts->values()->map(function (ApplicantDraft $draft, int $i) use ($zone, $viewer): array {
+            $list = $this->checklists->forViewer($draft, $viewer);
             $outstanding = array_values(array_filter($list['items'], fn (array $item) => $item['is_required'] && $item['label'] !== PrecheckLabel::Attached));
 
             return ['ref' => 'D'.($i + 1), 'type' => (string) $draft->application_type_id,

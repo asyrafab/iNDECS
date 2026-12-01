@@ -170,13 +170,15 @@ final class OfficerCheckPresenter
         $manifest = SystemConfigSnapshot::query()->where('review_version_id', $version->id)->first()?->config_json['document_manifest'] ?? [];
         $documents = ApplicationDocument::query()->where('application_id', $case->application_id)
             ->whereIn('id', array_column($manifest, 'id'))->where('scan_status', 'clean')
-            ->whereIn('mime_type', ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])->get()->keyBy('id');
+            ->whereIn('mime_type', ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])->with('portalCompany:id,name')->get()->keyBy('id');
 
         return collect($manifest)->filter(fn ($entry) => isset($entry['id'], $entry['sha256'])
             && $documents->has($entry['id']) && hash_equals($entry['sha256'], $documents[$entry['id']]->checksum_sha256))
             ->map(fn ($entry) => [
                 'id' => $entry['id'], 'name' => $documents[$entry['id']]->original_name,
                 'revision' => $documents[$entry['id']]->revision_number,
+                // PRC-001 Part 2: officers see every file, with the portal company that uploaded it.
+                'company' => $documents[$entry['id']]->portalCompany?->name,
                 'url' => route('kejuruteraan.documents.show', [$case->application_id, $entry['id']]),
             ])->unique('id')->values()->all();
     }

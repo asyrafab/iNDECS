@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ApplicantDraft;
 use App\Models\ApplicationDocument;
+use App\Models\AuditLog;
 use App\Models\PaidCheckJourney;
 use App\Services\PaidCheck\ApplicantCheckPresenter;
 use App\Services\PaidCheck\PaidCheckJourneyService;
@@ -34,6 +35,13 @@ final class PortalCheckResultController extends Controller
     {
         $journey = $this->journey($request, $draft);
         $file = ApplicationDocument::query()->where('application_id', $journey->application_id)->findOrFail($document);
+        // PRC-001 Part 2: the registering company's private files do not exist for the assigned company.
+        $access = app(DraftAccess::class);
+        abort_unless($access->canSeeApplicationDocument($request->user(), $journey->draft, $file), 404);
+        if ($access->side($request->user(), $journey->draft) === 'assigned' && $file->portal_company_id !== $access->actingCompanyId($request->user(), $journey->draft)) {
+            AuditLog::query()->create(['auditable_type' => ApplicationDocument::class, 'auditable_id' => $file->id, 'actor_id' => $request->user()->id,
+                'event' => 'application_document_downloaded_by_party', 'after_values' => ['draft_id' => $journey->draft_id], 'ip_address' => $request->ip()]);
+        }
 
         return Storage::disk('local')->response($file->storage_path, $file->original_name, ['Content-Type' => $file->mime_type], 'inline');
     }

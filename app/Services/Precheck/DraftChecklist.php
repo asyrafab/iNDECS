@@ -7,6 +7,9 @@ namespace App\Services\Precheck;
 use App\Enums\PrecheckLabel;
 use App\Models\ApplicantDraft;
 use App\Models\ApplicantDraftDocument;
+use App\Models\Company;
+use App\Models\User;
+use App\Services\Portal\DraftAccess;
 use App\Models\DocumentRequirement;
 use App\Services\Checklist\ChecklistRuleEvaluator;
 use App\Services\DocumentCatalogueService;
@@ -49,6 +52,34 @@ final class DraftChecklist
 
         return ['available' => true, 'items' => $items, 'unsorted' => $unsorted, 'required_total' => count($required), 'required_ready' => $ready,
             'ready' => count($required) > 0 && $ready === count($required)];
+    }
+
+    /**
+     * PRC-001 Part 2: the checklist as this viewer may see it. Labels and counts stay computed on every file; the
+     * assigned company does not see the registering company's private files (an item they fill shows only who filled it).
+     */
+    public function forViewer(ApplicantDraft $draft, User $viewer): array
+    {
+        $list = $this->for($draft);
+        $access = app(DraftAccess::class);
+        if (! $list['available'] || $access->side($viewer, $draft) !== 'assigned') {
+            return $list;
+        }
+        $mine = $access->actingCompanyId($viewer, $draft);
+        $visible = fn (ApplicantDraftDocument $document) => $document->shared || $document->company_id === $mine;
+        $registering = null;
+        foreach ($list['items'] as $i => $item) {
+            $shown = array_values(array_filter($item['documents'], $visible));
+            if (count($shown) === count($item['documents'])) {
+                continue;
+            }
+            $list['items'][$i]['documents'] = $shown;
+            $list['items'][$i]['document'] = $shown === [] ? null : end($shown);
+            $list['items'][$i]['filled_privately'] = $registering ??= (string) Company::query()->whereKey($draft->company_id)->value('name');
+        }
+        $list['unsorted'] = array_values(array_filter($list['unsorted'], $visible));
+
+        return $list;
     }
 
     /**
