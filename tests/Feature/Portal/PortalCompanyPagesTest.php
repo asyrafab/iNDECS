@@ -25,7 +25,7 @@ final class PortalCompanyPagesTest extends TestCase
     private function registered(string $email = 'admin@example.test'): User
     {
         $admin = $this->applicant($email);
-        $this->actingAs($admin)->post(route('portal.company.register'), ['type' => 'psp', 'name' => 'Perunding Ujian Sdn Bhd', 'ssm_number' => '202001012345'])
+        $this->actingAs($admin)->post(route('portal.company.register'), ['name' => 'Perunding Ujian Sdn Bhd', 'ssm_number' => '202001012345'])
             ->assertRedirect(route('portal.company'));
 
         return $admin;
@@ -75,7 +75,7 @@ final class PortalCompanyPagesTest extends TestCase
 
     public function test_errors_show_in_the_company_bag(): void
     {
-        $this->actingAs($this->applicant())->post(route('portal.company.register'), ['type' => 'psp', 'name' => 'X', 'ssm_number' => '12'])
+        $this->actingAs($this->applicant())->post(route('portal.company.register'), ['name' => 'X', 'ssm_number' => '12'])
             ->assertSessionHasErrors('ssm_number', null, 'company');
     }
 

@@ -35,11 +35,11 @@ final class CompanyDraftRecipientsTest extends TestCase
     private function companyLjupDraft(): array
     {
         $admin = $this->applicant('admin@psp.test');
-        app(CompanyService::class)->register($admin, 'psp', 'Perunding', '202001012345');
+        app(CompanyService::class)->register($admin, 'Perunding', '202001012345');
         $creator = $this->applicant('creator@psp.test');
         app(CompanyService::class)->approve($admin, app(CompanyService::class)->requestJoin($creator, '202001012345')->id);
         $draft = $this->ljupDraft($creator);
-        app(DraftAccess::class)->attachNewDraft($creator, $draft);
+        app(DraftAccess::class)->attachNewDraft($creator, $draft, 'psp');
         $this->ljupUpload($draft, 'pelan_lampu');
         $this->ljupUpload($draft, 'laporan_fotometrik');
 
@@ -86,7 +86,7 @@ final class CompanyDraftRecipientsTest extends TestCase
     {
         [$admin, $creator] = $this->companyLjupDraft();
         $draft = $this->ljupDraft($creator);
-        app(DraftAccess::class)->attachNewDraft($creator, $draft);
+        app(DraftAccess::class)->attachNewDraft($creator, $draft, 'psp');
         $this->ljupUpload($draft, 'pelan_lampu', null, ['uploaded_by' => $admin->id]);
         $this->ljupUpload($draft, 'laporan_fotometrik');
 

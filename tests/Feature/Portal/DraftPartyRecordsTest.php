@@ -38,8 +38,8 @@ final class DraftPartyRecordsTest extends TestCase
         $this->setUpLjupOfficerWorld();
         Notification::fake();
         $this->admin = $this->applicant('admin@psp.test');
-        $this->psp = app(CompanyService::class)->register($this->admin, 'psp', 'Perunding', '202001012345');
-        $this->developer = app(CompanyService::class)->register($this->applicant('admin@pemaju.test'), 'developer', 'Pemaju', '202001054321');
+        $this->psp = app(CompanyService::class)->register($this->admin, 'Perunding', '202001012345');
+        $this->developer = app(CompanyService::class)->register($this->applicant('admin@pemaju.test'), 'Pemaju', '202001054321');
         $this->draft = $this->ljupDraft($this->admin);
         app(DraftAccess::class)->attachNewDraft($this->admin, $this->draft);
         $this->draft->refresh();

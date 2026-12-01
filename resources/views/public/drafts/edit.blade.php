@@ -33,6 +33,15 @@
                     @endforeach
                 </select><small>Jenis yang tersedia untuk persediaan awal. Landskap akan menyusul.</small></label>
                 @endif
+                @if (! $draft->exists && ($roleCompany = auth()->user()->activeMembership()?->company))
+                {{-- PRC-001: the company's role is chosen per application. --}}
+                <fieldset class="field-span-2 addon-choices"><legend>Anda mewakili <b>*</b> <small>{{ $roleCompany->name }} bagi permohonan ini</small></legend>
+                    @foreach (\App\Models\ApplicantDraft::COMPANY_ROLES as $value => $label)
+                        <label class="checkbox-field"><input type="radio" name="company_role" value="{{ $value }}" @checked(old('company_role') === $value) required><span>{{ $label }}</span></label>
+                    @endforeach
+                    @error('company_role')<p class="field-error" role="alert">{{ $message }}</p>@enderror
+                </fieldset>
+                @endif
                 <label class="field field-span-2"><span>Tajuk cadangan <b>*</b></span><input name="title" value="{{ old('title', $draft->title_provisional && ! isset($prefill['title']) ? '' : $draft->title) }}" maxlength="500" required @error('title') aria-invalid="true" @enderror>@include('public.drafts.partials.prefill-note', ['field' => 'title'])<small>@if ($draft->title_provisional && ! isset($prefill['title']))Tajuk sementara diberi semasa fail dimuat naik. Isi tajuk cadangan sebenar dan simpan draf. @endif Contoh: Cadangan mendirikan sebuah rumah di Lot 101, Mukim 6.</small></label>
                 <label class="field field-span-2"><span>Alamat atau lokasi tapak</span><textarea name="site_address" rows="3" maxlength="2000" @error('site_address') aria-invalid="true" @enderror>{{ old('site_address', $draft->site_address) }}</textarea>@include('public.drafts.partials.prefill-note', ['field' => 'site_address'])<small>Nyatakan nombor lot, mukim dan daerah jika diketahui.</small></label>
                 <label class="field field-span-2"><span>Catatan persediaan</span><textarea name="notes" rows="4" maxlength="5000" @error('notes') aria-invalid="true" @enderror>{{ old('notes', $draft->notes) }}</textarea><small>Catatan peribadi untuk membantu anda menyambung persediaan.</small></label>

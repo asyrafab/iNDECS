@@ -80,12 +80,9 @@ final class DraftPartyServiceTest extends TestCase
             AuditLog::query()->whereIn('event', ['draft_party_invited', 'draft_party_accepted'])->orderBy('id')->pluck('event')->all());
     }
 
-    public function test_invite_requires_the_opposite_type(): void
+    // Owner decision 2026-12-01: any other active company may be invited; the role comes from the draft.
+    public function test_invite_refuses_own_or_unknown_company(): void
     {
-        $other = $this->applicant('admin@psp2.test');
-        app(\App\Services\Portal\CompanyService::class)->register($other, 'psp', 'Perunding Dua', '202001099999');
-
-        $this->assertValidation(fn () => $this->parties->invite($this->pspHandler, $this->draft, '202001099999'), 'Syarikat yang ditugaskan mestilah Pemaju.');
         $this->assertValidation(fn () => $this->parties->invite($this->pspHandler, $this->draft, '202001012345'), 'Pilih syarikat lain.');
         $this->assertValidation(fn () => $this->parties->invite($this->pspHandler, $this->draft, '209999999999'), 'Tiada syarikat aktif dengan nombor SSM ini.');
     }

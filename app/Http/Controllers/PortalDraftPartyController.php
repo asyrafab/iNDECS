@@ -22,6 +22,14 @@ final class PortalDraftPartyController extends Controller
         return $this->back($record->id, 'Jemputan dihantar kepada '.$party->company->name.'.');
     }
 
+    public function role(Request $request, string $draft): RedirectResponse
+    {
+        $record = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
+        $this->parties->setRole($request->user(), $record, (string) $request->input('company_role', ''));
+
+        return $this->back($record->id, 'Syarikat anda mewakili '.ApplicantDraft::COMPANY_ROLES[$record->company_role].' bagi draf ini.');
+    }
+
     public function withdraw(Request $request, string $draft): RedirectResponse
     {
         $record = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);

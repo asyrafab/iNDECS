@@ -22,7 +22,6 @@ final class CompanyRegisterController extends Controller
         $this->authorizeStaff($request);
         $search = trim((string) $request->query('q', ''));
         $companies = Company::query()
-            ->when(in_array($request->query('type'), array_keys(Company::TYPE_LABELS), true), fn ($q) => $q->where('type', $request->query('type')))
             ->when(in_array($request->query('status'), array_keys(Company::STATUS_LABELS), true), fn ($q) => $q->where('status', $request->query('status')))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%')
                 ->orWhere('ssm_number', 'like', Company::normaliseSsm($search).'%')))

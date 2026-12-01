@@ -53,3 +53,13 @@ Plan: `docs/superpowers/plans/2026-11-30-workshop-prc001-part1-companies.md`.
 - **KM portal access** (PRC-003) stays per account.
 - **Navigation:** there is no menu link to the staff register yet, to avoid colliding with concurrent layout
   work. Add one when the layout settles.
+
+## Amendment 2026-12-01: the role is chosen per draft
+
+Owner decision: a company is just a company. Whether it acts as the PSP or the Pemaju is a fact about one
+application, so `core.companies.type` is dropped and `core.applicant_drafts.company_role` (`psp` / `developer`)
+records the registering company's role on that draft; the assigned party takes the opposite role. A company
+member chooses it when starting a draft from the form; a draft started by dropping files, or moved into the
+company, asks for it on its page. It can be changed until payment while no other party is invited or active
+(`draft_company_role_set`). Inviting and starting payment need it. Design:
+`docs/superpowers/specs/2026-12-01-workshop-prc001-role-per-draft-design.md`.

@@ -26,13 +26,11 @@ final class CompanyService
 
     public function __construct(private readonly NotificationOutboxService $outbox) {}
 
-    public function register(User $user, string $type, string $name, string $ssm): Company
+    /** A company is just a company; whether it acts as PSP or Pemaju is chosen on each draft. */
+    public function register(User $user, string $name, string $ssm): Company
     {
         $ssm = Company::normaliseSsm($ssm);
         $name = trim($name);
-        if (! array_key_exists($type, Company::TYPE_LABELS)) {
-            $this->fail('type', 'Pilih jenis syarikat: PSP atau Pemaju.');
-        }
         if ($name === '' || mb_strlen($name) > 255) {
             $this->fail('name', 'Masukkan nama syarikat (maksimum 255 aksara).');
         }
@@ -40,7 +38,7 @@ final class CompanyService
             $this->fail('ssm_number', 'Nombor SSM tidak sah. Gunakan 12 digit (contoh 202001012345) atau format lama (contoh 1234567-X).');
         }
 
-        return DB::transaction(function () use ($user, $type, $name, $ssm): Company {
+        return DB::transaction(function () use ($user, $name, $ssm): Company {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->assertNoMembership($user);
             $taken = 'Syarikat dengan nombor SSM ini sudah berdaftar. Mohon untuk menyertainya.';
@@ -50,13 +48,13 @@ final class CompanyService
             $company = new Company;
             try {
                 // A savepoint: another registration for the same SSM may commit between the check and this insert.
-                DB::transaction(fn () => $company->forceFill(['type' => $type, 'name' => $name, 'ssm_number' => $ssm,
+                DB::transaction(fn () => $company->forceFill(['name' => $name, 'ssm_number' => $ssm,
                     'status' => 'active', 'created_by' => $user->id])->save());
             } catch (UniqueConstraintViolationException) {
                 $this->fail('ssm_number', $taken);
             }
             $member = $this->member($company, $user, 'admin', 'active', $user->id);
-            $this->audit($company, $user, 'company_registered', ['type' => $type, 'name' => $name, 'ssm_number' => $ssm, 'member_id' => $member->id]);
+            $this->audit($company, $user, 'company_registered', ['name' => $name, 'ssm_number' => $ssm, 'member_id' => $member->id]);
 
             return $company;
         });

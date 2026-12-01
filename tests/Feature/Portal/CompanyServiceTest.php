@@ -45,7 +45,7 @@ final class CompanyServiceTest extends TestCase
     {
         $user = $this->applicant('psp@example.test');
 
-        $company = $this->companies->register($user, 'psp', 'Perunding Ujian Sdn Bhd', ' 2020-0101 2345 ');
+        $company = $this->companies->register($user, 'Perunding Ujian Sdn Bhd', ' 2020-0101 2345 ');
 
         $this->assertSame('202001012345', $company->ssm_number);
         $this->assertSame('active', $company->status);
@@ -56,20 +56,19 @@ final class CompanyServiceTest extends TestCase
 
     public function test_invalid_or_duplicate_ssm_is_rejected(): void
     {
-        $this->rejects(fn () => $this->companies->register($this->applicant('a@example.test'), 'psp', 'A', '12345'), 'ssm_number');
-        $this->companies->register($this->applicant('b@example.test'), 'developer', 'B', '1234567-X');
+        $this->rejects(fn () => $this->companies->register($this->applicant('a@example.test'), 'A', '12345'), 'ssm_number');
+        $this->companies->register($this->applicant('b@example.test'), 'B', '1234567-X');
         $this->assertSame('1234567X', Company::query()->sole()->ssm_number);
-        $this->rejects(fn () => $this->companies->register($this->applicant('c@example.test'), 'psp', 'C', '1234567x'), 'ssm_number');
-        $this->rejects(fn () => $this->companies->register($this->applicant('d@example.test'), 'kontraktor', 'D', '202001012345'), 'type');
+        $this->rejects(fn () => $this->companies->register($this->applicant('c@example.test'), 'C', '1234567x'), 'ssm_number');
     }
 
     public function test_one_company_per_user(): void
     {
         $user = $this->applicant('one@example.test');
-        $this->companies->register($user, 'psp', 'Satu', '202001012345');
-        $this->companies->register($this->applicant('other@example.test'), 'developer', 'Dua', '202001012346');
+        $this->companies->register($user, 'Satu', '202001012345');
+        $this->companies->register($this->applicant('other@example.test'), 'Dua', '202001012346');
 
-        $this->rejects(fn () => $this->companies->register($user, 'psp', 'Tiga', '202001012347'), 'company');
+        $this->rejects(fn () => $this->companies->register($user, 'Tiga', '202001012347'), 'company');
         $this->rejects(fn () => $this->companies->requestJoin($user, '202001012346'), 'company');
     }
 
@@ -77,7 +76,7 @@ final class CompanyServiceTest extends TestCase
     {
         Notification::fake();
         $admin = $this->applicant('admin@example.test');
-        $this->companies->register($admin, 'psp', 'Perunding', '202001012345');
+        $this->companies->register($admin, 'Perunding', '202001012345');
         $joiner = $this->applicant('joiner@example.test');
 
         $member = $this->companies->requestJoin($joiner, '2020 0101 2345');
@@ -92,9 +91,9 @@ final class CompanyServiceTest extends TestCase
     {
         Notification::fake();
         $admin = $this->applicant('admin@example.test');
-        $this->companies->register($admin, 'psp', 'Perunding', '202001012345');
+        $this->companies->register($admin, 'Perunding', '202001012345');
         $otherAdmin = $this->applicant('other@example.test');
-        $this->companies->register($otherAdmin, 'developer', 'Pemaju', '202001012346');
+        $this->companies->register($otherAdmin, 'Pemaju', '202001012346');
         $joiner = $this->applicant('joiner@example.test');
         $member = $this->companies->requestJoin($joiner, '202001012345');
 
@@ -110,7 +109,7 @@ final class CompanyServiceTest extends TestCase
     {
         Notification::fake();
         $admin = $this->applicant('admin@example.test');
-        $this->companies->register($admin, 'psp', 'Perunding', '202001012345');
+        $this->companies->register($admin, 'Perunding', '202001012345');
         $rejected = $this->applicant('rejected@example.test');
         $this->companies->reject($admin, $this->companies->requestJoin($rejected, '202001012345')->id);
         $removed = $this->applicant('removed@example.test');
@@ -128,7 +127,7 @@ final class CompanyServiceTest extends TestCase
     {
         Notification::fake();
         $admin = $this->applicant('admin@example.test');
-        $company = $this->companies->register($admin, 'psp', 'Perunding', '202001012345');
+        $company = $this->companies->register($admin, 'Perunding', '202001012345');
         $adminRow = CompanyMember::query()->where('user_id', $admin->id)->sole();
 
         $this->rejects(fn () => $this->companies->leave($admin), 'company');
@@ -146,7 +145,7 @@ final class CompanyServiceTest extends TestCase
 
     public function test_cannot_join_a_suspended_company(): void
     {
-        $this->companies->register($this->applicant('admin@example.test'), 'psp', 'Perunding', '202001012345');
+        $this->companies->register($this->applicant('admin@example.test'), 'Perunding', '202001012345');
         Company::query()->update(['status' => 'suspended']);
 
         $this->rejects(fn () => $this->companies->requestJoin($this->applicant('j@example.test'), '202001012345'), 'ssm_number');
@@ -156,7 +155,7 @@ final class CompanyServiceTest extends TestCase
     {
         Notification::fake();
         $admin = $this->applicant('admin@example.test');
-        $this->companies->register($admin, 'psp', 'Perunding', '202001012345');
+        $this->companies->register($admin, 'Perunding', '202001012345');
         $member = $this->companies->requestJoin($this->applicant('j@example.test'), '202001012345');
         $this->companies->approve($admin, $member->id);
 

@@ -38,17 +38,15 @@ final class DraftPartyService
         $party = DB::transaction(function () use ($actor, $draft, $ssm): DraftParty {
             $locked = ApplicantDraft::query()->lockForUpdate()->findOrFail($draft->id);
             abort_if(self::paymentStarted($locked), 409, 'Pihak lain hanya boleh ditugaskan sebelum bayaran.');
+            if ($locked->company_role === null) {
+                $this->fail(ApplicantDraft::NEED_ROLE);
+            }
             $company = Company::query()->where('ssm_number', $ssm)->where('status', 'active')->first();
             if ($company === null) {
                 $this->fail('Tiada syarikat aktif dengan nombor SSM ini.');
             }
             if ($company->id === $locked->company_id) {
                 $this->fail('Pilih syarikat lain.');
-            }
-            $registering = Company::query()->findOrFail($locked->company_id);
-            if ($company->type === $registering->type) {
-                $wanted = $registering->type === 'psp' ? 'developer' : 'psp';
-                $this->fail('Syarikat yang ditugaskan mestilah '.Company::TYPE_LABELS[$wanted].'.');
             }
             if (DraftParty::query()->where('draft_id', $locked->id)->whereIn('status', DraftParty::LIVE)->exists()) {
                 $this->fail(self::ONE_LIVE);
@@ -70,6 +68,26 @@ final class DraftPartyService
         $this->send();
 
         return $party;
+    }
+
+    /** The registering side says whether its company represents the PSP or the Pemaju, before payment and any other party. */
+    public function setRole(User $actor, ApplicantDraft $draft, string $role): void
+    {
+        $this->access->authorize($actor, $draft, 'manage_parties');
+        if (! array_key_exists($role, ApplicantDraft::COMPANY_ROLES)) {
+            throw ValidationException::withMessages(['company_role' => 'Pilih PSP atau Pemaju.'])->errorBag('parties');
+        }
+        DB::transaction(function () use ($actor, $draft, $role): void {
+            $locked = ApplicantDraft::query()->lockForUpdate()->findOrFail($draft->id);
+            abort_if(self::paymentStarted($locked), 409, 'Peranan syarikat tidak boleh ditukar selepas bayaran.');
+            // A live party would silently swap sides.
+            abort_if(DraftParty::query()->where('draft_id', $locked->id)->whereIn('status', DraftParty::LIVE)->exists(), 409,
+                'Tarik balik pihak yang ditugaskan sebelum menukar peranan syarikat.');
+            $before = $locked->company_role;
+            $locked->forceFill(['company_role' => $role])->save();
+            $this->audit($locked, $actor, 'draft_company_role_set', ['from' => $before, 'to' => $role]);
+        });
+        $draft->company_role = $role;
     }
 
     public function accept(User $admin, int $partyId): DraftParty

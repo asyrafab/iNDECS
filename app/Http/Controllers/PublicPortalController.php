@@ -100,7 +100,10 @@ final class PublicPortalController extends Controller
     {
         $this->requireVerified($request);
         $data = $this->validated($request);
-        $draft = DB::transaction(function () use ($request, $data): ApplicantDraft {
+        // PRC-001: a company member says whether the company represents the PSP or the Pemaju on this draft.
+        $role = $request->user()->activeMembership() === null ? null : $request->validate(
+            ['company_role' => ['required', Rule::in(array_keys(ApplicantDraft::COMPANY_ROLES))]], [], ['company_role' => 'peranan syarikat'])['company_role'];
+        $draft = DB::transaction(function () use ($request, $data, $role): ApplicantDraft {
             // Serialize per-owner creation so concurrent requests cannot exceed the quota.
             User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             if (ApplicantDraft::query()->ownedBy($request->user())->count() >= 100) {
@@ -110,7 +113,7 @@ final class PublicPortalController extends Controller
             $draft->user_id = $request->user()->id;
             $draft->version = 1;
             $draft->save();
-            app(DraftAccess::class)->attachNewDraft($request->user(), $draft); // PRC-001: company drafts
+            app(DraftAccess::class)->attachNewDraft($request->user(), $draft, $role); // PRC-001: company drafts
             $this->recordRevision($draft, $request->user());
 
             return $draft;

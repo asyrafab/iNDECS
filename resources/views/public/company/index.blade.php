@@ -3,7 +3,7 @@
 @section('content')
 @php($bag = $errors->getBag('company'))
     <h1>Syarikat</h1>
-    <p>Sertai syarikat PSP atau pemaju anda untuk menguruskan permohonan bersama rakan sekerja. Seorang pengguna hanya boleh menyertai satu syarikat.</p>
+    <p>Sertai syarikat anda untuk menguruskan permohonan bersama rakan sekerja. Bagi setiap permohonan, syarikat memilih sama ada mewakili PSP atau pemaju. Seorang pengguna hanya boleh menyertai satu syarikat.</p>
     @if ($bag->any())<div class="alert alert-error" role="alert">{{ $bag->first() }}</div>@endif
 
     @if ($membership === null)
@@ -12,11 +12,6 @@
             <p>Anda akan menjadi pentadbir syarikat dan meluluskan rakan sekerja yang memohon untuk menyertai.</p>
             <form method="POST" class="public-form" action="{{ route('portal.company.register') }}">
                 @csrf
-                <fieldset class="addon-choices"><legend>Jenis syarikat</legend>
-                    @foreach (\App\Models\Company::TYPE_LABELS as $value => $label)
-                        <label class="checkbox-field"><input type="radio" name="type" value="{{ $value }}" @checked(old('type') === $value) required><span>{{ $label }}</span></label>
-                    @endforeach
-                </fieldset>
                 <label class="field"><span>Nama syarikat</span><input name="name" maxlength="255" required value="{{ old('name') }}" autocomplete="organization"></label>
                 <label class="field"><span>Nombor pendaftaran SSM</span><input name="ssm_number" maxlength="20" required value="{{ old('ssm_number') }}" placeholder="202001012345" autocomplete="off"></label>
                 <button class="button button-primary">Daftar syarikat</button>
@@ -41,7 +36,6 @@
         <section class="public-section">
             <h2>{{ $membership->company->name }}</h2>
             <dl class="public-details">
-                <dt>Jenis</dt><dd>{{ $membership->company->typeLabel() }}</dd>
                 <dt>Nombor SSM</dt><dd>{{ $membership->company->ssm_number }}</dd>
                 <dt>Peranan anda</dt><dd>{{ $membership->role === 'admin' ? 'Pentadbir' : 'Ahli' }}</dd>
                 <dt>Status</dt><dd>{{ \App\Models\Company::STATUS_LABELS[$membership->company->status] ?? $membership->company->status }}</dd>

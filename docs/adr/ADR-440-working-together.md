@@ -10,7 +10,8 @@ Builds on ADR-439 (companies, company drafts, `DraftAccess`).
 ### The other party
 
 - **Who registers:** the draft's company (`applicant_drafts.company_id`) is the registering company.
-- **Who is assigned:** it assigns one company of the opposite type (PSP ↔ Pemaju) by SSM number. That company is
+- **Who is assigned:** it assigns one other company by SSM number, which takes the opposite role on that draft
+  (PSP ↔ Pemaju; amended 2026-12-01, the role is chosen per draft, see ADR-439). That company is
   recorded in `core.draft_parties`.
 - **Lifecycle:**
   - statuses are `invited`, `active`, `declined` and `withdrawn`;
@@ -64,8 +65,9 @@ Builds on ADR-439 (companies, company drafts, `DraftAccess`).
 
 ### Holding approved outputs
 
-- **The holder:** the PSP on the draft holds issued letters and signed plans, whether it registered or was
-  assigned. Without a PSP, the registering company holds them; on a personal draft, the owner does.
+- **The holder:** the company in the PSP role on the draft holds issued letters and signed plans, whether it
+  registered or was assigned (amended 2026-12-01: the role is chosen per draft, see ADR-439). Without one, the
+  registering company holds them; on a personal draft, the owner does.
   A suspended company cannot hold: while one party is suspended, the active party holds them.
 - **Notices:** the KEJ-001 issued-letter notice goes to the holding party's admins and handlers.
 - **Before release:** the other party sees "Kelulusan telah dikeluarkan — dipegang oleh {PSP}", the reference

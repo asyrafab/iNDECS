@@ -48,12 +48,12 @@ final class CompanyMinorFixesTest extends TestCase
         $user = $this->applicant('baru@syarikat.test', name: 'Pengguna Baru');
         Company::creating(function (Company $company): void {
             // The other request commits between this request's check and its insert.
-            DB::table('core.companies')->insert(['id' => (string) str()->ulid(), 'type' => 'psp', 'name' => 'Pantas',
+            DB::table('core.companies')->insert(['id' => (string) str()->ulid(), 'name' => 'Pantas',
                 'ssm_number' => $company->ssm_number, 'status' => 'active', 'created_by' => $this->pspAdmin->id, 'created_at' => now(), 'updated_at' => now()]);
         });
 
         try {
-            app(CompanyService::class)->register($user, 'psp', 'Lambat', '202101099999');
+            app(CompanyService::class)->register($user, 'Lambat', '202101099999');
             $this->fail('No validation error.');
         } catch (ValidationException $e) {
             $this->assertSame('Syarikat dengan nombor SSM ini sudah berdaftar. Mohon untuk menyertainya.', $e->errors()['ssm_number'][0]);

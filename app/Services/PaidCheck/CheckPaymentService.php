@@ -42,6 +42,10 @@ final class CheckPaymentService
         if ($draft->application_type_id === null) {
             throw ValidationException::withMessages(['payment' => 'Tetapkan jenis permohonan dahulu.']);
         }
+        if ($draft->company_id !== null && $draft->company_role === null) {
+            // PRC-001: who holds the approved outputs depends on it.
+            throw ValidationException::withMessages(['payment' => ApplicantDraft::NEED_ROLE]);
+        }
         $checklist = $this->assertReadyForCheck($draft);
         $fee = self::feeSen();
         if ($fee === null) {

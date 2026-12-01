@@ -31,8 +31,7 @@ final class PortalCompanyController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
-        $company = $this->companies->register($this->user($request), (string) $request->input('type', ''),
-            (string) $request->input('name', ''), (string) $request->input('ssm_number', ''));
+        $company = $this->companies->register($this->user($request), (string) $request->input('name', ''), (string) $request->input('ssm_number', ''));
 
         return $this->back('Syarikat '.$company->name.' didaftarkan. Anda pentadbir syarikat ini.');
     }

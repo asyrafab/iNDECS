@@ -4,7 +4,7 @@
 @php($bag = $errors->getBag('company'))
 <a href="{{ route('admin.companies.index') }}" class="back-link"><x-icon name="arrow-left" /> Kembali ke daftar</a>
 <div class="page-heading">
-    <div><span class="eyebrow">{{ $company->typeLabel() }} · SSM {{ $company->ssm_number }}</span><h1>{{ $company->name }}</h1></div>
+    <div><span class="eyebrow">Syarikat · SSM {{ $company->ssm_number }}</span><h1>{{ $company->name }}</h1></div>
 </div>
 @if (session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
 @if ($bag->any())<div class="alert alert-error" role="alert">{{ $bag->first() }}</div>@endif

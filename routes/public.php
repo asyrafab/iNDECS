@@ -58,6 +58,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/drafts/create', [PublicPortalController::class, 'create'])->name('drafts.create');
         Route::post('/drafts', [PublicPortalController::class, 'store'])->middleware('throttle:20,1')->name('drafts.store');
         // PRC-001 Part 2: the other party on a draft (invite / withdraw by the registering side; accept / decline by the invited admin).
+        Route::post('/drafts/{draft}/peranan', [PortalDraftPartyController::class, 'role'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.role');
         Route::post('/drafts/{draft}/pihak', [PortalDraftPartyController::class, 'invite'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.parties.invite');
         Route::delete('/drafts/{draft}/pihak', [PortalDraftPartyController::class, 'withdraw'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.parties.withdraw');
         Route::post('/jemputan-pihak/{party}/terima', [PortalDraftPartyController::class, 'accept'])->whereNumber('party')->middleware('throttle:20,1')->name('parties.accept');

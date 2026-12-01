@@ -33,7 +33,7 @@ final class CompanyRegisterTest extends TestCase
         Notification::fake();
         $this->staff = User::factory()->create(['role' => 'system_admin', 'department_id' => null]);
         $this->admin = $this->applicant('admin@psp.test', name: 'Pentadbir Asal');
-        $this->company = app(CompanyService::class)->register($this->admin, 'psp', 'Perunding Daftar', '202001012345');
+        $this->company = app(CompanyService::class)->register($this->admin, 'Perunding Daftar', '202001012345');
     }
 
     public function test_only_system_admin_sees_register(): void

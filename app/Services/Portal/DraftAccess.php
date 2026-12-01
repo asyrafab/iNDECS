@@ -146,8 +146,9 @@ final class DraftAccess
     }
 
     /**
-     * PRC-001 Part 2: who holds issued letters and signed plans — the PSP on the draft (registering or assigned);
-     * otherwise the registering company; null for a personal draft, whose owner holds them.
+     * PRC-001: who holds issued letters and signed plans — the company in the PSP role on this draft (the registering
+     * company when it chose PSP, otherwise the assigned party); without one, the registering company. A suspended
+     * company has nobody to receive or release the outputs, so the active party holds them. Null for a personal draft.
      */
     public function holdingCompanyId(ApplicantDraft $draft): ?string
     {
@@ -155,17 +156,20 @@ final class DraftAccess
             return null;
         }
         $assigned = $this->assignedCompanyId($draft);
-        if ($assigned !== null) {
-            // A suspended company has nobody to receive or release the outputs, so the active party holds them.
-            $companies = Company::query()->whereIn('id', [$draft->company_id, $assigned])->get(['id', 'type', 'status'])->keyBy('id');
-            $active = array_values(array_filter([$draft->company_id, $assigned], fn (string $id) => $companies->get($id)?->status === 'active'));
-            foreach ($active as $companyId) {
-                if ($companies[$companyId]->type === 'psp') {
-                    return $companyId;
-                }
-            }
-            if ($active !== []) {
-                return $active[0];
+        $parties = array_values(array_filter([$draft->company_id, $assigned]));
+        $status = Company::query()->whereIn('id', $parties)->pluck('status', 'id');
+        $active = fn (?string $id): bool => $id !== null && ($status[$id] ?? null) === 'active';
+        $psp = match ($draft->company_role) {
+            'psp' => $draft->company_id,
+            'developer' => $assigned,
+            default => null,
+        };
+        if ($active($psp)) {
+            return $psp;
+        }
+        foreach ($parties as $companyId) {
+            if ($active($companyId)) {
+                return $companyId;
             }
         }
 
@@ -236,13 +240,15 @@ final class DraftAccess
     }
 
     /** New drafts by an active company member belong to the company; the creator becomes the first handler. */
-    public function attachNewDraft(User $creator, ApplicantDraft $draft): void
+    public function attachNewDraft(User $creator, ApplicantDraft $draft, ?string $role = null): void
     {
         $membership = $creator->activeMembership();
         if ($membership === null) {
             return;
         }
-        $draft->forceFill(['company_id' => $membership->company_id])->save();
+        // The role is asked on the form; a draft started by dropping files asks it on its page instead.
+        $draft->forceFill(['company_id' => $membership->company_id,
+            'company_role' => array_key_exists((string) $role, ApplicantDraft::COMPANY_ROLES) ? $role : null])->save();
         $this->handler($draft, $creator->id, $creator->id, $membership->company_id);
     }
 

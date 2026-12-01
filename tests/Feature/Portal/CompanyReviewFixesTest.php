@@ -32,7 +32,7 @@ final class CompanyReviewFixesTest extends TestCase
         Notification::fake();
         $this->companies = app(CompanyService::class);
         $this->admin = $this->applicant('admin@psp.test');
-        $this->companies->register($this->admin, 'psp', 'Perunding', '202001012345');
+        $this->companies->register($this->admin, 'Perunding', '202001012345');
     }
 
     private function join(User $user, ?User $approver = null): CompanyMember
@@ -47,7 +47,7 @@ final class CompanyReviewFixesTest extends TestCase
     {
         $draft = $this->ljupDraft($creator);
         $draft->forceFill(['title' => $title])->save();
-        app(DraftAccess::class)->attachNewDraft($creator, $draft);
+        app(DraftAccess::class)->attachNewDraft($creator, $draft, 'psp');
 
         return $draft->fresh();
     }

@@ -17,8 +17,6 @@ final class Company extends Model
 
     protected $guarded = ['*'];
 
-    public const TYPE_LABELS = ['psp' => 'PSP', 'developer' => 'Pemaju'];
-
     public const STATUS_LABELS = ['active' => 'Aktif', 'suspended' => 'Digantung'];
 
     /** Uppercase, without spaces or hyphens: "1234567-x" → "1234567X". */
@@ -46,10 +44,5 @@ final class Company extends Model
     public function isActive(): bool
     {
         return $this->status === 'active';
-    }
-
-    public function typeLabel(): string
-    {
-        return self::TYPE_LABELS[$this->type] ?? $this->type;
     }
 }

@@ -42,7 +42,7 @@ final class CompanyDraftAccessTest extends TestCase
         Notification::fake();
         $companies = app(CompanyService::class);
         $this->admin = $this->applicant('admin@psp.test', name: 'Pentadbir PSP');
-        $this->company = $companies->register($this->admin, 'psp', 'Perunding Ujian', '202001012345');
+        $this->company = $companies->register($this->admin, 'Perunding Ujian', '202001012345');
         $this->handler = $this->joined('handler@psp.test');
         $this->member = $this->joined('member@psp.test');
     }
@@ -60,7 +60,7 @@ final class CompanyDraftAccessTest extends TestCase
     /** A company draft created through the portal by the handler. */
     private function companyDraft(): ApplicantDraft
     {
-        $this->actingAs($this->handler)->post(route('portal.drafts.store'), ['application_type_id' => 'LJUP', 'title' => 'Lampu syarikat',
+        $this->actingAs($this->handler)->post(route('portal.drafts.store'), ['company_role' => 'psp', 'application_type_id' => 'LJUP', 'title' => 'Lampu syarikat',
             'lighting_types' => ['BESI'], 'owner_name' => 'Pemaju X', 'lots' => [['lot_number' => '1', 'district' => 'Seberang Perai Tengah', 'mukim' => 'Mukim 6']]])
             ->assertRedirect();
 
@@ -157,7 +157,7 @@ final class CompanyDraftAccessTest extends TestCase
         $this->ljupUpload($draft, 'laporan_fotometrik');
         $this->paidLjup($draft, handOver: false);
         $otherAdmin = $this->applicant('admin@pemaju.test');
-        app(CompanyService::class)->register($otherAdmin, 'developer', 'Pemaju Lain', '202001019999');
+        app(CompanyService::class)->register($otherAdmin, 'Pemaju Lain', '202001019999');
 
         [$name, $extra] = array_pad(explode(':', $route), 2, null);
         $params = ['draft' => $draft->id];

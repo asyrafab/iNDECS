@@ -25,6 +25,24 @@ class ApplicantDraft extends Model
     /** Project particulars that drive the checklist rules (ADR-362/363). */
     public const PARTICULARS = ['work_type', 'building_category', 'storeys', 'floor_area', 'site_conditions'];
 
+    /** PRC-001: what the registering company represents on this draft; the other party takes the opposite role. */
+    public const COMPANY_ROLES = ['psp' => 'PSP', 'developer' => 'Pemaju'];
+
+    public const NEED_ROLE = 'Pilih sama ada syarikat anda mewakili PSP atau Pemaju dahulu.';
+
+    /** The role a company plays on this draft: the registering company's chosen role, or the opposite for the other party. */
+    public function roleOf(?string $companyId): ?string
+    {
+        if ($companyId === null || $this->company_role === null) {
+            return null;
+        }
+        if ($companyId === $this->company_id) {
+            return $this->company_role;
+        }
+
+        return $this->company_role === 'psp' ? 'developer' : 'psp';
+    }
+
     protected $table = 'core.applicant_drafts';
 
     /** Drafts this user created. For the per-user draft quota only; never use it to grant access (PRC-001). */
