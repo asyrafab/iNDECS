@@ -119,6 +119,19 @@ final class DraftAccess
         return User::query()->whereIn('id', $ids)->orderBy('id')->get();
     }
 
+    /** One company's people on the draft: its active admins and its handlers who are still active members. */
+    public function companyPeople(ApplicantDraft $draft, string $companyId): Collection
+    {
+        $active = CompanyMember::query()->where('company_id', $companyId)->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'));
+        $ids = (clone $active)->where('role', 'admin')->pluck('user_id')
+            ->merge((clone $active)->whereIn('user_id', DraftHandler::query()->where('draft_id', $draft->id)
+                ->where('company_id', $companyId)->select('user_id'))->pluck('user_id'))
+            ->unique();
+
+        return User::query()->whereIn('id', $ids)->orderBy('id')->get();
+    }
+
     /** Titles of the company's drafts for any active member (opening them still needs access). */
     public function companyDraftTitles(User $user): Collection
     {

@@ -54,7 +54,7 @@
         {{-- Guided start (ADR-414): no checklist, particulars or payment until the PSP confirms a type. --}}
         @include('public.drafts.partials.type-pending')
     @elseif ($draft->exists)
-        @if ($draft->exists)@include('public.drafts.partials.handlers')@endif
+        @if ($draft->exists)@include('public.drafts.partials.parties')@include('public.drafts.partials.handlers')@endif
         @include('public.drafts.partials.letters', ['letters' => $letters ?? collect()])
         @if ($checkResult ?? null)
             @include('public.drafts.partials.check-result', ['result' => $checkResult])

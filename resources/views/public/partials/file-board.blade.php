@@ -7,6 +7,26 @@
         <div><span class="eyebrow">Kaunter Maya MBSP</span><h1>Fail saya <span class="file-board-count">{{ $board['draftCount'] }}</span></h1></div>
         <a class="button button-primary" href="#portal-new" data-portal-open="portal-new" aria-haspopup="dialog"><x-icon name="file-plus-2" />Permohonan baharu</a>
     </div>
+    @if (($board['invitations'] ?? collect())->isNotEmpty())
+        <section class="file-section" id="jemputan-pihak" aria-labelledby="jemputan-pihak-title">
+            <h2 id="jemputan-pihak-title">Jemputan pihak terlibat</h2>
+            <ul class="file-list">
+                @foreach ($board['invitations'] as $invitation)
+                    <li class="file-row">
+                        <div class="file-row-main">
+                            <h3>{{ $invitation->draft->title }}</h3>
+                            <p>{{ $invitation->draft->applicationType?->name ?? 'Jenis belum ditentukan' }} · daripada {{ $invitation->draft->company->name }}</p>
+                            <small>Jika diterima, syarikat anda melihat dokumen yang dikongsi dan memuat naik dokumennya sendiri. Bayaran dan penghantaran kekal dengan syarikat pendaftar.</small>
+                        </div>
+                        <div class="file-row-remove">
+                            <form method="POST" action="{{ route('portal.parties.accept', $invitation->id) }}" class="inline-form">@csrf<button class="button button-primary button-small" type="submit">Terima</button></form>
+                            <form method="POST" action="{{ route('portal.parties.decline', $invitation->id) }}" class="inline-form">@csrf<button class="button button-ghost button-small" type="submit">Tolak</button></form>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @forelse($sections as $key => $items)
         <section class="file-section" data-section="{{ $key }}" aria-labelledby="file-section-{{ $key }}">
             <h2 id="file-section-{{ $key }}">{{ $sectionTitles[$key] }}</h2>
@@ -18,6 +38,7 @@
                             <p>{{ $draft->applicationType?->name ?? 'Jenis belum ditentukan' }}</p>
                             <div class="file-row-meta">
                                 <span class="status-badge status-pending">Draf · {{ $draft->application_type_id ?? 'Jenis belum ditentukan' }}</span>
+                                @isset($board['roles'][$draft->id])<span class="status-badge status-info">{{ $board['roles'][$draft->id] }}</span>@endisset
                                 @isset($board['progress'][$draft->id])<span class="status-badge {{ $board['progress'][$draft->id]['ready'] === $board['progress'][$draft->id]['total'] && $board['progress'][$draft->id]['total'] > 0 ? 'status-compliant' : 'status-info' }}">Dokumen {{ $board['progress'][$draft->id]['ready'] }}/{{ $board['progress'][$draft->id]['total'] }}</span>@endisset
                             </div>
                             <small>Belum dihantar kepada MBSP · Dikemas kini <time datetime="{{ $draft->updated_at->toIso8601String() }}">{{ $draft->updated_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}</time></small>

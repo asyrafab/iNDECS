@@ -9,6 +9,7 @@ use App\Http\Controllers\PortalCheckResultController;
 use App\Http\Controllers\PortalCompanyController;
 use App\Http\Controllers\PortalDraftDocumentController;
 use App\Http\Controllers\PortalDraftHandlerController;
+use App\Http\Controllers\PortalDraftPartyController;
 use App\Http\Controllers\PortalGuidanceController;
 use App\Http\Controllers\PortalKmController;
 use App\Http\Controllers\PortalLetterController;
@@ -56,6 +57,11 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
         Route::get('/drafts', [PublicPortalController::class, 'index'])->name('drafts.index');
         Route::get('/drafts/create', [PublicPortalController::class, 'create'])->name('drafts.create');
         Route::post('/drafts', [PublicPortalController::class, 'store'])->middleware('throttle:20,1')->name('drafts.store');
+        // PRC-001 Part 2: the other party on a draft (invite / withdraw by the registering side; accept / decline by the invited admin).
+        Route::post('/drafts/{draft}/pihak', [PortalDraftPartyController::class, 'invite'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.parties.invite');
+        Route::delete('/drafts/{draft}/pihak', [PortalDraftPartyController::class, 'withdraw'])->whereUlid('draft')->middleware('throttle:20,1')->name('drafts.parties.withdraw');
+        Route::post('/jemputan-pihak/{party}/terima', [PortalDraftPartyController::class, 'accept'])->whereNumber('party')->middleware('throttle:20,1')->name('parties.accept');
+        Route::post('/jemputan-pihak/{party}/tolak', [PortalDraftPartyController::class, 'decline'])->whereNumber('party')->middleware('throttle:20,1')->name('parties.decline');
         // PRC-001: company draft handlers and moving a personal draft into the company.
         Route::post('/drafts/{draft}/pengendali', [PortalDraftHandlerController::class, 'store'])->whereUlid('draft')->middleware('throttle:30,1')->name('drafts.handlers.store');
         Route::delete('/drafts/{draft}/pengendali/{user}', [PortalDraftHandlerController::class, 'destroy'])->whereUlid('draft')->whereNumber('user')->middleware('throttle:30,1')->name('drafts.handlers.destroy');

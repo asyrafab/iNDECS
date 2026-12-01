@@ -57,6 +57,16 @@ final class PortalBoard
                 $active->push($draft);
             }
         }
+        // PRC-001 Part 2: invitations to be the other party wait for the invited company's admins.
+        $invitations = app(DraftPartyService::class)->pendingFor($user);
+        foreach ($invitations as $invitation) {
+            $todos[] = ['text' => "{$invitation->draft->title}: jemputan daripada {$invitation->draft->company->name}", 'href' => route('portal.home').'#jemputan-pihak'];
+        }
+        // PRC-001 Part 2: which side the user's company is on, per company draft shown.
+        $myCompanyId = $user->activeMembership()?->company_id;
+        $roles = $shown->filter(fn (ApplicantDraft $draft) => $draft->company_id !== null)
+            ->mapWithKeys(fn (ApplicantDraft $draft) => [$draft->id => $draft->company_id === $myCompanyId
+                ? 'Didaftar oleh syarikat anda' : 'Ditugaskan kepada syarikat anda'])->all();
         // Only an official returned application changes AMIRA's colour (ADR-415).
         // Scope through owned drafts, including when a focus is supplied; ignore the board display limit.
         $returnedForAmendment = (clone $drafts)
@@ -74,6 +84,8 @@ final class PortalBoard
             // PRC-001: the company's drafts, titles only; opening one still needs admin or handler access.
             'companyDrafts' => app(DraftAccess::class)->companyDraftTitles($user),
             'company' => $user->activeMembership()?->company,
+            'roles' => $roles,
+            'invitations' => $invitations,
         ];
     }
 }
