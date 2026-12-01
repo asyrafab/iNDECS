@@ -111,7 +111,9 @@ final class DraftPartyService
         }
 
         return DraftParty::query()->where('company_id', $membership->company_id)->where('status', 'invited')
-            ->whereHas('draft')->with(['draft.company', 'draft.applicationType'])->orderBy('id')->get();
+            ->whereHas('draft')->with(['draft.company', 'draft.applicationType'])->orderBy('id')->get()
+            // After payment the invitation can no longer be accepted, so it stops being a to-do.
+            ->reject(fn (DraftParty $party) => self::paymentStarted($party->draft))->values();
     }
 
     /** A payment was started (pending or paid) or the paid check journey exists. */

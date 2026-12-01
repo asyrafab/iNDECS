@@ -1,5 +1,8 @@
 {{-- An item window's files: one for a single-file item, up to max_files for a multi-file item (each with its own actions). --}}
 @php($multi = $item['max_files'] > 1)
+{{-- PRC-001 Part 2: the assigned company acts only on its own files, and cannot replace the registering company's single file. --}}
+@php($assignedViewer = ($sharing['side'] ?? null) === 'assigned')
+@php($blockedByOther = ! $multi && (($item['filled_privately'] ?? null) || ($assignedViewer && $item['document'] && $item['document']->company_id !== ($sharing['acting'] ?? null))))
 @forelse ($item['documents'] as $file)
     @php($fileLabel = \App\Services\Precheck\DraftChecklist::label($file, $item['keywords']))
     <div class="precheck-file-entry">
@@ -12,7 +15,7 @@
         @if ($fileLabel === \App\Enums\PrecheckLabel::Unreadable)<p class="precheck-guidance">Fail tidak dapat dibaca. Sila muat naik semula.</p>
         @elseif ($fileLabel === \App\Enums\PrecheckLabel::NeedsConfirmation)<p class="precheck-guidance">{{ $file->ocr_unavailable ? 'Kandungan tidak dapat disemak secara automatik.' : 'Perkataan yang dijangka tidak ditemui.' }} Pastikan ini dokumen yang betul.</p>
         @endif
-        @if (($editable ?? true) && ($multi || $fileLabel === \App\Enums\PrecheckLabel::NeedsConfirmation))
+        @if (($editable ?? true) && ! ($assignedViewer && $file->company_id !== ($sharing['acting'] ?? null)) && ($multi || $fileLabel === \App\Enums\PrecheckLabel::NeedsConfirmation))
             <div class="precheck-actions">
                 @if ($fileLabel === \App\Enums\PrecheckLabel::NeedsConfirmation)
                     <form method="POST" action="{{ route('portal.drafts.documents.confirm', [$draft, $file]) }}">@csrf<button class="button button-secondary button-small" type="submit"><x-icon name="check" />Saya sahkan dokumen ini betul</button></form>
@@ -31,7 +34,7 @@
         <p class="precheck-guidance">Dokumen ini belum dikemukakan. Pilih fail untuk melampirkannya.</p>
     @endif
 @endforelse
-@if (($editable ?? true) && ! (! $multi && ($item['filled_privately'] ?? null)))
+@if (($editable ?? true) && ! $blockedByOther)
     @if ($multi && count($item['documents']) >= $item['max_files'])
         <p class="precheck-guidance">Buang satu fail untuk menambah fail lain.</p>
     @else

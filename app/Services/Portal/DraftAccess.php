@@ -282,6 +282,8 @@ final class DraftAccess
             abort_if(CheckPayment::query()->where('draft_id', $locked->id)->whereIn('status', ['pending', 'paid'])->exists()
                 || PaidCheckJourney::query()->where('draft_id', $locked->id)->exists(), 409, 'Draf tidak boleh dipindahkan selepas bayaran.');
             $locked->forceFill(['company_id' => $membership->company_id])->save();
+            // Part 2: the files uploaded before the move are the company's own (so it can share or keep them private).
+            ApplicantDraftDocument::query()->where('draft_id', $locked->id)->whereNull('company_id')->update(['company_id' => $membership->company_id]);
             $this->handler($locked, $owner->id, $owner->id, $membership->company_id);
             $this->audit($locked, $owner, 'draft_moved_to_company', ['company_id' => $membership->company_id]);
         });

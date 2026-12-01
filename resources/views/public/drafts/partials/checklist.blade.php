@@ -53,6 +53,9 @@
             @elseif (($checklist['unsorted'] ?? []) !== [])
                 <div><strong>Fail belum dipadankan</strong><small>{{ \App\Services\PaidCheck\CheckPaymentService::UNSORTED }}</small></div>
                 <a class="button button-secondary" href="#belum-dipadankan">Lihat fail belum dipadankan</a>
+            @elseif (($sharing['side'] ?? null) === 'assigned')
+                <div><strong>{{ $checklist['ready'] ? 'Sedia untuk semakan AIRS' : 'Lengkapkan dokumen wajib untuk meneruskan' }}</strong>
+                    <small>Bayaran dibuat oleh {{ $sharing['names'][$sharing['registering_id']] ?? 'syarikat pendaftar' }}.</small></div>
             @else
                 <form method="POST" action="{{ route('portal.drafts.payment.start', $draft) }}" class="precheck-pay">
                     @csrf

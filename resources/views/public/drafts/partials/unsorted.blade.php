@@ -22,7 +22,7 @@
                         @include('public.drafts.partials.file-sharing')</div>
                     <span class="status-badge {{ $label->badgeClass() }}">{{ $label === \App\Enums\PrecheckLabel::Pending ? $label->value : 'Belum dipadankan' }}</span>
                 </div>
-                @if ($editable ?? true)
+                @if (($editable ?? true) && ! (($sharing['side'] ?? null) === 'assigned' && $file->company_id !== ($sharing['acting'] ?? null)))
                 <div class="precheck-actions">
                     @unless ($file->rejected_reason)
                     <form class="unsorted-assign" method="POST" action="{{ route('portal.drafts.documents.assign', [$draft, $file]) }}">

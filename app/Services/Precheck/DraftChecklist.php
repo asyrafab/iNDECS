@@ -62,7 +62,18 @@ final class DraftChecklist
     {
         $list = $this->for($draft);
         $access = app(DraftAccess::class);
-        if (! $list['available'] || $access->side($viewer, $draft) !== 'assigned') {
+        $side = $access->side($viewer, $draft);
+        if (! $list['available'] || ($side !== null && $side !== 'assigned')) {
+            return $list;
+        }
+        if ($side === null) {
+            // Fail closed: access ended (e.g. a withdrawn party in a queued AMIRA answer); no file of the draft is listed.
+            foreach ($list['items'] as $i => $item) {
+                $list['items'][$i]['documents'] = [];
+                $list['items'][$i]['document'] = null;
+            }
+            $list['unsorted'] = [];
+
             return $list;
         }
         $mine = $access->actingCompanyId($viewer, $draft);

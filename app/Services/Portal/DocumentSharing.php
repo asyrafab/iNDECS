@@ -27,6 +27,9 @@ final class DocumentSharing
         abort_unless($this->access->side($actor, $draft) === 'registering' && $document->company_id === $draft->company_id, 403,
             'Hanya syarikat pendaftar boleh menukar perkongsian dokumennya sendiri.');
         DB::transaction(function () use ($actor, $document, $shared): void {
+            // Draft first, then the file (the order paid() and submitAmendment() use): a toggle made while the payment
+            // copies the files waits for that copy, so its update below reaches the new application documents.
+            ApplicantDraft::query()->whereKey($document->draft_id)->lockForUpdate()->firstOrFail();
             $locked = ApplicantDraftDocument::query()->lockForUpdate()->findOrFail($document->id);
             $before = (bool) $locked->shared;
             $locked->forceFill(['shared' => $shared])->save();
@@ -46,12 +49,13 @@ final class DocumentSharing
     public function viewFor(User $viewer, ApplicantDraft $draft): array
     {
         if ($draft->company_id === null) {
-            return ['names' => [], 'other' => null, 'can_toggle' => false, 'registering_id' => null];
+            return ['names' => [], 'other' => null, 'can_toggle' => false, 'registering_id' => null, 'side' => 'owner', 'acting' => null];
         }
         $assigned = $this->access->assignedCompanyId($draft);
         $names = Company::query()->whereIn('id', array_filter([$draft->company_id, $assigned]))->pluck('name', 'id')->all();
 
         return ['names' => $names, 'other' => $assigned !== null ? ($names[$assigned] ?? null) : null,
-            'can_toggle' => $this->access->side($viewer, $draft) === 'registering', 'registering_id' => $draft->company_id];
+            'can_toggle' => $this->access->side($viewer, $draft) === 'registering', 'registering_id' => $draft->company_id,
+            'side' => $this->access->side($viewer, $draft), 'acting' => $this->access->actingCompanyId($viewer, $draft)];
     }
 }

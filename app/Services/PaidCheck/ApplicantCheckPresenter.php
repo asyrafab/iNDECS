@@ -45,9 +45,7 @@ final class ApplicantCheckPresenter
         $case = ReviewCase::query()->where('application_id', $journey->application_id)->first();
         $versions = $case === null ? collect() : $case->versions()->orderBy('check_number')->get();
         // PRC-001 Part 2: evidence pointing at a file the viewer may not see is left out.
-        $hidden = $viewer === null ? [] : ApplicationDocument::query()->where('application_id', $journey->application_id)->get()
-            ->reject(fn (ApplicationDocument $document) => app(DraftAccess::class)->canSeeApplicationDocument($viewer, $journey->draft, $document))
-            ->modelKeys();
+        $hidden = $viewer === null ? [] : $this->hiddenFrom($viewer, $journey);
         $checks = $versions->map(fn (ReviewVersion $version) => $this->check($journey, $case, $version, $hidden))->values()->all();
         // A running journey whose check never started (recorded as paid_check_start_failed) needs staff, not polling.
         $waitingFor = PaidCheckJourneyService::runningCheckNumber($journey);
@@ -69,6 +67,22 @@ final class ApplicantCheckPresenter
             'can_amend' => $mayAct && $open,
             'can_submit' => $mayAct && $journey->state === PaidCheckState::AwaitingApplicant && $journey->amended_at === null,
         ];
+    }
+
+    /** @return list<string> application document ids the viewer may not see (DraftAccess::canSeeApplicationDocument, in one query). */
+    private function hiddenFrom(User $viewer, PaidCheckJourney $journey): array
+    {
+        $access = app(DraftAccess::class);
+        $side = $access->side($viewer, $journey->draft);
+        if ($side !== null && $side !== 'assigned') {
+            return [];
+        }
+        $mine = $side === null ? null : $access->actingCompanyId($viewer, $journey->draft);
+
+        return ApplicationDocument::query()->where('application_id', $journey->application_id)
+            ->when($side !== null, fn ($query) => $query->where('portal_shared', false)
+                ->where(fn ($own) => $own->whereNull('portal_company_id')->orWhere('portal_company_id', '!=', $mine)))
+            ->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
 
     /** Names of required checklist items with no document in the given check's document set. */
