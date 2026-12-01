@@ -146,7 +146,7 @@ final class DraftAccess
 
     private function handler(ApplicantDraft $draft, int $userId, int $assignedBy): void
     {
-        DB::table('core.draft_handlers')->insertOrIgnore(['draft_id' => $draft->id, 'user_id' => $userId,
+        DB::table('core.draft_handlers')->insertOrIgnore(['draft_id' => $draft->id, 'company_id' => $draft->company_id, 'user_id' => $userId,
             'assigned_by' => $assignedBy, 'created_at' => now()]);
     }
 

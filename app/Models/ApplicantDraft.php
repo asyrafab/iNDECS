@@ -56,6 +56,18 @@ class ApplicantDraft extends Model
         return $this->belongsTo(Company::class);
     }
 
+    /** PRC-001 Part 2: assignments of the other party (all statuses). */
+    public function parties(): HasMany
+    {
+        return $this->hasMany(DraftParty::class, 'draft_id');
+    }
+
+    /** PRC-001 Part 2: the company currently assigned (accepted). */
+    public function assignedParty(): HasOne
+    {
+        return $this->hasOne(DraftParty::class, 'draft_id')->where('status', 'active');
+    }
+
     public function handlers(): HasMany
     {
         return $this->hasMany(DraftHandler::class, 'draft_id');

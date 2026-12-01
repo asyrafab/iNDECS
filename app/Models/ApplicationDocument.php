@@ -151,6 +151,7 @@ class ApplicationDocument extends Model
             'verified_at' => 'datetime',
             'verification_status' => DocumentVerificationStatus::class,
             'is_current' => 'boolean',
+            'portal_shared' => 'boolean',
         ];
     }
 }
