@@ -85,6 +85,9 @@ final class PortalBoard
             'companyDrafts' => app(DraftAccess::class)->companyDraftTitles($user),
             'company' => $user->activeMembership()?->company,
             'roles' => $roles,
+            // Drafts the user's company was assigned to: it cannot remove them (only the registering side edits).
+            'assigned' => $shown->filter(fn (ApplicantDraft $draft) => $draft->company_id !== null && $draft->company_id !== $myCompanyId)
+                ->modelKeys(),
             'invitations' => $invitations,
         ];
     }

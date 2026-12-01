@@ -44,7 +44,7 @@
                             <small>Belum dihantar kepada MBSP · Dikemas kini <time datetime="{{ $draft->updated_at->toIso8601String() }}">{{ $draft->updated_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}</time></small>
                         </div>
                         <div class="file-row-remove">
-                            @include('public.drafts.partials.remove', ['iconOnly' => true])
+                            @unless (in_array($draft->id, $board['assigned'] ?? [], true))@include('public.drafts.partials.remove', ['iconOnly' => true])@endunless
                         </div>
                     </li>
                 @endforeach

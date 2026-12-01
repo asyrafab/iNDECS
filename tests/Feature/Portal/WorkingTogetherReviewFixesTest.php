@@ -92,6 +92,19 @@ final class WorkingTogetherReviewFixesTest extends TestCase
         $this->actingAs($this->devAdmin)->get(route('portal.home'))->assertOk()->assertDontSee('Jemputan pihak terlibat');
     }
 
+    public function test_board_offers_draft_removal_to_the_registering_side_only(): void
+    {
+        $this->assignOtherParty();
+        $remove = 'action="'.route('portal.drafts.destroy', $this->draft).'"'; // the edit link shares this URL's prefix
+
+        $this->actingAs($this->devHandler)->get(route('portal.home'))->assertOk()
+            ->assertSee('Lampu jalan Taman Uji')->assertDontSee($remove, false);
+        $this->actingAs($this->pspHandler)->get(route('portal.home'))->assertOk()->assertSee($remove, false);
+        $this->actingAs($this->devHandler)->get(route('portal.drafts.index'))->assertOk()
+            ->assertSee('Lampu jalan Taman Uji')->assertDontSee($remove, false);
+        $this->actingAs($this->pspHandler)->get(route('portal.drafts.index'))->assertOk()->assertSee($remove, false);
+    }
+
     public function test_assigned_side_sees_no_pay_or_actions_on_registering_files(): void
     {
         config(['airs.modules.LJUP.enabled' => true]);
