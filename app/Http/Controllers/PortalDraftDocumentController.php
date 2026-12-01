@@ -9,6 +9,7 @@ use App\Models\ApplicantDraftDocument;
 use App\Models\ApplicationType;
 use App\Services\Intake\IntakeAnswers;
 use App\Services\PaidCheck\PaidCheckJourneyService;
+use App\Services\Portal\DraftAccess;
 use App\Services\Precheck\DraftChecklist;
 use App\Services\Precheck\DraftDocumentService;
 use App\Services\Precheck\DraftDropService;
@@ -79,6 +80,7 @@ final class PortalDraftDocumentController extends Controller
     public function confirmType(Request $request, DraftTypeService $types, string $draft): RedirectResponse
     {
         $owned = $this->draft($request, $draft);
+        app(DraftAccess::class)->authorize($request->user(), $owned, 'edit');
         $data = $request->validate(['application_type_id' => ['required', 'string', 'max:20']], [], ['application_type_id' => 'jenis permohonan']);
         $types->confirm($request->user(), $owned, $data['application_type_id']);
 

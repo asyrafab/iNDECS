@@ -1,4 +1,5 @@
-{{-- PRC-001: who handles a company draft; personal drafts can be moved into the user's company before payment. --}}
+{{-- PRC-001: who handles a company draft, one block per side (each admin manages only their own company's handlers);
+     personal drafts can be moved into the user's company before payment. --}}
 @php
     $access = app(\App\Services\Portal\DraftAccess::class);
     $me = auth()->user();
@@ -7,26 +8,38 @@
 @endphp
 @if ($draft->company_id !== null)
     @php
-        $handlers = $draft->handlers()->with('user:id,name')->orderBy('id')->get();
+        $myCompanyId = $access->actingCompanyId($me, $draft);
+        $assignedCompanyId = $access->assignedCompanyId($draft);
+        $allHandlers = $draft->handlers()->with('user:id,name')->orderBy('id')->get();
         $canManage = $access->can($me, $draft, 'manage_handlers');
-        $candidates = $canManage
-            ? \App\Models\CompanyMember::query()->with('user:id,name')->where('company_id', $draft->company_id)->where('status', 'active')
-                ->whereNotIn('user_id', $handlers->pluck('user_id'))->get()
-            : collect();
+        $sides = collect([$draft->company_id, $assignedCompanyId])->filter()->values();
+        $companyNames = \App\Models\Company::query()->whereIn('id', $sides)->pluck('name', 'id');
     @endphp
     <section class="form-card" id="pengendali" aria-labelledby="pengendali-title">
         <div class="form-section-heading"><div><h2 id="pengendali-title">Pengendali draf</h2>
-            <p>Draf ini milik {{ $draft->company?->name }}. Pentadbir syarikat dan pengendali di bawah boleh membuka dan mengurus draf ini.</p></div></div>
+            <p>Draf ini didaftarkan oleh {{ $draft->company?->name }}. Pentadbir setiap syarikat dan pengendali di bawah boleh membuka draf ini.</p></div></div>
+        @foreach ($sides as $sideCompanyId)
+        @php
+            $handlers = $allHandlers->where('company_id', $sideCompanyId);
+            $manageHere = $canManage && $sideCompanyId === $myCompanyId;
+            $candidates = $manageHere
+                ? \App\Models\CompanyMember::query()->with('user:id,name')->where('company_id', $sideCompanyId)->where('status', 'active')
+                    ->whereNotIn('user_id', $handlers->pluck('user_id'))->get()
+                : collect();
+        @endphp
+        <h3>{{ $companyNames[$sideCompanyId] ?? '' }}</h3>
         <ul class="plain-list">
-            @foreach ($handlers as $handler)
+            @forelse ($handlers as $handler)
                 <li>{{ $handler->user?->name }}
-                    @if ($canManage)
+                    @if ($manageHere)
                         <form method="POST" action="{{ route('portal.drafts.handlers.destroy', [$draft, $handler->user_id]) }}" class="inline-form">@csrf @method('DELETE')<button class="button button-ghost button-small">Keluarkan</button></form>
                     @endif
                 </li>
-            @endforeach
+            @empty
+                <li>Tiada pengendali lagi.</li>
+            @endforelse
         </ul>
-        @if ($canManage && $candidates->isNotEmpty())
+        @if ($manageHere && $candidates->isNotEmpty())
             <form method="POST" action="{{ route('portal.drafts.handlers.store', $draft) }}" class="public-form">
                 @csrf
                 <label class="field"><span>Tambah pengendali</span>
@@ -37,6 +50,7 @@
                 <button class="button button-secondary button-small">Tambah</button>
             </form>
         @endif
+        @endforeach
     </section>
 @elseif ($membership !== null && (int) $draft->user_id === (int) $me->id && ! \App\Models\CheckPayment::query()->where('draft_id', $draft->id)->whereIn('status', ['pending', 'paid'])->exists())
     <section class="form-card" id="pengendali">

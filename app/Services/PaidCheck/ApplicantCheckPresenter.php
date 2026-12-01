@@ -13,8 +13,10 @@ use App\Models\ApplicationDocument;
 use App\Models\AuditLog;
 use App\Models\DocumentType;
 use App\Models\PaidCheckJourney;
+use App\Models\User;
 use App\Services\Checklist\ChecklistRuleEvaluator;
 use App\Services\DocumentCatalogueService;
+use App\Services\Portal\DraftAccess;
 use Carbon\CarbonImmutable;
 
 /**
@@ -38,7 +40,7 @@ final class ApplicantCheckPresenter
     /**
      * @return array{state: PaidCheckState, checks: list<array{number: int, status: string, message: ?string, score: ?int, items: list<array>, missing_required: list<string>}>, amendment_due_at: ?CarbonImmutable, can_extend: bool, can_amend: bool, can_submit: bool}
      */
-    public function for(PaidCheckJourney $journey): array
+    public function for(PaidCheckJourney $journey, ?User $viewer = null): array
     {
         $case = ReviewCase::query()->where('application_id', $journey->application_id)->first();
         $versions = $case === null ? collect() : $case->versions()->orderBy('check_number')->get();
@@ -52,14 +54,16 @@ final class ApplicantCheckPresenter
                 'message' => 'Semakan tidak dapat dimulakan. Pegawai JKEJ akan menghubungi anda.'];
         }
         $open = PaidCheckJourneyService::amendmentOpen($journey);
+        // PRC-001: extending, amending and submitting are part of pay / submit (the registering side only).
+        $mayAct = $viewer === null || app(DraftAccess::class)->can($viewer, $journey->draft, 'pay');
 
         return [
             'state' => $journey->state,
             'checks' => $checks,
             'amendment_due_at' => $journey->amendment_due_at,
-            'can_extend' => $open && $journey->extended_at === null,
-            'can_amend' => $open,
-            'can_submit' => $journey->state === PaidCheckState::AwaitingApplicant && $journey->amended_at === null,
+            'can_extend' => $mayAct && $open && $journey->extended_at === null,
+            'can_amend' => $mayAct && $open,
+            'can_submit' => $mayAct && $journey->state === PaidCheckState::AwaitingApplicant && $journey->amended_at === null,
         ];
     }
 

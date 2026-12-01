@@ -129,7 +129,7 @@ final class PublicPortalController extends Controller
             'types' => $this->types()->get(),
             'board' => $this->board->for($request->user(), justSaved: $request->session()->has('status'), focus: $draft),
             'checklist' => app(DraftChecklist::class)->for($draft),
-            'checkResult' => ($journey = $draft->journey()->first()) ? app(ApplicantCheckPresenter::class)->for($journey) : null,
+            'checkResult' => ($journey = $draft->journey()->first()) ? app(ApplicantCheckPresenter::class)->for($journey, $request->user()) : null,
             'editable' => PaidCheckJourneyService::draftEditable($draft),
             // KEJ-001: issued letters only; pending or failed letters stay internal.
             'letters' => ($applicationId = $draft->journey()->value('application_id'))
@@ -142,8 +142,9 @@ final class PublicPortalController extends Controller
     public function update(Request $request, string $draft)
     {
         $this->requireVerified($request);
-        // Check ownership before validating input; foreign IDs always return 404.
+        // Check access before validating input; foreign IDs always return 404, the assigned party 403.
         $owned = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
+        app(DraftAccess::class)->authorize($request->user(), $owned, 'edit');
         abort_unless(PaidCheckJourneyService::draftEditable($owned), 403, 'Draf dikunci semasa semakan AIRS.');
         // ADR-414: an untyped draft's form saves only the basic details. The type is set by confirming it
         // (DraftTypeService), which also places the files and moves the answers given to AMIRA.
@@ -180,6 +181,7 @@ final class PublicPortalController extends Controller
     {
         DB::transaction(function () use ($request, $draft): void {
             $owned = ApplicantDraft::query()->accessibleBy($request->user())->lockForUpdate()->findOrFail($draft);
+            app(DraftAccess::class)->authorize($request->user(), $owned, 'edit');
             abort_unless($owned->removable(), 403, 'Draf tidak boleh dibuang selepas bayaran atau semakan AIRS bermula.');
             $request->validate(['version' => ['required', 'integer', 'min:1']]);
             if ($owned->version !== $request->integer('version')) {

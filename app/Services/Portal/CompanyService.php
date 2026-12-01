@@ -214,8 +214,7 @@ final class CompanyService
     /** A member who leaves or is removed stops handling the company's drafts; rejoining does not restore them. */
     private function dropHandlerRows(Company $company, int $userId): void
     {
-        DB::table('core.draft_handlers')->where('user_id', $userId)
-            ->whereIn('draft_id', DB::table('core.applicant_drafts')->select('id')->where('company_id', $company->id))->delete();
+        DB::table('core.draft_handlers')->where('user_id', $userId)->where('company_id', $company->id)->delete();
     }
 
     private function assertKeepsAdmin(Company $company, CompanyMember $leaving): void

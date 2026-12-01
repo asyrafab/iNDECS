@@ -21,6 +21,7 @@ final class PortalCheckPaymentController extends Controller
     public function start(Request $request, string $draft): RedirectResponse
     {
         $owned = ApplicantDraft::query()->accessibleBy($request->user())->findOrFail($draft);
+        app(DraftAccess::class)->authorize($request->user(), $owned, 'pay');
         $payment = $this->payments->start($request->user(), $owned, $request->boolean('acknowledge_missing'));
 
         return redirect()->away($this->payments->checkoutUrl($payment));

@@ -34,20 +34,25 @@ class ApplicantDraft extends Model
     }
 
     /**
-     * PRC-001: drafts the user may open — their personal drafts, and drafts of their active company where they
-     * are an active admin or an assigned handler. Mirrors DraftAccess::can($user, $draft, 'view').
+     * PRC-001: drafts the user may open — their personal drafts, and drafts their active company registered or was
+     * assigned to (an active assignment), where they are an admin of that company or one of its handlers on the
+     * draft. Mirrors DraftAccess::can($user, $draft, 'view').
      */
     public function scopeAccessibleBy(Builder $query, User $user): Builder
     {
         $memberships = fn (bool $adminOnly) => CompanyMember::query()->select('company_id')->where('user_id', $user->id)
             ->where('status', 'active')->when($adminOnly, fn ($q) => $q->where('role', 'admin'))
             ->whereHas('company', fn ($q) => $q->where('status', 'active'));
+        $assignedTo = fn (bool $adminOnly) => DraftParty::query()->select('draft_id')->where('status', 'active')
+            ->whereIn('company_id', $memberships($adminOnly));
 
-        return $query->where(function (Builder $access) use ($user, $memberships): void {
+        return $query->where(function (Builder $access) use ($user, $memberships, $assignedTo): void {
             $access->where(fn (Builder $personal) => $personal->whereNull('company_id')->where('user_id', $user->id))
                 ->orWhereIn('company_id', $memberships(true))
-                ->orWhere(fn (Builder $handled) => $handled->whereIn('company_id', $memberships(false))
-                    ->whereIn('id', DraftHandler::query()->select('draft_id')->where('user_id', $user->id)));
+                ->orWhereIn('id', $assignedTo(true))
+                ->orWhere(fn (Builder $handled) => $handled
+                    ->whereIn('id', DraftHandler::query()->select('draft_id')->where('user_id', $user->id)->whereIn('company_id', $memberships(false)))
+                    ->where(fn (Builder $side) => $side->whereIn('company_id', $memberships(false))->orWhereIn('id', $assignedTo(false))));
         });
     }
 
