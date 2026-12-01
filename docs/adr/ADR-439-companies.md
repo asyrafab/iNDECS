@@ -48,8 +48,8 @@ Plan: `docs/superpowers/plans/2026-11-30-workshop-prc001-part1-companies.md`.
 
 ## Consequences
 
-- **Part 2** adds the assigned other party, the per-document sharing (registering company only) and the PSP
-  hold and release of approved outputs.
+- **Part 2** (ADR-440) adds the assigned other party, the per-document sharing (registering company only) and
+  the PSP hold and release of approved outputs.
 - **KM portal access** (PRC-003) stays per account.
 - **Navigation:** there is no menu link to the staff register yet, to avoid colliding with concurrent layout
   work. Add one when the layout settles.
