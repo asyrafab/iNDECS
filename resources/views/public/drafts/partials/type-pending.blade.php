@@ -1,7 +1,8 @@
 {{-- Guided start (ADR-414): an untyped draft. The system suggests a type from the documents; the PSP confirms. --}}
 @php($suggestion = app(\App\Services\Precheck\DraftTypeSuggester::class)->suggest($draft))
 @php($candidateTypes = $types->whereIn('id', app(\App\Services\Precheck\DraftTypeSuggester::class)->candidateTypes()))
-@php($files = $draft->documents()->orderBy('created_at')->get())
+{{-- PRC-001: the assigned company sees only its own files and those shared with it, as in the checklist. --}}
+@php($files = $draft->documents()->orderBy('created_at')->get()->filter(fn ($file) => app(\App\Services\Portal\DraftAccess::class)->canSeeDocument(auth()->user(), $file->setRelation('draft', $draft)))->values())
 @php($reading = $files->contains(fn ($file) => $file->precheck_status === 'pending'))
 {{-- data-precheck-url is always present: the auto-refresh swaps in the fetched section it finds by it. --}}
 <section class="form-card type-pending" id="dokumen" data-precheck-url="{{ route('portal.drafts.edit', $draft) }}" @if ($reading) data-precheck-pending @endif>

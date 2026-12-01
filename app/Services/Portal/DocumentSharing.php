@@ -52,7 +52,9 @@ final class DocumentSharing
             return ['names' => [], 'other' => null, 'can_toggle' => false, 'registering_id' => null, 'side' => 'owner', 'acting' => null];
         }
         $assigned = $this->access->assignedCompanyId($draft);
-        $names = Company::query()->whereIn('id', array_filter([$draft->company_id, $assigned]))->pluck('name', 'id')->all();
+        // Every company with a file on the draft is named, including one whose assignment was withdrawn.
+        $uploaders = $draft->documents()->whereNotNull('company_id')->distinct()->pluck('company_id')->all();
+        $names = Company::query()->whereIn('id', array_unique(array_filter([$draft->company_id, $assigned, ...$uploaders])))->pluck('name', 'id')->all();
 
         return ['names' => $names, 'other' => $assigned !== null ? ($names[$assigned] ?? null) : null,
             'can_toggle' => $this->access->side($viewer, $draft) === 'registering', 'registering_id' => $draft->company_id,

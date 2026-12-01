@@ -41,13 +41,15 @@ final class DraftDocumentService
         $sniffed = DraftFileRules::assertFits($file, $rules);
 
         $sha = hash_file('sha256', $file->getRealPath());
+        // PRC-001: identical bytes are matched only against files the uploader's company can see (M-9).
+        $uploader = app(DraftAccess::class)->actingCompanyId($owner, $draft);
         if ($item['max_files'] > 1) {
             // A multi-file item gains a file; the same bytes twice, or a full item, are refused.
-            if (collect($item['documents'])->contains(fn (ApplicantDraftDocument $current) => hash_equals($current->sha256, $sha))) {
+            if (DraftDocumentPlacer::hasVisibleCopy($draft, $uploader, $item['documents'], $sha)) {
                 throw ValidationException::withMessages(['file' => 'Fail yang sama telah dimuat naik.']);
             }
             self::assertRoom($item);
-        } elseif ($item['document'] !== null && hash_equals($item['document']->sha256, $sha)) {
+        } elseif ($item['document'] !== null && DraftDocumentPlacer::hasVisibleCopy($draft, $uploader, [$item['document']], $sha)) {
             return $item['document'];
         }
         if (ApplicantDraftDocument::query()->where('draft_id', $draft->id)->count() >= (int) config('kaunter.precheck.max_documents_per_draft', 60)) {
@@ -69,7 +71,7 @@ final class DraftDocumentService
             $placer = app(DraftDocumentPlacer::class);
             $current = $placer->currentFiles($draft, $itemCode);
             if ($multi) {
-                if (collect($current)->contains(fn (ApplicantDraftDocument $existing) => hash_equals($existing->sha256, $sha))) {
+                if (DraftDocumentPlacer::hasVisibleCopy($draft, $companyId, $current, $sha)) {
                     throw ValidationException::withMessages(['file' => 'Fail yang sama telah dimuat naik.']);
                 }
                 self::assertRoom(['max_files' => $item['max_files'], 'documents' => $current]);
@@ -157,7 +159,7 @@ final class DraftDocumentService
         $staleItem = $document->item_code;
         app(DraftDocumentPlacer::class)->place($document, $itemCode, 'manual');
         $document->forceFill(['confirmed_at' => null])->save();
-        $this->clearStaleHistory($draft, $staleItem, $checklist);
+        $this->clearStaleHistory($draft, $staleItem, $checklist, $document->company_id);
     }
 
     /** Removes a tray file, or one file of a multi-file item (a single-file item's file is replaced by re-uploading). */
@@ -176,21 +178,24 @@ final class DraftDocumentService
         }
         $path = $document->path;
         $staleItem = $document->item_code;
+        $companyId = $document->company_id;
         $document->delete();
         Storage::disk('local')->delete($path);
-        $this->clearStaleHistory($draft, $staleItem, $this->checklist->for($draft));
+        $this->clearStaleHistory($draft, $staleItem, $this->checklist->for($draft), $companyId);
     }
 
     /**
      * Replaced versions of an item that no longer applies are history of a dropped item and are removed together
      * once the applicant deals with its files. Its other current files stay in the tray until dealt with one by one.
+     * PRC-001: only the history of the company whose file was dealt with; the other company's stays with it.
      */
-    private function clearStaleHistory(ApplicantDraft $draft, ?string $itemCode, array $checklist): void
+    private function clearStaleHistory(ApplicantDraft $draft, ?string $itemCode, array $checklist, ?string $companyId): void
     {
         if ($itemCode === null || collect($checklist['items'])->contains(fn (array $item) => $item['code'] === $itemCode)) {
             return;
         }
-        ApplicantDraftDocument::query()->where('draft_id', $draft->id)->where('item_code', $itemCode)->whereNotNull('superseded_at')->get()
+        ApplicantDraftDocument::query()->where('draft_id', $draft->id)->where('item_code', $itemCode)->whereNotNull('superseded_at')
+            ->where('company_id', $companyId)->get()
             ->each(function (ApplicantDraftDocument $old): void {
                 $path = $old->path;
                 $old->delete();

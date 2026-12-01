@@ -66,6 +66,7 @@ Builds on ADR-439 (companies, company drafts, `DraftAccess`).
 
 - **The holder:** the PSP on the draft holds issued letters and signed plans, whether it registered or was
   assigned. Without a PSP, the registering company holds them; on a personal draft, the owner does.
+  A suspended company cannot hold: while one party is suspended, the active party holds them.
 - **Notices:** the KEJ-001 issued-letter notice goes to the holding party's admins and handlers.
 - **Before release:** the other party sees "Kelulusan telah dikeluarkan — dipegang oleh {PSP}", the reference
   number and the public verify link, with no downloads. The page also says certified copies are available

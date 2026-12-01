@@ -126,11 +126,14 @@ final class DraftPartyService
     private function decide(User $admin, int $partyId, string $status, string $event): DraftParty
     {
         $party = DB::transaction(function () use ($admin, $partyId, $status, $event): DraftParty {
+            // Draft first, then the party: the order withdraw() takes, so simultaneous clicks wait instead of deadlocking.
+            $draftId = DraftParty::query()->whereKey($partyId)->value('draft_id');
+            abort_if($draftId === null, 404);
+            $draft = ApplicantDraft::query()->lockForUpdate()->findOrFail($draftId);
             $party = DraftParty::query()->lockForUpdate()->findOrFail($partyId);
             $membership = $admin->activeMembership();
             abort_unless($membership !== null && $membership->isAdmin() && $membership->company_id === $party->company_id, 404);
             abort_unless($party->status === 'invited', 409, 'Jemputan ini telah diputuskan.');
-            $draft = ApplicantDraft::query()->lockForUpdate()->findOrFail($party->draft_id);
             if ($status === 'active') {
                 abort_if(self::paymentStarted($draft), 409, 'Jemputan tidak boleh diterima selepas bayaran.');
             }

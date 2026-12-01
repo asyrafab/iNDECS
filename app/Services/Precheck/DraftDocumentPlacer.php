@@ -110,6 +110,19 @@ final class DraftDocumentPlacer
         return collect($current)->every(fn (ApplicantDraftDocument $file) => $file->company_id === $incomingCompanyId);
     }
 
+    /**
+     * PRC-001: one of these files has the same bytes and the uploading company can see it — its own, or shared with it,
+     * or any file when it is the registering side (or the owner of a personal draft). A private file of the other
+     * company never answers, so a refusal cannot reveal that it exists.
+     *
+     * @param  iterable<ApplicantDraftDocument>  $files
+     */
+    public static function hasVisibleCopy(ApplicantDraft $draft, ?string $companyId, iterable $files, string $sha): bool
+    {
+        return collect($files)->contains(fn (ApplicantDraftDocument $file) => hash_equals((string) $file->sha256, $sha)
+            && ($companyId === $draft->company_id || $file->shared || $file->company_id === $companyId));
+    }
+
     public static function filledMessage(ApplicantDraft $draft): string
     {
         return 'Dokumen ini telah diisi oleh '.Company::query()->whereKey($draft->company_id)->value('name').'.';
@@ -119,7 +132,8 @@ final class DraftDocumentPlacer
     public function refusal(ApplicantDraft $draft, ApplicantDraftDocument $document, string $itemCode, int $typeId): ?string
     {
         $current = $this->currentFiles($draft, $itemCode);
-        if (collect($current)->contains(fn (ApplicantDraftDocument $file) => $file->id !== $document->id && hash_equals($file->sha256, (string) $document->sha256))) {
+        $others = array_filter($current, fn (ApplicantDraftDocument $file) => $file->id !== $document->id);
+        if (self::hasVisibleCopy($draft, $document->company_id, $others, (string) $document->sha256)) {
             return 'Fail yang sama telah dimuat naik.';
         }
         $max = DraftChecklist::maxFilesForType($typeId);

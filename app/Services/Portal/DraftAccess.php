@@ -156,11 +156,16 @@ final class DraftAccess
         }
         $assigned = $this->assignedCompanyId($draft);
         if ($assigned !== null) {
-            $types = Company::query()->whereIn('id', [$draft->company_id, $assigned])->pluck('type', 'id');
-            foreach ([$draft->company_id, $assigned] as $companyId) {
-                if (($types[$companyId] ?? null) === 'psp') {
+            // A suspended company has nobody to receive or release the outputs, so the active party holds them.
+            $companies = Company::query()->whereIn('id', [$draft->company_id, $assigned])->get(['id', 'type', 'status'])->keyBy('id');
+            $active = array_values(array_filter([$draft->company_id, $assigned], fn (string $id) => $companies->get($id)?->status === 'active'));
+            foreach ($active as $companyId) {
+                if ($companies[$companyId]->type === 'psp') {
                     return $companyId;
                 }
+            }
+            if ($active !== []) {
+                return $active[0];
             }
         }
 
