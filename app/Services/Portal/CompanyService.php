@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\Portal\CompanyJoinRequested;
 use App\Notifications\Portal\CompanyMembershipDecided;
 use App\Services\NotificationOutboxService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -42,11 +43,18 @@ final class CompanyService
         return DB::transaction(function () use ($user, $type, $name, $ssm): Company {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->assertNoMembership($user);
+            $taken = 'Syarikat dengan nombor SSM ini sudah berdaftar. Mohon untuk menyertainya.';
             if (Company::query()->where('ssm_number', $ssm)->exists()) {
-                $this->fail('ssm_number', 'Syarikat dengan nombor SSM ini sudah berdaftar. Mohon untuk menyertainya.');
+                $this->fail('ssm_number', $taken);
             }
             $company = new Company;
-            $company->forceFill(['type' => $type, 'name' => $name, 'ssm_number' => $ssm, 'status' => 'active', 'created_by' => $user->id])->save();
+            try {
+                // A savepoint: another registration for the same SSM may commit between the check and this insert.
+                DB::transaction(fn () => $company->forceFill(['type' => $type, 'name' => $name, 'ssm_number' => $ssm,
+                    'status' => 'active', 'created_by' => $user->id])->save());
+            } catch (UniqueConstraintViolationException) {
+                $this->fail('ssm_number', $taken);
+            }
             $member = $this->member($company, $user, 'admin', 'active', $user->id);
             $this->audit($company, $user, 'company_registered', ['type' => $type, 'name' => $name, 'ssm_number' => $ssm, 'member_id' => $member->id]);
 
@@ -119,12 +127,17 @@ final class CompanyService
     public function leave(User $user): void
     {
         DB::transaction(function () use ($user): void {
-            $member = CompanyMember::query()->where('user_id', $user->id)->whereIn('status', ['pending', 'active'])->lockForUpdate()->first();
+            // Company first, then its members: the order remove() and the other admin actions take (no deadlock).
+            $companyId = CompanyMember::query()->where('user_id', $user->id)->whereIn('status', ['pending', 'active'])->value('company_id');
+            if ($companyId === null) {
+                $this->fail('company', 'Anda bukan ahli mana-mana syarikat.');
+            }
+            $company = Company::query()->lockForUpdate()->findOrFail($companyId);
+            $member = $this->lockMembers($company)
+                ->first(fn (CompanyMember $m): bool => (int) $m->user_id === (int) $user->id && in_array($m->status, ['pending', 'active'], true));
             if ($member === null) {
                 $this->fail('company', 'Anda bukan ahli mana-mana syarikat.');
             }
-            $company = Company::query()->lockForUpdate()->findOrFail($member->company_id);
-            $this->lockMembers($company);
             if ($member->status === 'active') {
                 $this->assertKeepsAdmin($company, $member);
             }

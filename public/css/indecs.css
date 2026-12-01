@@ -722,7 +722,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
 .public-tabs { display: flex; flex-wrap: wrap; gap: var(--space-4); border-bottom: var(--rule-hair) solid var(--color-rule-soft); padding-bottom: var(--space-4); }
 .public-tabs a[aria-current] { color: var(--color-accent-700); font-weight: 600; }
 .public-form { display: grid; gap: var(--space-4); }
-.public-form input { min-width: 0; width: 100%; }
+.public-form input:not([type='radio']):not([type='checkbox']) { min-width: 0; width: 100%; }
 .public-section { border-top: var(--rule-hair) solid var(--color-rule-soft); padding-top: var(--space-6); }
 .public-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-3); margin: 0; }
 .public-details dd { margin: 0; }

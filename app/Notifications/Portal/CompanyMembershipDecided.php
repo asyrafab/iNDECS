@@ -26,7 +26,7 @@ final class CompanyMembershipDecided extends Notification
         return (new MailMessage)
             ->subject('Permohonan menyertai '.$member->company->name.' '.$decision)
             ->greeting('Salam sejahtera,')
-            ->line('Permohonan anda menyertai '.e($member->company->name).' telah '.$decision.'.')
+            ->line('Permohonan anda menyertai '.$member->company->name.' telah '.$decision.'.') // the mail template escapes lines
             ->action('Buka portal iNDECS', route('portal.company'));
     }
 }

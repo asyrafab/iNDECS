@@ -25,7 +25,7 @@ final class CompanyJoinRequested extends Notification
         return (new MailMessage)
             ->subject('Permohonan menyertai '.$member->company->name)
             ->greeting('Salam sejahtera,')
-            ->line(e($member->user->name).' memohon untuk menyertai '.e($member->company->name).' di portal iNDECS.')
+            ->line($member->user->name.' memohon untuk menyertai '.$member->company->name.' di portal iNDECS.') // the mail template escapes lines
             ->line('Luluskan hanya jika beliau kakitangan syarikat anda. Ahli boleh membuka draf yang diserahkan kepada mereka.')
             ->action('Semak permohonan', route('portal.company'));
     }

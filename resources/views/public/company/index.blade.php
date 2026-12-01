@@ -12,7 +12,7 @@
             <p>Anda akan menjadi pentadbir syarikat dan meluluskan rakan sekerja yang memohon untuk menyertai.</p>
             <form method="POST" class="public-form" action="{{ route('portal.company.register') }}">
                 @csrf
-                <fieldset class="field"><legend>Jenis syarikat</legend>
+                <fieldset class="addon-choices"><legend>Jenis syarikat</legend>
                     @foreach (\App\Models\Company::TYPE_LABELS as $value => $label)
                         <label class="checkbox-field"><input type="radio" name="type" value="{{ $value }}" @checked(old('type') === $value) required><span>{{ $label }}</span></label>
                     @endforeach

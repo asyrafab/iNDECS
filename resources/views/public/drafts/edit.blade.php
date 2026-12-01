@@ -53,11 +53,12 @@
     </form>
     @unless ($draft->exists)</details>@endunless
     @if ($canEdit ?? true)@include('public.drafts.partials.remove')@endif
+    {{-- PRC-001: the other party and the handlers are managed whether or not the type is set yet. --}}
+    @if ($draft->exists)@include('public.drafts.partials.parties')@include('public.drafts.partials.handlers')@endif
     @if ($draft->exists && $draft->application_type_id === null)
         {{-- Guided start (ADR-414): no checklist, particulars or payment until the PSP confirms a type. --}}
         @include('public.drafts.partials.type-pending')
     @elseif ($draft->exists)
-        @if ($draft->exists)@include('public.drafts.partials.parties')@include('public.drafts.partials.handlers')@endif
         @include('public.drafts.partials.letters', ['letters' => $letters ?? collect()])
         @if ($checkResult ?? null)
             @include('public.drafts.partials.check-result', ['result' => $checkResult])
