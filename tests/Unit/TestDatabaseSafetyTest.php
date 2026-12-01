@@ -17,6 +17,13 @@ final class TestDatabaseSafetyTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    /** A session may use its own copy (indecs_test_<suffix>) so parallel runs do not reset each other's tables. */
+    public function test_suffixed_test_database_is_allowed(): void
+    {
+        TestDatabaseSafety::assertSafe('testing', array_replace($this->configuration(), ['database' => 'indecs_test_c2']));
+        $this->addToAssertionCount(1);
+    }
+
     #[DataProvider('unsafeConfigurations')]
     public function test_unsafe_targets_are_rejected(string $environment, array $overrides): void
     {
@@ -30,6 +37,10 @@ final class TestDatabaseSafetyTest extends TestCase
             'normal environment' => ['local', []],
             'application database' => ['testing', ['database' => 'indecs']],
             'other application' => ['testing', ['database' => 'airs']],
+            'dev database' => ['testing', ['database' => 'iNDECS']],
+            'test prefix without separator' => ['testing', ['database' => 'indecs_testing']],
+            'empty suffix' => ['testing', ['database' => 'indecs_test_']],
+            'suffix with other characters' => ['testing', ['database' => 'indecs_test_a;b']],
             'sqlite' => ['testing', ['driver' => 'sqlite']],
             'url overrides name' => ['testing', ['url' => 'postgresql://localhost/indecs']],
             'url query overrides name' => ['testing', ['url' => 'postgresql://localhost/indecs_test?database=indecs']],

@@ -63,9 +63,19 @@ final class DraftPartyRecordsTest extends TestCase
         $this->party('invited');
     }
 
+    /** Rolls back this feature's three migrations by file: a count would shift as later migrations are added. */
+    private function rollBackPartTwo(): void
+    {
+        Artisan::call('migrate:rollback', ['--path' => [
+            'database/migrations/2026_12_01_000100_create_draft_parties.php',
+            'database/migrations/2026_12_01_000200_add_sharing_to_documents.php',
+            'database/migrations/2026_12_01_000300_create_output_releases.php',
+        ]]);
+    }
+
     public function test_backfill_sets_handler_and_document_company(): void
     {
-        Artisan::call('migrate:rollback', ['--step' => 3]);
+        $this->rollBackPartTwo();
         $this->ljupUpload($this->draft, 'pelan_lampu');
         Artisan::call('migrate');
 
@@ -77,7 +87,7 @@ final class DraftPartyRecordsTest extends TestCase
 
     public function test_rollback_drops_new_tables_and_columns(): void
     {
-        Artisan::call('migrate:rollback', ['--step' => 3]);
+        $this->rollBackPartTwo();
 
         $this->assertFalse(Schema::hasTable('core.draft_parties'));
         $this->assertFalse(Schema::hasTable('core.output_releases'));

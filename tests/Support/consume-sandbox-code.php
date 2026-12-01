@@ -14,7 +14,7 @@ $app->make(Kernel::class)->bootstrap();
 $input = json_decode(stream_get_contents(STDIN), true, 32, JSON_THROW_ON_ERROR);
 config($input['config']);
 TestDatabaseSafety::assertSafe($app->environment(), $app['db']->connection()->getConfig());
-if ($app['db']->selectOne('select current_database() as name')->name !== 'indecs_test') {
+if (! TestDatabaseSafety::isTestDatabaseName((string) $app['db']->selectOne('select current_database() as name')->name)) {
     throw new RuntimeException('Test database required.');
 }
 $app['db']->select('select set_config(?, ?, false)', ['application_name', 'identity-race-'.($input['group'] ?? $input['id'])]);
