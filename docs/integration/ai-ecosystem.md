@@ -37,3 +37,5 @@ iNDECS remains the system of record and identity/workflow owner. AMIRA remains t
 ## Open questions
 
 Confirm process owners, actual active clients, source/identity scopes, first supported schemas, evidence contracts, evaluation/review, hosting/retention and whether/how AIRS capabilities will be reused. No automatic authority or runtime migration is approved by naming.
+
+Hosting is settled by [ADR-449](../adr/ADR-449-ai-services-server-and-interim-cloud.md) (6 December 2026): a separate AI-services VM with an AI gateway and an interim cloud model until the on-prem GPU server is in service. See the [server layout design](../superpowers/specs/2026-12-06-ai-ecosystem-server-layout-design.md).

@@ -1,5 +1,7 @@
 # Architecture Decision Records
 
+- [ADR-449: AI services server and interim cloud model](ADR-449-ai-services-server-and-interim-cloud.md)
+
 - [ADR-426: Workshop attendance layout](ADR-426-workshop-attendance-layout.md)
 
 - [ADR-425: Workshop MBSP staff directory](ADR-425-workshop-mbsp-staff-directory.md)
