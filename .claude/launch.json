@@ -6,6 +6,12 @@
       "runtimeExecutable": "php",
       "runtimeArgs": ["artisan", "serve", "--port=8000"],
       "port": 8000
+    },
+    {
+      "name": "indecs-mail-log",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set MAIL_MAILER=log&& php artisan serve --port=8001 --no-reload"],
+      "port": 8001
     }
   ]
 }

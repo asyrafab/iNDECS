@@ -43,3 +43,8 @@ __pycache__/
 # Signing (KEJ-001)
 /tools/signer/.venv/
 /storage/app/signing/
+
+# Local-only staging and meeting material
+*.csr
+/docs/Jemputan perbincangan OSC iNDECS 271126.docx
+/docs/integration/MBSP-AI-Ecosystem-Local-LLM-Server-Specification-Report.pdf
