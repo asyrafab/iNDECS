@@ -28,12 +28,16 @@
         @endif
     </div>
 
+    @php
+        $canManageConditions = auth()->user()->canPerformPkm('perancang.pkm.review');
+    @endphp
     @include('partials.record-navigation', ['recordNavigation' => array_filter([
         'Ringkasan' => '#ringkasan',
+        'Fi Pelan' => '#fi-pelan',
         'Borang Jabatan' => '#borang-jabatan',
         'Perihal Tanah' => ($application->pkm->land_category || $application->pkm->structure_plan_zoning || $application->pkm->road_access || $application->pkm->developer_company_name) ? '#perihal-tanah' : null,
         'Ulasan Teknikal' => ($application->pkm->technicalReviews->isNotEmpty() || $application->pkm->neighbourNotices->isNotEmpty() || $application->pkm->issues->isNotEmpty()) ? '#ulasan-teknikal' : null,
-        'Perakuan & Syarat' => ($application->pkm->conditions->isNotEmpty() || $application->pkm->director_opinion) ? '#perakuan-syarat' : null,
+        'Perakuan & Syarat' => ($application->pkm->conditions->isNotEmpty() || $application->pkm->director_opinion || $canManageConditions) ? '#perakuan-syarat' : null,
         'Dokumen' => ($activeReview || $application->currentDocuments->isNotEmpty()) ? '#dokumen' : null,
         'Pemohon & Perunding' => '#pihak',
         'Tapak & Lot' => '#tapak',
@@ -150,6 +154,8 @@
                     </div>
                 @endif
             </section>
+
+            @include('perancang.fee.section')
 
             @if ($activeReview)
                 <section class="content-card detail-card completeness-card" id="dokumen">
@@ -576,7 +582,7 @@
                 </section>
             @endif
 
-            @if ($application->pkm->conditions->isNotEmpty() || $application->pkm->director_opinion || $application->pkm->committee_decision_request)
+            @if ($application->pkm->conditions->isNotEmpty() || $application->pkm->director_opinion || $application->pkm->committee_decision_request || $canManageConditions)
                 <section class="content-card detail-card" id="perakuan-syarat">
                     <div class="card-heading">
                         <div>
@@ -601,12 +607,23 @@
                                         <span class="component-index">{{ str_pad((string) $cond->condition_number, 2, '0', STR_PAD_LEFT) }}</span>
                                         <div class="detail-span-2">
                                             <p>{{ $cond->condition_text }}</p>
+                                            @if ($canManageConditions && in_array($cond->source, \App\Services\Perancang\PkmConditionService::REMOVABLE_SOURCES, true))
+                                                <form method="POST" action="{{ route('perancang.conditions.destroy', [$application, $cond]) }}" class="inline-form">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="button button-ghost button-small" data-confirm="Keluarkan syarat kelulusan ini?">Keluarkan</button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </article>
                                 @endforeach
                             </div>
                         </div>
+                    @else
+                        <p class="muted">Belum ada syarat perakuan direkodkan.</p>
                     @endif
+
+                    @include('perancang.conditions.picker', ['canManageConditions' => $canManageConditions])
 
                     @if ($application->pkm->committee_decision_request)
                         <div class="note-panel">

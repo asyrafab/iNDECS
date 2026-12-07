@@ -26,10 +26,15 @@
         @if ($blocked)
             <p class="muted">{{ $blocked }}</p>
         @else
+            @php
+                $nextExtensionQuote = app(\App\Services\Perancang\PkmFeeSchedule::class)
+                    ->extensionQuoteForPkm($application->pkm, $extensions->count() + 1);
+            @endphp
             <form method="POST" action="{{ route('portal.km.request', $application) }}" enctype="multipart/form-data" class="application-form">
                 @csrf
                 <label class="field"><span>Surat permohonan (PDF, maksimum 20 MB) <b>*</b></span><input type="file" name="letter" accept="application/pdf,.pdf" required></label>
                 <label class="field"><span>Catatan</span><textarea name="notes" rows="3" maxlength="2000">{{ old('notes') }}</textarea></label>
+                <p class="helper-text">Kadar fi perlanjutan (JPN Bil. 1/2025): {{ $nextExtensionQuote['summary'] }}.{{ $nextExtensionQuote['technical_referral_note'] ? ' '.$nextExtensionQuote['technical_referral_note'] : '' }}</p>
                 <p class="helper-text">Bayaran perlanjutan dijelaskan di kaunter MBSP. Pegawai PIC akan menyemak permohonan dan anda dimaklumkan melalui e-mel.</p>
                 <button type="submit" class="button button-primary">Hantar permohonan</button>
             </form>

@@ -32,6 +32,8 @@ use App\Http\Controllers\Perancang\KmValidityController;
 use App\Http\Controllers\Perancang\PerancangOverviewController;
 use App\Http\Controllers\Perancang\PerancangSettingsController;
 use App\Http\Controllers\Perancang\PkmAmendmentController;
+use App\Http\Controllers\Perancang\PkmConditionController;
+use App\Http\Controllers\Perancang\PkmFeeController;
 use App\Http\Controllers\PkmApplicationController;
 use App\Http\Controllers\ReferralController;
 use App\Services\ApplicationLauncher;
@@ -184,6 +186,23 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::put('/{application}/butiran', [PkmApplicationController::class, 'updateDetails'])
             ->middleware('perancang.permission:perancang.pkm.register')
             ->name('details.update');
+        // Bengkel URS JPBD: PKM fee schedule (JPN Bil. 1/2025) and Tunai Syarat condition bank.
+        Route::post('/{application}/fi-pelan', [PkmFeeController::class, 'update'])
+            ->whereUlid('application')
+            ->name('fee.update');
+        Route::post('/{application}/syarat/bank', [PkmConditionController::class, 'storeCatalogue'])
+            ->whereUlid('application')
+            ->middleware('perancang.permission:perancang.pkm.review')
+            ->name('conditions.catalogue');
+        Route::post('/{application}/syarat', [PkmConditionController::class, 'storeCustom'])
+            ->whereUlid('application')
+            ->middleware('perancang.permission:perancang.pkm.review')
+            ->name('conditions.store');
+        Route::delete('/{application}/syarat/{condition}', [PkmConditionController::class, 'destroy'])
+            ->whereUlid('application')
+            ->whereUlid('condition')
+            ->middleware('perancang.permission:perancang.pkm.review')
+            ->name('conditions.destroy');
     });
 });
 

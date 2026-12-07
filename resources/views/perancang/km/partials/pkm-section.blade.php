@@ -14,6 +14,9 @@
     $kmRequests = $kmPortal->requests($application);
     $kmPending = $kmRequests->firstWhere('status', 'menunggu');
     $kmPermanentPlan = $kmPkm?->km_permanent_by_application_id ? $kmPlans->firstWhere('id', $kmPkm->km_permanent_by_application_id) : null;
+    $kmNextExtensionQuote = ($kmPkm?->km_issued_on && ! $kmPkm?->km_permanent_at && $kmExtensions->count() < \App\Services\Perancang\KmValidityService::MAX_EXTENSIONS)
+        ? app(\App\Services\Perancang\PkmFeeSchedule::class)->extensionQuoteForPkm($kmPkm, $kmExtensions->count() + 1)
+        : null;
 @endphp
 <section class="content-card detail-card km-validity" id="tempoh-km">
     <div class="card-heading">
@@ -39,6 +42,17 @@
                 Selepas Borang B dan kerja bermula direkodkan oleh Jabatan Bangunan
             @endif
         </dd></div>
+        @if ($kmNextExtensionQuote)
+            <div class="detail-span-2">
+                <dt>Fi perlanjutan seterusnya (JPN Bil. 1/2025)</dt>
+                <dd>
+                    {{ $kmNextExtensionQuote['summary'] }}
+                    @if ($kmNextExtensionQuote['technical_referral_note'])
+                        <small class="block muted">{{ $kmNextExtensionQuote['technical_referral_note'] }}</small>
+                    @endif
+                </dd>
+            </div>
+        @endif
     </dl>
 
     @if ($kmExtensions->isNotEmpty())
