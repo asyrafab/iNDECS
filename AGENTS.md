@@ -106,8 +106,9 @@ white working surfaces, neutral borders and muted text for hierarchy.
 
 ## Do not
 
-- Do not add gradients, glows, blur, neon, holographic or decorative panels. The sole
-  exception is the AMIRA avatar canvas (`public/js/amira-bubble.js`, ADR-361).
+- Do not add gradients, glows, blur, neon, holographic or decorative panels beyond
+  the documented component-specific exceptions, including the AMIRA avatar canvas
+  (`public/js/amira-bubble.js`, ADR-361) and the optional Kaca sidebar finish.
 - Do not add a second accent colour or an accent that is not in the tokens.
 - Do not centre body copy or button labels.
 - Do not introduce Tailwind utility styling into the Blade views alongside `indecs.css`; this
@@ -683,7 +684,9 @@ ADR-400 adds `officer-task-tool.js` for bounded pointer/keyboard movement, cance
 
 ADR-401 supersedes the dark amber tool surface with owner-requested bright yellow/black tokens. The collapsed tool has capsule ends and morphs into its expanded card with optional CSS interpolation. Its stable sticky rail must never change height on disclosure; only header height may update review-wide offsets. Keep reduced-motion and native disclosure fallbacks.
 
-ADR-402 records the owner-requested glossy glass exception for `.review-task-tool` only: token-defined gradient, translucent score surface, backdrop blur and inset sheen. Preserve opaque fallback, bright yellow/black attention, readable text and stable capsule layout; do not extend glass/gradients to other workspace sections.
+ADR-402 records the owner-requested glossy glass exception for `.review-task-tool` only: token-defined gradient, translucent score surface, backdrop blur and inset sheen. Preserve opaque fallback, bright yellow/black attention, readable text and stable capsule layout.
+
+The separate owner-requested Kaca finish applies only to the staff workspace's left sidebar. It is opt-in, independent of the light/dark/system setting, and uses token-defined navy tint, gradient and backdrop blur with a solid fallback. See `docs/DESIGN-DIRECTION.md` section 7.
 
 ADR-403 removes the floating tool reset/legend and Home reset shortcut, shortens its collapsed score label to Skor, renders a bare drag grip with retained keyboard focus, and replaces the outer outline with a thicker white glass token border.
 

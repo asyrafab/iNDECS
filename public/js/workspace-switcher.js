@@ -1,42 +1,47 @@
 // Keep the native disclosure as the no-JavaScript and keyboard fallback.
 document.querySelectorAll('.workspace-switcher').forEach(disclosure => {
     const summary = disclosure.querySelector('summary');
-    const navigation = disclosure.querySelector('nav');
-    if (!summary || !navigation || typeof disclosure.animate !== 'function') return;
+    const panel = disclosure.querySelector('.workspace-switcher-panel');
+    if (!summary || !panel || typeof panel.animate !== 'function') return;
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const reduced = () => preference.matches || document.documentElement.dataset.motion === 'reduced';
     let desired = disclosure.open;
     let animation = null;
-    const overflow = disclosure.style.overflow;
     const finish = () => {
-        animation?.cancel();
-        animation = null;
         disclosure.open = desired;
         disclosure.dataset.expanded = String(desired);
-        disclosure.style.overflow = overflow;
-        navigation.inert = false;
+        animation?.cancel();
+        animation = null;
+        delete disclosure.dataset.animating;
+        panel.inert = false;
     };
     disclosure.dataset.expanded = String(desired);
     summary.addEventListener('click', event => {
         event.preventDefault();
         desired = !desired;
-        const start = disclosure.getBoundingClientRect().height;
-        animation?.cancel();
-        animation = null;
         const tokens = getComputedStyle(document.documentElement);
         const timing = tokens.getPropertyValue('--duration-normal').trim();
         const duration = parseFloat(timing) * (timing.endsWith('ms') ? 1 : 1000);
         if (reduced() || document.hidden || !duration) { finish(); return; }
-        disclosure.open = desired;
-        const end = disclosure.getBoundingClientRect().height;
-        disclosure.open = true;
         disclosure.dataset.expanded = String(desired);
-        disclosure.style.overflow = 'hidden';
-        navigation.inert = !desired;
-        animation = disclosure.animate([{ height: `${start}px` }, { height: `${end}px` }], {
+        panel.inert = !desired;
+        if (animation) {
+            animation.reverse();
+            return;
+        }
+
+        // Keep the header and the sidebar's flex sizing out of the animation.
+        disclosure.open = true;
+        disclosure.dataset.animating = '';
+        const expanded = { height: `${panel.getBoundingClientRect().height}px` };
+        const collapsed = { height: '0px' };
+        const transition = panel.animate(desired ? [collapsed, expanded] : [expanded, collapsed], {
             duration, easing: tokens.getPropertyValue('--ease-standard').trim(), fill: 'both',
         });
-        animation.onfinish = finish;
+        animation = transition;
+        transition.onfinish = () => {
+            if (animation === transition && transition.playState === 'finished') finish();
+        };
     });
     disclosure.addEventListener('toggle', () => {
         if (!animation) {

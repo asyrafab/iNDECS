@@ -2,8 +2,10 @@
 (function () {
     const root = document.documentElement;
     const modes = ['light', 'dark', 'system'];
+    const sidebarFinishKey = 'indecs.theme.sidebar-finish';
     let mode = 'system';
     let motion = 'system';
+    let glassSidebar = read(sidebarFinishKey, 'solid') === 'glass';
     function read(key, fallback) {
         try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
     }
@@ -17,11 +19,16 @@
         document.querySelectorAll('[data-motion-toggle]').forEach(button => {
             button.setAttribute('aria-pressed', String(motion === 'reduced'));
         });
+        document.querySelectorAll('[data-sidebar-finish-toggle]').forEach(button => {
+            button.setAttribute('aria-pressed', String(glassSidebar));
+        });
     }
     function apply() {
         if (mode === 'system') root.removeAttribute('data-theme');
         else root.dataset.theme = mode;
         root.dataset.motion = motion;
+        if (glassSidebar) root.dataset.sidebarFinish = 'glass';
+        else root.removeAttribute('data-sidebar-finish');
         root.removeAttribute('data-accent');
         sync();
     }
@@ -46,6 +53,11 @@
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-theme-mode]');
         if (button) window.iNDECSTheme.setMode(button.dataset.themeMode);
+        if (event.target.closest('[data-sidebar-finish-toggle]')) {
+            glassSidebar = !glassSidebar;
+            write(sidebarFinishKey, glassSidebar ? 'glass' : 'solid');
+            apply();
+        }
         if (event.target.closest('[data-motion-toggle]')) {
             window.iNDECSTheme.setMotion(motion === 'reduced' ? 'system' : 'reduced');
         }
@@ -53,6 +65,9 @@
     window.addEventListener('storage', event => {
         if (event.key === 'indecs.theme.mode') mode = modes.includes(event.newValue) ? event.newValue : 'system';
         if (event.key === 'indecs.theme.motion') motion = event.newValue === 'reduced' ? 'reduced' : 'system';
+        if (event.key === sidebarFinishKey || event.key === null) {
+            glassSidebar = read(sidebarFinishKey, 'solid') === 'glass';
+        }
         apply();
     });
 })();

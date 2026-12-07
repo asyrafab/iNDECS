@@ -76,6 +76,10 @@
   --color-sidebar-bg: #102a43; --color-sidebar-text: #edf5fa; --color-sidebar-muted: #bdcfdf;
   --color-sidebar-border: #29465e; --color-sidebar-hover: #1a3a53;
   --color-sidebar-active: #17464f; --color-sidebar-active-text: #bcf0ed;
+  --color-sidebar-glass-solid: #17364d;
+  --color-sidebar-glass-rim: #607b90;
+  --image-sidebar-glass: linear-gradient(155deg, #1c4058e8, #102a43f0 60%, #0c2339f5);
+  --blur-sidebar-glass: 12px;
   --color-backdrop: #102a4370;
   --status-compliant: #2f8f63; --status-attention: #d89b2b; --status-critical: #c94b4b;
   --status-info: #3f7cac; --status-ai: #7a68c9; --status-pending: #8a99a8;

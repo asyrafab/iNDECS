@@ -130,11 +130,12 @@ print greyscale. Body copy flush left.
 
 ## 7. Themes and user preference
 
-One axis, token-only:
+Appearance preferences are token-only:
 
 | Attribute on `<html>` | Values | Default |
 |---|---|---|
 | `data-theme` | `light`, `dark`, absent = follow OS | absent |
+| `data-sidebar-finish` | `glass`, absent = solid navy | absent |
 
 `public/js/theme.js` reads and writes it, persists to localStorage, and keeps
 the control's `aria-pressed` state in sync. Load it in `<head>` before the page
@@ -142,6 +143,10 @@ renders so there is no flash of the wrong theme.
 
 The control markup is `resources/views/partials/theme-control.blade.php` — a
 segmented Terang / Gelap / Sistem group, placed in the topbar before `.user-chip`.
+Staff workspaces also show a separate Kaca toggle for the left sidebar. It applies
+the same dark navy tint in either theme. The sidebar alone may use the token-defined
+translucent gradient and backdrop blur, with a solid navy fallback for reduced
+transparency, forced colours and browsers without backdrop blur.
 The accent swatches are removed: the family shares one teal accent.
 
 **Rules**
