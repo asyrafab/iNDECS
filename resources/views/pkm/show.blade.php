@@ -38,6 +38,7 @@
         'Perihal Tanah' => ($application->pkm->land_category || $application->pkm->structure_plan_zoning || $application->pkm->road_access || $application->pkm->developer_company_name) ? '#perihal-tanah' : null,
         'Ulasan Teknikal' => ($application->pkm->technicalReviews->isNotEmpty() || $application->pkm->neighbourNotices->isNotEmpty() || $application->pkm->issues->isNotEmpty()) ? '#ulasan-teknikal' : null,
         'Perakuan & Syarat' => ($application->pkm->conditions->isNotEmpty() || $application->pkm->director_opinion || $canManageConditions) ? '#perakuan-syarat' : null,
+        'Keputusan' => '#keputusan',
         'Dokumen' => ($activeReview || $application->currentDocuments->isNotEmpty()) ? '#dokumen' : null,
         'Pemohon & Perunding' => '#pihak',
         'Tapak & Lot' => '#tapak',
@@ -75,6 +76,7 @@
             @include('partials.file-dossier-siblings')
 @include('partials.application-site-siblings')
 @include('referrals.partials.record-panel', ['application' => $application])
+@include('pkm.partials.osc-decisions')
 @include('perancang.amendment.section')
 @include('perancang.km.partials.pkm-section')
 <section class="content-card detail-card" id="ringkasan">

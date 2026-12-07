@@ -40,6 +40,7 @@ final class MeetingMapService
 
         $items = $meeting->items()->with('application')->get();
         $layouts = $this->layouts('agenda_item', $items->pluck('id')->all());
+        $lotLayer = GisLayer::query()->find('lots');
         $typeNames = ApplicationType::query()
             ->whereIn('id', $items->map(fn (AgendaItem $item) => $item->application_type_id ?? $item->application?->application_type_id)->filter()->unique()->values())
             ->pluck('name', 'id');
@@ -51,12 +52,7 @@ final class MeetingMapService
                 continue;
             }
 
-            [$geometry, $source] = $this->resolveGeometry($item);
-            if ($geometry === null && isset($layouts[$item->id])) {
-                // Nothing else locates the item, but its placed layout plan does: use the plan's footprint.
-                $corners = $layouts[$item->id]['layout_corners'];
-                [$geometry, $source] = [['type' => 'Polygon', 'coordinates' => [[...$corners, $corners[0]]]], 'layout'];
-            }
+            [$geometry, $source] = $this->itemGeometry($item, $lotLayer, $layouts[$item->id]['layout_corners'] ?? null);
             if ($geometry === null) {
                 $unmapped[] = ['id' => $item->id, 'title' => $item->title]
                     + ($item->status === AgendaItemStatus::Accepted ? [] : ['status_label' => $item->status->label()]);
@@ -81,7 +77,7 @@ final class MeetingMapService
             }
 
             foreach ($this->earlierTablings($item, $user) as $earlier) {
-                [$earlierGeometry] = $this->resolveGeometry($earlier);
+                [$earlierGeometry] = $this->itemGeometry($earlier, $lotLayer);
                 if ($earlierGeometry === null) {
                     continue;
                 }
@@ -136,7 +132,7 @@ final class MeetingMapService
     }
 
     /** @return array{0: array<string, mixed>|null, 1: string|null} GeoJSON geometry and its source. */
-    private function resolveGeometry(AgendaItem $item): array
+    public function itemGeometry(AgendaItem $item, ?GisLayer $lotLayer, ?array $layoutCorners = null): array
     {
         $own = DB::selectOne('SELECT ST_AsGeoJSON(boundary) AS geojson FROM core.osc_agenda_items WHERE id = ? AND boundary IS NOT NULL', [$item->id]);
         if ($own !== null) {
@@ -144,7 +140,7 @@ final class MeetingMapService
         }
 
         if ($item->application_id === null) {
-            return [null, null];
+            return $this->layoutFootprint($layoutCorners);
         }
 
         $site = DB::selectOne(
@@ -158,7 +154,7 @@ final class MeetingMapService
             return [json_decode($site->geojson, true), 'site'];
         }
 
-        $lots = $this->lotGeometry($item->application_id);
+        $lots = $this->lotGeometry($item->application_id, $lotLayer);
         if ($lots !== null) {
             return [$lots, 'lot'];
         }
@@ -173,7 +169,14 @@ final class MeetingMapService
             [$item->application_id],
         );
 
-        return $sitePoint?->geojson === null ? [null, null] : [json_decode($sitePoint->geojson, true), 'point'];
+        return $sitePoint?->geojson === null
+            ? $this->layoutFootprint($layoutCorners)
+            : [json_decode($sitePoint->geojson, true), 'point'];
+    }
+
+    private function layoutFootprint(?array $corners): array
+    {
+        return $corners ? [['type' => 'Polygon', 'coordinates' => [[...$corners, $corners[0]]]], 'layout'] : [null, null];
     }
 
     /**
@@ -184,9 +187,8 @@ final class MeetingMapService
      *
      * @return array<string, mixed>|null
      */
-    private function lotGeometry(string $applicationId): ?array
+    private function lotGeometry(string $applicationId, ?GisLayer $layer): ?array
     {
-        $layer = GisLayer::query()->find('lots');
         $mapping = $layer?->match_attributes;
         if ($layer === null || $layer->active_snapshot_id === null || ! is_array($mapping)) {
             return null;

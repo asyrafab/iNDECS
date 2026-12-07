@@ -7,6 +7,7 @@ namespace App\Services\Osc;
 use App\Contracts\DocumentScanner;
 use App\Models\AuditLog;
 use App\Models\Osc\AgendaItem;
+use App\Models\Osc\AgendaVersion;
 use App\Models\Osc\LayoutImage;
 use App\Models\User;
 use App\Services\Gis\AffinePlacement;
@@ -52,7 +53,7 @@ final class LayoutImageService
         $corners = $this->corners($points, $width, $height);
         $realPath = (string) $file->getRealPath();
         $sha256 = hash_file('sha256', $realPath);
-        $path = 'osc/layouts/items/'.$item->id.'/'.$sha256.'.'.self::MIMES[$mime];
+        $path = $this->agendaLayoutPath($item, $sha256, $mime);
         $disk = Storage::disk('local');
         $temp = 'osc/layouts/tmp/'.Str::ulid().'.'.self::MIMES[$mime];
         $scanError = null;
@@ -146,6 +147,28 @@ final class LayoutImageService
             'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline; filename="pelan.'.($image->mime_type === 'image/png' ? 'png' : 'jpg').'"',
         ]);
+    }
+
+    /** @param array{id: string, revision: int, sha256: string, mime_type: string} $pin */
+    public function published(AgendaVersion $agenda, AgendaItem $item, array $pin, User $actor): StreamedResponse
+    {
+        $mime = $pin['mime_type'];
+        $sha256 = $pin['sha256'];
+        abort_unless(isset(self::MIMES[$mime]) && preg_match('/\A[a-f0-9]{64}\z/', $sha256), 409);
+
+        $reference = ['layout_id' => $pin['id'], 'revision' => $pin['revision'], 'agenda_version_id' => $agenda->id];
+        $stream = AgendaEvidenceFile::open($this->agendaLayoutPath($item, $sha256, $mime), $sha256, 'layout', $reference + ['item_id' => $item->id, 'actor_id' => $actor->id]);
+        AuditLog::query()->create([
+            'auditable_type' => AgendaItem::class, 'auditable_id' => $item->id, 'event' => 'osc_published_layout_viewed',
+            'actor_id' => $actor->id, 'after_values' => $reference, 'ip_address' => request()?->ip(),
+        ]);
+
+        return AgendaEvidenceFile::inline($stream, $mime, 'pelan.'.self::MIMES[$mime]);
+    }
+
+    private function agendaLayoutPath(AgendaItem $item, string $sha256, string $mime): string
+    {
+        return 'osc/layouts/items/'.$item->id.'/'.$sha256.'.'.self::MIMES[$mime];
     }
 
     /** @return array{0: string, 1: int, 2: int} MIME type from the content, and pixel size. */

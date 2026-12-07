@@ -274,8 +274,11 @@
 
         const map = new ol.Map({
             target: element,
-            view: new ol.View({ center: ol.extent.getCenter(regionExtent), zoom: 11, extent: ol.extent.buffer(regionExtent, 20000), minZoom: 9, maxZoom: 21 }),
-            controls: ol.control.defaults.defaults({ rotate: false }),
+            view: new ol.View({ center: ol.extent.getCenter(regionExtent), zoom: 11, extent: ol.extent.buffer(regionExtent, 20000), minZoom: 9, maxZoom: 21,
+                ...(config.presentationCamera ? { constrainOnlyCenter: true, enableRotation: false } : {}),
+            }),
+            ...(config.readOnly ? { interactions: new ol.Collection() } : {}),
+            controls: ol.control.defaults.defaults({ rotate: false, zoom: !config.readOnly }),
         });
         map.getView().fit(regionExtent, { size: map.getSize() || [800, 600], duration: 0 });
 
@@ -470,7 +473,7 @@
             source.on('tileloaderror', onTileError);
             const layer = new ol.layer.Tile({ source: source });
             layers.imagery[src.key] = layer;
-            addLayer({ id: src.key, label: labels[src.key] || src.label, layer: layer, zIndex: 10 + index, visible: src.key === 'imagery', base: true });
+            addLayer({ id: src.key, label: labels[src.key] || src.label, layer: layer, zIndex: 10 + index, visible: src.key === (config.initialBasemap ?? 'imagery'), base: true });
         });
 
         /* Reference layers: cadastral lots above other layers, which sit above imagery. */
@@ -610,7 +613,7 @@
                 label: isLots ? (labels.cadastre || def.label) : def.label,
                 layer: layer,
                 zIndex: isRoads ? 35 : (isLots ? 30 : (def.id === 'parlimen' ? 27 : (def.id === 'dun' ? 26 : (isDrtsp ? 22 : 20)))),
-                visible: isLots || isRoads,
+                visible: def.visible ?? (isLots || isRoads),
                 opacity: isLots || isRoads ? 1 : 0.78,
             });
         });
@@ -619,9 +622,11 @@
         refreshers.push(() => {
             if (listEl) listEl.querySelectorAll('.map-legend-list').forEach(ul => renderDrtspLegendItems(ul, palette));
         });
-        new MutationObserver(() => { refreshPalette(); refreshers.forEach(fn => fn()); map.render(); })
-            .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-        if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { refreshPalette(); refreshers.forEach(fn => fn()); map.render(); });
+        const updatePalette = () => { refreshPalette(); refreshers.forEach(fn => fn()); map.render(); };
+        const observer = new MutationObserver(updatePalette);
+        observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+        const colorScheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+        colorScheme?.addEventListener('change', updatePalette);
 
         /* Measuring. */
         const measureOut = document.querySelector('[data-map-measure]');
@@ -731,7 +736,13 @@
             });
         }
 
-        return { map: map, layers: layers, setFocus: setFocus, fit: fit, setBasemap: setBasemap, addLayer: addLayer, addSwipeLayer: addSwipeLayer, palette: palette, refreshers: refreshers, regionExtent: regionExtent, token: token };
+        function destroy() {
+            observer.disconnect();
+            colorScheme?.removeEventListener('change', updatePalette);
+            map.dispose();
+        }
+
+        return { map: map, layers: layers, setFocus: setFocus, fit: fit, setBasemap: setBasemap, addLayer: addLayer, addSwipeLayer: addSwipeLayer, palette: palette, refreshers: refreshers, regionExtent: regionExtent, token: token, destroy: destroy };
     }
 
     window.GisMap = {

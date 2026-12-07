@@ -16,6 +16,10 @@ Retain eOSC within iNDECS for paper registration and meeting assignment. NADI us
 
 This supersedes the product-boundary assumption in ADR-213 that the entire live-meeting experience must remain eOSC inside C10. It does not supersede the continued iNDECS paper-registration role, existing OSC decision authority, security, audit or release controls. Existing implementation, routes and schema remain until a reviewed transition is designed.
 
+## Agenda publication and meeting execution clarification — 1 December 2026
+
+Setiausaha OSC prepares, orders and publishes the agenda and its revisions in eOSC within iNDECS. NADI runs the meeting and applies a published agenda version when the secretariat selects it. The [NADI eOSC operating design](../eosc/nadi-eosc-workflow.md) covers the hall and device views, decision capture and write-back, minutes and follow-up. The runtime and integration contracts remain open.
+
 ## Consequences and open decisions
 
-Follow [NADI direction](../eosc/nadi-direction.md) for the intended journey and boundary. Reconcile Plans 1–2 before further meeting implementation. Decide hosting/repository, identity, meeting/agenda state ownership, document exchange, authorised decision write-back, audit/retry/reconciliation and migration explicitly. No separate database, deployment, code extraction, UI rename or logo replacement is authorised by this documentation decision alone. iNDECS remains the official development-control record/workflow authority; humans decide and AI only assists.
+Follow [NADI direction](../eosc/nadi-direction.md) for the intended journey and boundary. Reconcile Plans 1–2 before further meeting implementation. Decide hosting/repository, identity, technical ownership of live meeting state, versioned agenda and document exchange, authorised decision write-back, audit/retry/reconciliation and migration explicitly. No separate database, deployment, code extraction, UI rename or logo replacement is authorised by this documentation decision alone. iNDECS remains the official development-control record/workflow authority; humans decide and AI only assists.

@@ -114,7 +114,7 @@ php artisan gis:replicate lots        # one layer
 php artisan gis:replicate --all       # every active reference layer, in sort order (legacy_papers layers are skipped)
 ```
 
-Replication pages through ArcGIS in PHP, 2,000 features per page, writes them to a staging table through `ogr2ogr` (PGDUMP) and `psql`, then swaps the layer to the new snapshot in one transaction. The previous snapshot becomes `superseded`. Only the two most recent superseded snapshots keep their features; older ones are pruned (their snapshot rows stay as history). Plan the storage for the active snapshot plus two superseded copies of every layer; lots alone are about 266,000 features per copy.
+Replication pages through ArcGIS in PHP, 2,000 features per page, writes them to a staging table through `ogr2ogr` (PGDUMP) and `psql`, then swaps the layer to the new snapshot in one transaction. The previous snapshot becomes `superseded`. Pruning keeps the active snapshot, the two most recent superseded snapshots and all snapshots pinned by an OSC agenda publication. Older unpinned features are pruned while their snapshot rows remain. Plan storage for the regular retention window and any additional snapshots pinned in `core.osc_agenda_gis_snapshots`.
 
 A layer refuses to start while another import of the same layer began less than two hours ago (status `importing`). If a run was killed, wait two hours or mark the stale `importing` row `failed`.
 
@@ -202,4 +202,4 @@ The map offers Esri imagery, Esri street map and "Ortofoto MBSP". The Esri URLs 
 
 ## Rollback
 
-The GIS migration refuses to roll back while any GIS data exists. Use a reviewed forward fix instead. To free space, delete old `superseded` snapshots and their `core.gis_features` rows; never delete the active snapshot.
+The GIS migration refuses to roll back while any GIS data exists. Use a reviewed forward fix instead. When reclaiming space, limit cleanup to old, superseded snapshots that have no reference in `core.osc_agenda_gis_snapshots` and are beyond the regular retention window. Apply the same exclusion when deleting feature rows directly.

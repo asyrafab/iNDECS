@@ -12,6 +12,7 @@ use App\Http\Requests\UpdateCompletenessItemRequest;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\DocumentType;
+use App\Models\Osc\ApplicationDecisionReceipt;
 use App\Models\PkmApplication;
 use App\Models\PkmCompletenessItem;
 use App\Models\Site;
@@ -188,12 +189,14 @@ class PkmApplicationController extends Controller
 
         $activeReview = $application->completenessReviews->first();
         $currentDocuments = $application->currentDocuments->keyBy('document_type_id');
+        $oscDecisions = ApplicationDecisionReceipt::query()->where('application_id', $application->id)
+            ->latest('confirmed_at')->orderByDesc('decision_id')->get();
 
         $siteSiblings = app(ApplicationSiteRelations::class)->siblings($application);
         $dossierSiblings = $application->dossierSiblings();
         $application->load(['canonicalApplication.sites', 'canonicalApplication.lots', 'duplicateRepresentations.sites', 'duplicateRepresentations.lots']);
 
-        return view('pkm.show', compact('siteSiblings', 'dossierSiblings', 'application', 'activeReview', 'currentDocuments'));
+        return view('pkm.show', compact('siteSiblings', 'dossierSiblings', 'application', 'activeReview', 'currentDocuments', 'oscDecisions'));
     }
 
     public function editDetails(Request $request, Application $application, PkmDetailFields $fields): View

@@ -32,8 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'kejuruteraan.access' => EnsureKejuruteraanAccess::class,
             'landskap.access' => EnsureLandskapAccess::class,
         ]);
+        $middleware->redirectGuestsTo(fn (Request $request): string => route($request->is('nadi', 'nadi/*') ? 'nadi.login' : 'login'));
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();
+
+            if ($request->is('nadi', 'nadi/*')) {
+                return route('nadi.home');
+            }
 
             if ($user?->isPublicAccount()) {
                 return route('portal.home');

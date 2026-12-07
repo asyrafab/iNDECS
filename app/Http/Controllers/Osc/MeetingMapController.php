@@ -38,7 +38,7 @@ final class MeetingMapController extends Controller
         'measureArea' => 'Ukur keluasan',
         'compare' => 'Bandingkan',
         'streetView' => 'Street View',
-        'zoomToSite' => 'Zum ke tapak',
+        'zoomToSite' => 'Zoom ke tapak',
         'imageryUnavailable' => 'Imej satelit tidak tersedia. Lapisan tempatan masih dipaparkan.',
     ];
 

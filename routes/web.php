@@ -25,6 +25,11 @@ use App\Http\Controllers\Osc\GisRefreshController;
 use App\Http\Controllers\Osc\LayoutImageController;
 use App\Http\Controllers\Osc\MeetingController;
 use App\Http\Controllers\Osc\MeetingMapController;
+use App\Http\Controllers\Osc\NadiAgendaController;
+use App\Http\Controllers\Osc\NadiDecisionController;
+use App\Http\Controllers\Osc\NadiEntryController;
+use App\Http\Controllers\Osc\NadiHallController;
+use App\Http\Controllers\Osc\NadiMinutesController;
 use App\Http\Controllers\Osc\OscApplicationController;
 use App\Http\Controllers\Perancang\ExternalPlanningRecordController;
 use App\Http\Controllers\Perancang\KmPortalController;
@@ -339,6 +344,51 @@ Route::middleware(['auth', 'osc.access'])->prefix('osc')->name('osc.')->group(fu
     Route::post('/items/{item}/layout', [LayoutImageController::class, 'store'])->name('layout.store');
     Route::post('/gis/refresh', [GisRefreshController::class, 'store'])->name('gis.refresh');
     Route::get('/layouts/{layoutImage}', [LayoutImageController::class, 'show'])->name('layout.show');
+});
+
+Route::middleware(['auth', 'osc.access'])->prefix('api/v1/nadi/meetings/{meeting}/agendas')->name('nadi.agendas.')
+    ->where(['meeting' => '[0-7][0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{25}', 'version' => '[1-9][0-9]{0,8}', 'item' => '[0-7][0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{25}'])
+    ->group(function (): void {
+        Route::middleware('throttle:120,1')->group(function (): void {
+            Route::get('/', [NadiAgendaController::class, 'index'])->name('index');
+            Route::get('/{version}', [NadiAgendaController::class, 'show'])->name('show');
+            Route::get('/{version}/items/{item}/paper', [NadiAgendaController::class, 'paper'])->name('paper');
+            Route::get('/{version}/items/{item}/paper/pages/{page}', [NadiAgendaController::class, 'page'])
+                ->where('page', '[1-9][0-9]{0,4}')->name('paper.page');
+            Route::get('/{version}/items/{item}/plan', [NadiAgendaController::class, 'plan'])->name('plan');
+            Route::get('/{version}/items/{item}/map', [NadiAgendaController::class, 'map'])->name('map');
+        });
+        Route::get('/{version}/items/{item}/tiles/{layer}/{z}/{x}/{y}.pbf', [NadiAgendaController::class, 'tile'])
+            ->where(['layer' => '[a-z0-9_]+', 'z' => '[0-9]{1,2}', 'x' => '[0-9]{1,7}', 'y' => '[0-9]{1,7}'])
+            ->middleware('throttle:600,1')->name('tile');
+    });
+
+Route::get('/nadi', [NadiEntryController::class, 'index'])->name('nadi.home');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/nadi/login', [NadiEntryController::class, 'login'])->name('nadi.login');
+    Route::post('/nadi/login', [NadiEntryController::class, 'authenticate'])->name('nadi.login.store');
+});
+Route::post('/nadi/logout', [NadiEntryController::class, 'logout'])->middleware('auth')->name('nadi.logout');
+
+Route::middleware(['auth', 'osc.access'])->group(function (): void {
+    Route::get('/nadi/meetings/{meeting}/{mode?}', [NadiHallController::class, 'show'])
+        ->whereUlid('meeting')->whereIn('mode', ['peserta', 'kawalan', 'dewan'])->name('nadi.hall.show');
+    Route::get('/nadi/meetings/{meeting}/minutes', [NadiMinutesController::class, 'show'])
+        ->whereUlid('meeting')->name('nadi.minutes.show');
+    Route::put('/nadi/meetings/{meeting}/minutes/{item}', [NadiMinutesController::class, 'update'])
+        ->whereUlid(['meeting', 'item'])->middleware('throttle:30,1')->name('nadi.minutes.update');
+    Route::get('/api/v1/nadi/meetings/{meeting}/minutes/{item}/decision', [NadiMinutesController::class, 'decision'])
+        ->whereUlid(['meeting', 'item'])->middleware('throttle:120,1')->name('nadi.minutes.decision');
+    Route::get('/api/v1/nadi/meetings/{meeting}/hall', [NadiHallController::class, 'state'])
+        ->whereUlid('meeting')->middleware('throttle:120,1')->name('nadi.hall.state');
+    Route::put('/api/v1/nadi/meetings/{meeting}/hall', [NadiHallController::class, 'update'])
+        ->whereUlid('meeting')->middleware('throttle:120,1')->name('nadi.hall.update');
+    Route::get('/api/v1/nadi/meetings/{meeting}/decision', [NadiDecisionController::class, 'show'])
+        ->whereUlid('meeting')->middleware('throttle:120,1')->name('nadi.decision.show');
+    Route::get('/api/v1/nadi/meetings/{meeting}/decision-deliveries', [NadiHallController::class, 'deliveries'])
+        ->whereUlid('meeting')->middleware('throttle:120,1')->name('nadi.decision.deliveries');
+    Route::post('/api/v1/nadi/meetings/{meeting}/decision/{action}', [NadiDecisionController::class, 'change'])
+        ->whereUlid('meeting')->whereIn('action', ['proposal', 'peraku', 'confirm'])->middleware('throttle:30,1')->name('nadi.decision.change');
 });
 
 Route::middleware(['auth', 'throttle:240,1'])->get('/gis/applications/boundaries', [BoundaryController::class, 'index'])

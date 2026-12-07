@@ -1,5 +1,7 @@
 # NADI — Navigation, Analysis, Decisions & Intelligence
 
+> **Operating design, 1 December 2026.** See the [NADI eOSC operating design](nadi-eosc-workflow.md) for agenda publication and revisions, hall controls and exact device following, departmental representation, Peraku and chair decisions, minutes, and departmental follow-up. Use it where the historical workflow below differs. The historical baseline continues to document GIS, security, signatures, release and migration.
+
 > **Current direction — 9 November 2026:** [NADI product direction](nadi-direction.md) governs identity, scope and product boundaries. **eOSC in iNDECS registers each paper for its assigned meeting; NADI is the application used within the meeting. eOSC is its first module**, with other meeting types open for later needs. The v1.1 details below remain the OSC functional/build baseline; old eOSC branding and the all-inside-iNDECS architecture are historical wherever they conflict with this direction. Runtime, storage and integration choices remain open.
 
 

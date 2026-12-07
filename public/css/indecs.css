@@ -615,6 +615,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .45; }
 .detail-grid > div { padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: var(--rule-hair) solid var(--color-rule-soft); }
 .detail-grid > div:nth-child(even) { padding-left: var(--space-6); border-left: var(--rule-hair) solid var(--color-rule-soft); }
 .detail-grid .detail-span-2 { grid-column: span 2; padding-left: 0; border-left: 0; }
+.osc-decision-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .detail-grid dt { color: var(--color-neutral-600); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .detail-grid dd { margin: var(--space-1) 0 0; color: var(--color-text); font-size: 14px; font-weight: 500; }
 

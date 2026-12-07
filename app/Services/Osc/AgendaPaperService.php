@@ -8,6 +8,7 @@ use App\Contracts\DocumentScanner;
 use App\Models\AuditLog;
 use App\Models\Osc\AgendaItem;
 use App\Models\Osc\AgendaItemPaper;
+use App\Models\Osc\AgendaVersion;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -84,22 +85,40 @@ final class AgendaPaperService
 
         $disk = Storage::disk('local');
         $context = ['paper_id' => $paper->id, 'item_id' => $item->id, 'actor_id' => $actor->id];
-        $stream = $disk->exists($paper->path) ? $disk->readStream($paper->path) : null;
-        if (! is_resource($stream)) {
-            Log::critical('eOSC+ agenda paper file is missing.', $context);
-            abort(409, 'Fail kertas kerja tidak sah.');
-        }
-        $hash = hash_init('sha256');
-        hash_update_stream($hash, $stream);
+        $stream = AgendaEvidenceFile::open($paper->path, $paper->sha256, 'paper', $context);
         fclose($stream);
-        if (! hash_equals($paper->sha256, hash_final($hash))) {
-            Log::critical('eOSC+ agenda paper failed its SHA-256 check.', $context);
-            abort(409, 'Fail kertas kerja tidak sah.');
-        }
 
         $this->audit($item, 'osc_paper_viewed', $actor, null, ['paper_id' => $paper->id, 'version' => $paper->version]);
 
         return $disk->download($paper->path, $paper->original_name, ['Content-Type' => 'application/pdf']);
+    }
+
+    /** @param array{id: string, version: int, sha256: string} $pin */
+    public function published(AgendaVersion $agenda, AgendaItem $item, array $pin, User $actor): StreamedResponse
+    {
+        $paper = $this->publishedRecord($item, $pin);
+
+        $reference = ['paper_id' => $paper->id, 'version' => $paper->version, 'agenda_version_id' => $agenda->id];
+        $stream = AgendaEvidenceFile::open($paper->path, $pin['sha256'], 'paper', $reference + ['item_id' => $item->id, 'actor_id' => $actor->id]);
+        $this->audit($item, 'osc_paper_viewed', $actor, null, $reference);
+
+        return AgendaEvidenceFile::inline($stream, 'application/pdf', 'kertas.pdf');
+    }
+
+    /** @param array{id: string, version: int, sha256: string} $pin */
+    public function publishedRecord(AgendaItem $item, array $pin): AgendaItemPaper
+    {
+        $paper = $item->papers()->whereKey($pin['id'])->where('version', $pin['version'])->where('sha256', $pin['sha256'])->first();
+        abort_if($paper === null, 409, 'Fail kertas kerja agenda tidak tersedia.');
+
+        return $paper;
+    }
+
+    public function auditPublishedPage(AgendaVersion $agenda, AgendaItem $item, AgendaItemPaper $paper, int $page, User $actor): void
+    {
+        $this->audit($item, 'osc_paper_viewed', $actor, null, [
+            'paper_id' => $paper->id, 'version' => $paper->version, 'agenda_version_id' => $agenda->id, 'page' => $page,
+        ]);
     }
 
     /**

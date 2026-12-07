@@ -16,7 +16,7 @@
                 <button type="button" class="icon-button" data-map-tool="distance" aria-pressed="false" aria-label="Ukur jarak" title="Ukur jarak"><x-icon name="ruler" /></button>
                 <button type="button" class="icon-button" data-map-tool="area" aria-pressed="false" aria-label="Ukur keluasan" title="Ukur keluasan"><x-icon name="square-dashed" /></button>
                 <button type="button" class="icon-button" data-map-tool="compare" aria-pressed="false" aria-label="Bandingkan" title="Bandingkan"><x-icon name="columns-2" /></button>
-                <button type="button" class="icon-button" data-map-tool="zoom" aria-label="Zum ke tapak" title="Zum ke tapak"><x-icon name="crosshair" /></button>
+                <button type="button" class="icon-button" data-map-tool="zoom" aria-label="Zoom ke tapak" title="Zoom ke tapak"><x-icon name="crosshair" /></button>
                 <button type="button" class="icon-button map-sheet-toggle" data-map-sheet-toggle aria-expanded="false" aria-controls="osc-map-panel" aria-label="Senarai permohonan" title="Senarai permohonan"><x-icon name="panel-right" /></button>
             </div>
             <p class="map-measure-output" data-map-measure aria-live="polite"></p>

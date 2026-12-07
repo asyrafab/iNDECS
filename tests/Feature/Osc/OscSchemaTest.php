@@ -17,6 +17,15 @@ final class OscSchemaTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Later migrations with foreign keys into the OSC agenda tables, newest first. Add new ones here. */
+    private const LATER_DEPENDENT_MIGRATIONS = [
+        '2026_12_01_000900_create_nadi_minute_item_drafts',
+        '2026_12_01_000800_create_nadi_decision_write_back',
+        '2026_12_01_000700_create_osc_nadi_decision_records',
+        '2026_12_01_000500_create_osc_hall_states',
+        '2026_12_01_000400_pin_osc_agenda_evidence',
+    ];
+
     public function test_osc_tables_permissions_and_roles_exist(): void
     {
         $this->seed();
@@ -52,6 +61,10 @@ final class OscSchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('core.osc_meetings'));
 
         DB::table('core.osc_meetings')->delete();
+        // A real rollback undoes later migrations first; their tables hold foreign keys to these.
+        foreach (self::LATER_DEPENDENT_MIGRATIONS as $dependent) {
+            (require database_path('migrations/'.$dependent.'.php'))->down();
+        }
         $migration->down();
         foreach (['osc_meetings', 'osc_meeting_members', 'osc_agenda_items', 'osc_agenda_item_papers', 'osc_agenda_versions', 'osc_department_settings'] as $table) {
             $this->assertFalse(Schema::hasTable('core.'.$table), $table);

@@ -1,6 +1,6 @@
 # NADI — Navigation, Analysis, Decisions & Intelligence
 
-Date: 9 November 2026. Status: product name, direction and functional boundary confirmed by the owner. Technical implementation remains to be designed.
+Product direction confirmed on 9 November 2026. Agenda ownership clarified on 1 December 2026. The [NADI eOSC operating design](nadi-eosc-workflow.md) describes the target workflow. Technical implementation remains to be designed.
 
 ## Purpose
 
@@ -15,8 +15,8 @@ NADI is an advanced application used within a meeting: a shared working environm
 
 | Part | Responsibility |
 |---|---|
-| **eOSC within iNDECS** | Register each paper for its assigned meeting, associate the relevant application and documents, and support the preparation/assignment workflow. Use eOSC for this registration context; iNDECS communicates with NADI for its eOSC module. |
-| **NADI** | The application used within the meeting: agenda navigation, presentation, paper/plan viewing, shared meeting context, discussion support, evidence and maps where relevant, authorised decisions and meeting outputs. |
+| **eOSC within iNDECS** | Register each paper for its assigned meeting, associate the relevant application and documents, and prepare, order and publish the agenda and its revisions. Use eOSC for this registration context; iNDECS communicates with NADI for its eOSC module. |
+| **NADI** | Open the published agenda, run the live meeting and hall presentation, provide role-based evidence and discussion views, capture authorised decisions, and support minutes and follow-up. |
 | **NADI > eOSC** | First specialised module, serving Jawatankuasa OSC meetings with development applications, spatial context, technical comments, proposed decisions, approval conditions and the established officer/chair sequence. |
 | **Future meeting modules** | Extension opportunity only. Define each when a real committee or meeting needs it; no additional module or workflow is committed now. |
 
@@ -32,11 +32,11 @@ routes and access rules remain unchanged. NADI is listed separately as the
 meeting application, unavailable until a launch destination is configured.
 
 1. Officers register each paper in eOSC within iNDECS and assign it to the intended meeting, including papers without a linked departmental application where permitted.
-2. The secretary prepares and publishes the meeting agenda through the agreed preparation workflow. Exact ownership of agenda ordering/publishing screens is to be reconciled with the existing implementation.
+2. Setiausaha OSC prepares, orders and publishes the meeting agenda and revisions in iNDECS. In NADI, the secretariat reviews and explicitly applies the version the meeting will use.
 3. NADI opens the assigned eOSC meeting and its authorised, versioned papers; presenters and members work within the meeting context. They do not re-register the same papers in NADI.
 4. In the eOSC module, officers present the paper, plan and map, members consider the evidence, and the presenting or assigned officer records the proposal before the chair gives the decision.
 5. Decisions, conditions, notes and actions retain actor attribution and audit history. Official OSC outcomes are reflected in iNDECS through an agreed, validated integration; officers do not manually re-enter competing decisions.
-6. Minutes and follow-up outputs derive from the captured meeting record and remain subject to the existing human verification and release controls.
+6. STENO drafts the minutes in NADI for human verification and confirmation. Departments follow up on assigned actions. Setiausaha OSC can propose unresolved actions for Perkara Berbangkit on a later agenda published in iNDECS.
 
 This describes target behaviour, not a currently working NADI integration.
 
@@ -65,7 +65,7 @@ Keep current repository paths, `/osc` routes, `osc.*` permissions, `core.osc_*` 
 
 - NADI runtime/repository, hosting, deployment, navigation entry and relationship to the current Laravel application.
 - Identity/session integration and external attendee access.
-- Ownership of meeting definitions, agenda preparation/publication and meeting execution state across the two products.
+- Technical ownership of meeting definitions, live execution state and the agenda version in use. iNDECS owns agenda publication and NADI controls which publication is active in the live meeting.
 - Versioned paper/agenda exchange, access checks, document freshness and local meeting availability.
 - Authoritative meeting capture, decision acknowledgement/write-back, failure recovery and audit reconciliation with iNDECS.
 - Migration/reuse of the built agenda/map screens, existing data, permissions and temporary eOSC artwork; NADI visual identity.

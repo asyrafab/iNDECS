@@ -19,6 +19,7 @@ class AgendaVersion extends Model
         return [
             'items' => 'array',
             'changes' => 'array',
+            'evidence_manifest' => 'array',
             'published_at' => 'datetime',
         ];
     }

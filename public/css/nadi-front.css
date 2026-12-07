@@ -1,0 +1,507 @@
+@property --glow-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+
+body:has(.nadi-front) {
+    overflow: hidden;
+    background: var(--color-nadi-front-bg);
+}
+
+@media (max-height: 500px) {
+    body:has(.nadi-front) { overflow-y: auto; }
+}
+
+.nadi-front {
+    --nadi-front-gutter: clamp(var(--space-6), 6vw, var(--space-16));
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-block-size: 100vh;
+    min-block-size: 100dvh;
+    color: var(--color-nadi-front-text);
+    background: var(--image-nadi-front-ground) var(--color-nadi-front-bg);
+}
+
+.nadi-front-media, .nadi-front-media video, .nadi-front-media::after {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+}
+.nadi-front-media { z-index: -1; overflow: hidden; pointer-events: none; }
+.nadi-front-media video { display: block; object-fit: cover; object-position: 61% center; }
+.nadi-front-media::after { content: ''; background: var(--image-nadi-front-scrim); }
+
+.nadi-front-header, .nadi-front-hero { padding-inline: var(--nadi-front-gutter); }
+.nadi-front-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-6);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-heading-weight);
+}
+.nadi-front-crest {
+    display: block;
+    inline-size: auto;
+    block-size: var(--space-10);
+    flex: none;
+}
+.nadi-front-crest-link { display: inline-flex; border-radius: var(--radius-sm); }
+.nadi-front-parent-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 1px solid var(--color-nadi-front-outline);
+    color: inherit;
+    text-decoration: none;
+}
+.nadi-front-crest-link:hover, .nadi-front-parent-brand:hover { opacity: .85; }
+.nadi-front-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    justify-items: start;
+    column-gap: var(--space-2);
+    padding-block: var(--space-6) var(--space-12);
+}
+.nadi-front-hero > * { grid-column: 2; }
+.nadi-front-hero > .nadi-icon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    inline-size: calc(var(--font-size-nadi-front-wordmark) * 1.4);
+    block-size: auto;
+    overflow: visible;
+}
+.nadi-icon-animated .nadi-mark-light { fill: var(--color-nadi-mark-light); }
+.nadi-icon-animated .nadi-mark-mid { fill: var(--color-nadi-mark-mid); }
+.nadi-icon-animated .nadi-mark-box,
+.nadi-icon-animated .nadi-mark-arcs {
+    transform-origin: 126px 124.5px;
+    will-change: transform, opacity;
+}
+.nadi-icon-animated .nadi-mark-dot { will-change: transform, opacity; }
+.nadi-icon-animated .nadi-mark-dot-1 { transform-origin: 59.5px 51.6px; }
+.nadi-icon-animated .nadi-mark-dot-2 { transform-origin: 111.3px 217.7px; }
+.nadi-icon-animated .nadi-mark-dot-3 { transform-origin: 211.8px 162.1px; }
+.nadi-front-wordmark {
+    grid-row: 1;
+    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+}
+.nadi-front-hero h1 {
+    margin: 0;
+    color: inherit;
+    font-size: var(--font-size-nadi-front-wordmark);
+    font-weight: 700;
+    line-height: .86;
+    letter-spacing: -.024em;
+}
+.nadi-front-wordmark > span {
+    color: var(--color-nadi-front-muted);
+    font-size: var(--font-size-body);
+    white-space: nowrap;
+}
+.nadi-front-hero h2 {
+    margin: var(--space-3) 0 var(--space-1);
+    color: inherit;
+    font-size: var(--font-size-nadi-front-subtitle);
+}
+.nadi-front-acronym {
+    position: relative;
+    grid-row: 2;
+    align-self: start;
+    margin: var(--space-1) 0 0;
+    color: var(--color-nadi-front-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+}
+.nadi-front-acronym::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -5px;
+    block-size: 1px;
+    background: var(--image-nadi-front-scanline);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+}
+.nadi-front-description {
+    max-inline-size: 33ch;
+    margin: 0 0 var(--space-5);
+    color: var(--color-nadi-front-muted);
+    font-size: var(--font-size-lg);
+}
+.nadi-login-launch { min-inline-size: 0; max-inline-size: 100%; }
+
+.nadi-front-hero .nadi-front-action {
+    position: relative;
+    overflow: hidden;
+}
+.nadi-front-hero .nadi-front-action::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--image-nadi-front-cta-sheen);
+    transform: translateX(-135%);
+    pointer-events: none;
+}
+
+.nadi-front .nadi-front-action {
+    justify-content: space-between;
+    gap: var(--space-5);
+    min-block-size: var(--size-nadi-front-action);
+    min-inline-size: min(100%, var(--width-nadi-front-action));
+    padding-inline: var(--space-5);
+    border: 1px solid var(--color-nadi-front-cta-border);
+    border-radius: var(--radius-full);
+    color: var(--color-nadi-front-cta-text);
+    background: var(--image-nadi-front-cta);
+    backdrop-filter: blur(var(--blur-nadi-front-action)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--blur-nadi-front-action)) saturate(160%);
+    box-shadow: var(--shadow-nadi-front-cta);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-heading-weight);
+    line-height: 1.35;
+    text-align: start;
+    text-shadow: var(--shadow-nadi-front-text);
+    transition: none;
+}
+.nadi-front-action .icon { flex: none; inline-size: var(--space-5); block-size: var(--space-5); }
+.nadi-front .nadi-front-action:hover {
+    border-color: var(--color-nadi-front-cta-border-hover);
+    background: var(--image-nadi-front-cta-hover);
+    box-shadow: var(--shadow-nadi-front-cta-hover);
+}
+.nadi-front .nadi-front-action:active:not(:disabled) {
+    transform: translateY(1px);
+    background: var(--image-nadi-front-cta-pressed);
+    box-shadow: var(--shadow-nadi-front-cta-pressed);
+    transition-duration: 0ms;
+}
+.nadi-front :focus-visible { outline-color: var(--color-nadi-front-cta-focus); }
+
+.nadi-front .nadi-login-close {
+    justify-content: center;
+    inline-size: var(--size-nadi-front-control);
+    min-block-size: var(--size-nadi-front-control);
+    padding: 0;
+    border: 1px solid var(--color-nadi-front-outline);
+    border-radius: var(--radius-full);
+    color: var(--color-nadi-front-text);
+    background: var(--color-nadi-front-control);
+}
+.nadi-front .nadi-login-close:hover {
+    background: var(--color-nadi-front-control-hover);
+}
+
+.nadi-login-dialog {
+    position: fixed;
+    inset: 0;
+    inline-size: min(var(--width-nadi-front-dialog), calc(100% - var(--space-8)));
+    block-size: fit-content;
+    max-block-size: calc(100% - var(--space-8));
+    margin: auto;
+    padding: clamp(var(--space-5), 5vw, var(--space-8));
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-nadi-front-dialog);
+    color: var(--color-nadi-front-text);
+    text-shadow: var(--shadow-nadi-front-text);
+    background: var(--color-nadi-glass-solid);
+    box-shadow: var(--shadow-nadi-front-dialog);
+    color-scheme: dark;
+    outline: none;
+    will-change: transform, opacity;
+    opacity: 0;
+    transform: translateY(var(--space-3)) scale(.96);
+}
+@media (max-height: 500px) {
+    .nadi-login-dialog { overflow-y: auto; }
+}
+.nadi-login-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+@supports (backdrop-filter: blur(1px)) {
+    .nadi-login-dialog {
+        background: var(--image-nadi-front-dialog);
+        backdrop-filter: blur(var(--blur-nadi-front-dialog)) saturate(185%);
+        -webkit-backdrop-filter: blur(var(--blur-nadi-front-dialog)) saturate(185%);
+    }
+}
+.nadi-front-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    background: var(--color-nadi-front-backdrop);
+    backdrop-filter: grayscale(1);
+    -webkit-backdrop-filter: grayscale(1);
+    opacity: 0;
+}
+.nadi-front:has(.nadi-login-dialog[open]) .nadi-front-veil {
+    opacity: 1;
+}
+.nadi-login-dialog::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(from var(--glow-angle), var(--image-nadi-front-border-orbit));
+    -webkit-mask: linear-gradient(var(--color-nadi-front-bg) 0 0) content-box, linear-gradient(var(--color-nadi-front-bg) 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(var(--color-nadi-front-bg) 0 0) content-box, linear-gradient(var(--color-nadi-front-bg) 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+}
+.nadi-login-dialog::backdrop {
+    background: transparent;
+}
+@starting-style {
+    .nadi-login-dialog[open] {
+        opacity: 0;
+        transform: translateY(var(--space-4)) scale(.95);
+    }
+}
+.nadi-front:has(.nadi-login-dialog[open]) .nadi-front-hero { opacity: var(--opacity-nadi-front-hero-under-dialog); }
+.nadi-login-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+}
+.nadi-login-brand { display: flex; align-items: center; gap: var(--space-1); }
+.nadi-login-brand .nadi-icon { inline-size: var(--space-10); block-size: var(--space-10); }
+.nadi-login-brand strong { font-size: var(--font-size-brand); line-height: 1; letter-spacing: -.04em; }
+.nadi-login-dialog h2 { margin: 0 0 var(--space-5); color: inherit; font-size: var(--font-size-brand); }
+.nadi-login-errors { margin-block-end: var(--space-4); }
+.nadi-login-errors ul { margin: 0; padding-inline-start: var(--space-4); }
+.nadi-login-form { display: grid; gap: var(--space-4); }
+.nadi-login-form .field > span {
+    color: var(--color-nadi-front-text);
+    font-size: var(--font-size-base);
+    letter-spacing: normal;
+    text-transform: none;
+}
+.nadi-login-form .field input {
+    inline-size: 100%;
+    min-block-size: var(--size-nadi-front-control);
+    border: 1px solid var(--color-nadi-front-outline);
+    border-radius: var(--radius-md);
+    color: var(--color-nadi-front-text);
+    background: var(--color-nadi-front-field);
+    box-shadow: var(--shadow-nadi-front-field);
+    font-size: var(--font-size-lg);
+}
+.nadi-login-form .nadi-front-action { inline-size: 100%; margin-block-start: var(--space-2); }
+
+@media (max-width: 600px) {
+    .nadi-front-media video { object-position: 65% center; }
+    .nadi-front-media::after { background: var(--image-nadi-front-scrim-small); }
+    .nadi-front-hero { align-content: end; padding-block: var(--space-12) var(--space-6); }
+}
+
+@media (max-width: 360px) {
+    .nadi-front-hero .nadi-front-action { gap: var(--space-1); padding-inline: var(--space-3); }
+    .nadi-front-hero .nadi-front-action .icon { inline-size: var(--space-4); block-size: var(--space-4); }
+}
+
+@keyframes nadi-border-orbit {
+    to { --glow-angle: 360deg; }
+}
+
+@keyframes nadi-aura-pulse {
+    0%, 100% { box-shadow: var(--shadow-nadi-front-dialog); }
+    50% { box-shadow: var(--shadow-nadi-front-dialog-pulse); }
+}
+
+@keyframes nadi-cta-pulse {
+    0%, 100% { box-shadow: var(--shadow-nadi-front-cta); }
+    50% { box-shadow: var(--shadow-nadi-front-cta-pulse); }
+}
+
+@keyframes nadi-video-focus {
+    from {
+        opacity: 0;
+        transform: scale(1.045);
+        filter: blur(10px) brightness(.72);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+@keyframes nadi-rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--space-4));
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes nadi-wordmark-in {
+    0% {
+        opacity: 0;
+        transform: translateY(var(--space-4));
+        filter: drop-shadow(var(--shadow-nadi-front-wordmark-glint-peak));
+    }
+    55% {
+        opacity: 1;
+        filter: drop-shadow(var(--shadow-nadi-front-wordmark-glint-mid));
+    }
+    100% {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+@keyframes nadi-scanline-sweep {
+    0% { opacity: 0; transform: scaleX(0); }
+    30% { opacity: .95; }
+    100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes nadi-sheen-sweep {
+    from { transform: translateX(-135%); }
+    to { transform: translateX(135%); }
+}
+
+@keyframes nadi-box-pop {
+    from { opacity: 0; transform: scale(.35); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes nadi-arcs-wheel {
+    0% { opacity: 0; transform: rotate(-360deg) scale(.94); }
+    22% { opacity: 1; }
+    100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+@keyframes nadi-dot-pop {
+    from { opacity: 0; transform: scale(.3); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes nadi-icon-pulse {
+    0%, 100% {
+        filter: drop-shadow(var(--shadow-nadi-front-icon-glow));
+    }
+    50% {
+        filter: drop-shadow(var(--shadow-nadi-front-icon-glow-peak));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-media video {
+        animation: nadi-video-focus 980ms cubic-bezier(.16, 1, .3, 1) backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-header {
+        animation: nadi-rise-in 640ms cubic-bezier(.22, 1, .36, 1) 70ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-icon-animated {
+        animation: nadi-icon-pulse 6s ease-in-out 2600ms infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-mark-box {
+        animation: nadi-box-pop 600ms cubic-bezier(.34, 1.38, .64, 1) 120ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-mark-arcs {
+        animation: nadi-arcs-wheel 2200ms cubic-bezier(.16, 1, .3, 1) 380ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-mark-dot-1 {
+        animation: nadi-dot-pop 520ms cubic-bezier(.34, 1.42, .64, 1) 1820ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-mark-dot-2 {
+        animation: nadi-dot-pop 520ms cubic-bezier(.34, 1.42, .64, 1) 1940ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-mark-dot-3 {
+        animation: nadi-dot-pop 520ms cubic-bezier(.34, 1.42, .64, 1) 2060ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front[data-login-page] .nadi-icon-animated {
+        animation: nadi-icon-pulse 6s ease-in-out infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-wordmark {
+        animation: nadi-wordmark-in 820ms cubic-bezier(.22, 1, .36, 1) 160ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-acronym {
+        animation: nadi-rise-in 640ms cubic-bezier(.22, 1, .36, 1) 280ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-acronym::after {
+        animation: nadi-scanline-sweep 860ms cubic-bezier(.22, 1, .36, 1) 340ms both;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-hero h2 {
+        animation: nadi-rise-in 640ms cubic-bezier(.22, 1, .36, 1) 370ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-description {
+        animation: nadi-rise-in 640ms cubic-bezier(.22, 1, .36, 1) 440ms backwards;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-hero .nadi-front-action {
+        animation:
+            nadi-rise-in 660ms cubic-bezier(.22, 1, .36, 1) 520ms backwards,
+            nadi-cta-pulse 4s ease-in-out 1180ms infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:not([data-login-page]) .nadi-front-hero .nadi-front-action::after {
+        animation: nadi-sheen-sweep 740ms cubic-bezier(.22, 1, .36, 1) 680ms both;
+    }
+    :root:not([data-motion='reduced']) .nadi-front[data-login-page] .nadi-front-hero .nadi-front-action {
+        animation: nadi-cta-pulse 4s ease-in-out infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-login-dialog {
+        transition:
+            opacity var(--duration-nadi-front-dialog-exit) var(--ease-standard),
+            transform var(--duration-nadi-front-dialog-exit) var(--ease-standard),
+            overlay var(--duration-nadi-front-dialog-exit) allow-discrete,
+            display var(--duration-nadi-front-dialog-exit) allow-discrete;
+    }
+    :root:not([data-motion='reduced']) .nadi-login-dialog[open] {
+        transition-duration: var(--duration-nadi-front-dialog);
+        animation: nadi-aura-pulse 5s ease-in-out infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-login-dialog::before {
+        animation: nadi-border-orbit 7s linear infinite;
+    }
+    :root:not([data-motion='reduced']) .nadi-front-veil {
+        transition: opacity var(--duration-nadi-front-dialog-exit) ease-out;
+    }
+    :root:not([data-motion='reduced']) .nadi-front:has(.nadi-login-dialog[open]) .nadi-front-veil {
+        transition-duration: var(--duration-nadi-front-dialog);
+    }
+    :root:not([data-motion='reduced']) .nadi-front-hero {
+        transition: opacity var(--duration-nadi-front-dialog) var(--ease-standard);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduced']) .nadi-front .nadi-front-action {
+        transition: background var(--duration-nadi-front-action) ease-out,
+            border-color var(--duration-nadi-front-action) ease-out,
+            box-shadow var(--duration-nadi-front-action) ease-out,
+            transform var(--duration-nadi-front-action) ease-out;
+    }
+    :root:not([data-motion='reduced']) .nadi-front-action .icon {
+        transition: transform var(--duration-nadi-front-action) ease-out;
+    }
+    :root:not([data-motion='reduced']) .nadi-front-action:hover .icon { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .nadi-front .nadi-front-action { background: var(--color-nadi-glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .nadi-login-dialog { background: var(--color-nadi-glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

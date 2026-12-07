@@ -16,6 +16,9 @@
         <p class="muted">Tutup cadangan {{ \App\Services\Osc\OscTime::format($meeting->proposal_cutoff_at) }} · tutup kertas kerja {{ \App\Services\Osc\OscTime::format($meeting->paper_cutoff_at) }}</p>
     </div>
     <div class="agenda-row-actions">
+        @if ($canReadNadi)
+            <a href="{{ route('nadi.hall.show', $canControlNadi ? ['meeting' => $meeting, 'mode' => 'kawalan'] : $meeting) }}" class="button button-secondary">{{ $canControlNadi ? 'Kawalan dewan NADI' : 'Ikut paparan dewan' }}</a>
+        @endif
         <a href="{{ route('osc.meetings.map', $meeting) }}" class="button button-secondary"><x-icon name="map" />Peta</a>
         @if ($canPropose && $acceptsProposals)
             <a href="{{ route('osc.items.create', $meeting) }}" class="button button-secondary"><x-icon name="plus" />Cadang perkara</a>
@@ -81,12 +84,26 @@
     <section class="content-card" id="agenda">
         <div class="card-heading"><h2>Agenda</h2><span class="muted">{{ $accepted->count() }} perkara</span>
             @if (! $locked && $accepted->isNotEmpty())
-                <form method="POST" action="{{ route('osc.meetings.publish', $meeting) }}" data-confirm="Terbitkan agenda kepada ahli mesyuarat?">@csrf<input type="hidden" name="expected_version" value="{{ $meeting->row_version }}"><button type="submit" class="button button-primary button-small"><x-icon name="check" />Terbitkan agenda</button></form>
+                <form method="POST" action="{{ route('osc.meetings.publish', $meeting) }}" data-confirm="Terbitkan agenda dan versi bahan yang dipaparkan?">
+                    @csrf
+                    <input type="hidden" name="expected_version" value="{{ $meeting->row_version }}">
+                    <input type="hidden" name="expected_evidence" value="{{ $evidenceFingerprint }}">
+                    <button type="submit" class="button button-primary button-small"><x-icon name="check" />Terbitkan agenda</button>
+                </form>
             @endif
         </div>
         @if ($accepted->isEmpty())
             <p class="muted">Belum ada perkara dalam agenda. Cadangan yang diluluskan akan dipaparkan di sini.</p>
         @else
+            @if ($evidencePreview !== null)
+                <p class="muted">
+                    @forelse ($evidencePreview['layers'] as $layer)
+                        {{ $layer['label'] }} #{{ $layer['snapshot_id'] }}{{ $loop->last ? '' : ' · ' }}
+                    @empty
+                        Tiada versi lapisan rujukan GIS tersedia.
+                    @endforelse
+                </p>
+            @endif
             <ol class="agenda-list">
                 @foreach ($accepted as $item)
                     @php
@@ -103,6 +120,14 @@
                             <strong>{{ $item->title }}</strong>
                             <p class="agenda-row-meta"><span>{{ $item->reference ?: $item->standalone_type }}</span><span>{{ $item->purpose->label() }}</span><span>{{ $departments[$item->department_id] ?? $item->department_id }}</span><span>Penyampai: {{ $item->presenter?->name }}</span>@if ($item->isMissingPaper())<span class="status-badge status-attention">Kertas belum diterima</span>@endif</p>
                             @include('osc._paper', ['item' => $item, 'upload' => ! $locked])
+                            @if ($evidencePreview !== null)
+                                @php($evidence = $evidencePreview['items'][$item->id])
+                                <p class="agenda-row-meta">
+                                    <span>{{ $evidence['paper'] ? 'Kertas dipilih v'.$evidence['paper']['version'] : 'Tiada kertas' }}</span>
+                                    <span>{{ $evidence['plan'] ? 'Pelan dipilih v'.$evidence['plan']['revision'] : 'Tiada pelan pada peta' }}</span>
+                                    @if ($evidence['map']['geometry'] === null)<span>Tiada lokasi pada peta</span>@endif
+                                </p>
+                            @endif
                             @if (! $locked)
                                 <form method="POST" action="{{ route('osc.items.return', $item) }}" class="inline-form" data-confirm="Kembalikan perkara ini kepada jabatan?">
                                     @csrf

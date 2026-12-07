@@ -15,9 +15,12 @@ use App\Models\Osc\AgendaItem;
 use App\Models\Osc\DepartmentSetting;
 use App\Models\Osc\Meeting;
 use App\Models\User;
+use App\Services\Osc\AgendaEvidence;
 use App\Services\Osc\AgendaService;
+use App\Services\Osc\HallPresentation;
 use App\Services\Osc\MeetingService;
 use App\Services\Osc\OscAccess;
+use App\Services\Osc\PublishedAgenda;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -90,7 +93,7 @@ final class MeetingController extends Controller
         return to_route('osc.meetings.show', $meeting)->with('status', 'Mesyuarat '.$meeting->number.' telah dicipta.');
     }
 
-    public function show(Request $request, Meeting $meeting): View
+    public function show(Request $request, Meeting $meeting, AgendaEvidence $evidence, PublishedAgenda $published, HallPresentation $hall): View
     {
         $user = $request->user();
         abort_unless(OscAccess::canViewMeeting($user, $meeting), 403);
@@ -103,14 +106,20 @@ final class MeetingController extends Controller
             'departments' => $departments,
             'members' => $meeting->members()->with('user')->orderBy('id')->get(),
             'canPropose' => $canManage || $user->canPerformOsc('osc.agenda.propose'),
+            'canReadNadi' => $published->canReadMeeting($meeting, $user),
+            'canControlNadi' => $hall->canControl($meeting, $user),
         ];
 
         if ($canManage) {
             $items = $meeting->items()->with(['presenter', 'papers'])->get();
+            $accepted = $items->where('status', AgendaItemStatus::Accepted)->values();
+            $preview = $accepted->isNotEmpty() && ! $data['locked'] ? $evidence->capture($accepted) : null;
             $data += [
                 'proposals' => $items->whereIn('status', [AgendaItemStatus::Proposed, AgendaItemStatus::Endorsed])->values(),
                 'returned' => $items->where('status', AgendaItemStatus::Returned)->values(),
-                'accepted' => $items->where('status', AgendaItemStatus::Accepted)->values(),
+                'accepted' => $accepted,
+                'evidencePreview' => $preview,
+                'evidenceFingerprint' => $preview === null ? null : $evidence->fingerprint($preview),
                 'versions' => $meeting->versions()->reorder()->orderByDesc('version')->get(),
                 'endorsing' => DepartmentSetting::query()->where('requires_endorsement', true)->pluck('department_id')->all(),
             ];
@@ -147,8 +156,11 @@ final class MeetingController extends Controller
 
     public function publish(Request $request, Meeting $meeting, AgendaService $agenda): RedirectResponse
     {
-        $data = $request->validate(['expected_version' => ['required', 'integer', 'min:1']]);
-        $version = $agenda->publish($meeting, (int) $data['expected_version'], $request->user());
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:1'],
+            'expected_evidence' => ['sometimes', 'required', 'regex:/\A[a-f0-9]{64}\z/'],
+        ]);
+        $version = $agenda->publish($meeting, (int) $data['expected_version'], $request->user(), $data['expected_evidence'] ?? null);
 
         return to_route('osc.meetings.show', $meeting)->with('status', 'Agenda versi '.$version->version.' telah diterbitkan.');
     }

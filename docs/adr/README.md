@@ -2,7 +2,21 @@
 
 - [ADR-449: AI services server and interim cloud model](ADR-449-ai-services-server-and-interim-cloud.md)
 
+- [ADR-448: NADI by iNDECS entry and sign-in](ADR-448-nadi-frontpage-and-sign-in.md)
+
 - [ADR-447: Staff number sign-in for local rehearsals](ADR-447-local-staff-number-login.md)
+
+- [ADR-446: STENO item drafts for NADI minutes](ADR-446-nadi-steno-draft-minutes.md)
+
+- [ADR-445: NADI decision write-back for linked PKM papers](ADR-445-nadi-pkm-decision-write-back.md)
+
+- [ADR-444: Peraku and chair confirmation for the NADI rehearsal](ADR-444-nadi-peraku-and-chair-confirmation.md)
+
+- [ADR-443: Paparan Dewan and staff following](ADR-443-paparan-dewan-rehearsal.md)
+
+- [ADR-442: Authorised reads of published OSC agendas for NADI](ADR-442-nadi-published-agenda-reads.md)
+
+- [ADR-441: Pin evidence when eOSC publishes an agenda](ADR-441-osc-agenda-evidence-manifest.md)
 
 - [ADR-426: Workshop attendance layout](ADR-426-workshop-attendance-layout.md)
 

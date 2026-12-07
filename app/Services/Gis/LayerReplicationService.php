@@ -316,7 +316,8 @@ class LayerReplicationService
             ->pluck('id');
 
         if ($stale->isNotEmpty()) {
-            DB::table('core.gis_features')->whereIn('snapshot_id', $stale)->delete();
+            DB::table('core.gis_features')->whereIn('snapshot_id', $stale)
+                ->whereNotIn('snapshot_id', DB::table('core.osc_agenda_gis_snapshots')->select('snapshot_id'))->delete();
         }
     }
 

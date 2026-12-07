@@ -134,7 +134,7 @@ final class DrtspZoningImportService
             throw new InvalidArgumentException('Lapisan DRTSP 2030 mesti mengandungi koleksi poligon yang tidak kosong.');
         }
 
-        return DB::transaction(function () use ($collection, $sourceName, $sourceLayer): array {
+        $result = DB::transaction(function () use ($collection, $sourceName, $sourceLayer): array {
             $this->ensureLayer($sourceName, $sourceLayer);
             $layer = GisLayer::query()->whereKey(self::LAYER_ID)->lockForUpdate()->firstOrFail();
             $previous = $layer->active_snapshot_id;
@@ -190,6 +190,10 @@ final class DrtspZoningImportService
 
             return ['snapshot_id' => $snapshot->id, 'features' => $count];
         });
+
+        $this->pruneOldSnapshots(self::LAYER_ID);
+
+        return $result;
     }
 
     private function ensureLayer(string $sourceName, string $sourceLayer): GisLayer
@@ -340,7 +344,8 @@ final class DrtspZoningImportService
             ->all();
 
         if ($staleIds !== []) {
-            DB::table('core.gis_features')->whereIn('snapshot_id', $staleIds)->delete();
+            DB::table('core.gis_features')->whereIn('snapshot_id', $staleIds)
+                ->whereNotIn('snapshot_id', DB::table('core.osc_agenda_gis_snapshots')->select('snapshot_id'))->delete();
         }
     }
 

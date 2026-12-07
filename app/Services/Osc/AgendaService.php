@@ -23,6 +23,8 @@ use Illuminate\Validation\ValidationException;
 
 final class AgendaService
 {
+    public function __construct(private readonly AgendaEvidence $evidence) {}
+
     public function proposeLinked(Meeting $meeting, Application $application, TablingPurpose $purpose, User $presenter, User $actor): AgendaItem
     {
         $department = (string) $application->responsible_department_id;
@@ -178,15 +180,19 @@ final class AgendaService
         });
     }
 
-    public function publish(Meeting $meeting, int $expectedMeetingVersion, User $actor): AgendaVersion
+    public function publish(Meeting $meeting, int $expectedMeetingVersion, User $actor, ?string $expectedEvidence = null): AgendaVersion
     {
         abort_unless(OscAccess::canManage($actor), 403);
 
-        $version = DB::transaction(function () use ($meeting, $expectedMeetingVersion, $actor): AgendaVersion {
+        $version = DB::transaction(function () use ($meeting, $expectedMeetingVersion, $actor, $expectedEvidence): AgendaVersion {
             $record = $this->lockMeeting($meeting, $expectedMeetingVersion);
-            $accepted = $this->acceptedItems($record);
+            $accepted = $this->acceptedItems($record, lock: true);
             if ($accepted->isEmpty()) {
                 throw ValidationException::withMessages(['meeting' => 'Agenda tiada perkara untuk diterbitkan.']);
+            }
+            $manifest = $this->evidence->capture($accepted, publishing: true);
+            if ($expectedEvidence !== null && ! hash_equals($expectedEvidence, $this->evidence->fingerprint($manifest))) {
+                throw ValidationException::withMessages(['meeting' => 'Bahan agenda telah berubah. Muat semula dan semak sebelum menerbitkan agenda.']);
             }
             $items = $accepted->map(fn (AgendaItem $i): array => [
                 'id' => $i->id, 'position' => $i->position, 'title' => $i->title, 'reference' => $i->reference,
@@ -198,8 +204,15 @@ final class AgendaService
             $agenda = AgendaVersion::query()->create([
                 'meeting_id' => $record->id, 'version' => $number, 'items' => $items,
                 'changes' => $this->changes($previous->items ?? [], $items),
+                'evidence_manifest' => $manifest,
                 'published_by' => $actor->id, 'published_at' => now(),
             ]);
+            if ($manifest['layers'] !== []) {
+                DB::table('core.osc_agenda_gis_snapshots')->insert(array_map(
+                    fn (array $layer): array => ['agenda_version_id' => $agenda->id, 'snapshot_id' => $layer['snapshot_id']],
+                    $manifest['layers'],
+                ));
+            }
             $before = ['status' => $record->status->value, 'agenda_version' => $record->agenda_version];
             $record->update([
                 'agenda_version' => $number,
@@ -321,10 +334,11 @@ final class AgendaService
     }
 
     /** @return Collection<int, AgendaItem> */
-    private function acceptedItems(Meeting $meeting): Collection
+    private function acceptedItems(Meeting $meeting, bool $lock = false): Collection
     {
         return AgendaItem::query()->where('meeting_id', $meeting->id)
-            ->where('status', AgendaItemStatus::Accepted->value)->orderBy('position')->orderBy('id')->get();
+            ->where('status', AgendaItemStatus::Accepted->value)->orderBy('position')->orderBy('id')
+            ->when($lock, fn ($query) => $query->sharedLock())->get();
     }
 
     /**
