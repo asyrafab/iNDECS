@@ -38,7 +38,7 @@ class WelcomeLoginTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('action="'.route('portal.login.store').'"', false)
             ->assertSee('action="'.route('login.store').'"', false)
-            ->assertSee('id="welcome-staff-username" type="email" name="email"', false)
+            ->assertSee('id="welcome-staff-username" type="text" name="email"', false)
             ->assertSee('href="'.route('portal.forgot').'"', false)
             ->assertSee('href="'.route('portal.register').'"', false)
             ->assertSee('href="'.route('portal.google').'"', false)

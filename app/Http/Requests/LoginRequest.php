@@ -21,17 +21,31 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => $this->usesMbsp() ? ['prohibited'] : ['required', 'email'],
-            'staff_number' => $this->usesMbsp() ? ['required', 'string', 'regex:/^[0-9]{1,30}$/'] : ['prohibited'],
+            'email' => $this->usesMbsp() ? ['prohibited'] : ['nullable', 'required_without:staff_number', 'prohibits:staff_number', 'email'],
+            'staff_number' => [$this->usesMbsp() ? 'required' : 'required_without:email', 'nullable', 'string', 'regex:/^[0-9]{1,30}$/D'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
         ];
     }
 
+    protected function prepareForValidation(): void
+    {
+        $identifier = $this->input('email');
+        if (! $this->usesMbsp() && ! $this->filled('staff_number') && is_string($identifier)
+            && preg_match('/^[0-9]{1,30}$/D', $identifier)) {
+            $this->merge(['staff_number' => $identifier, 'email' => null]);
+        }
+    }
+
     public function authenticate(): void
     {
-        $field = $this->usesMbsp() ? 'staff_number' : 'email';
-        $key = 'login:'.hash('sha256', Str::lower(trim($this->string($field)->toString())).'|'.$this->ip());
+        $field = $this->usesMbsp() || $this->filled('staff_number') ? 'staff_number' : 'email';
+        $identifier = $this->string($field)->toString();
+        $throttleIdentifier = $identifier;
+        if (! $this->usesMbsp() && $field === 'staff_number' && app()->environment(['local', 'testing'])) {
+            $throttleIdentifier = User::query()->where('account_type', 'staff')->where('staff_number', $identifier)->value('email') ?? $identifier;
+        }
+        $key = 'login:'.hash('sha256', Str::lower(trim($throttleIdentifier)).'|'.$this->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
@@ -69,9 +83,10 @@ class LoginRequest extends FormRequest
             $authenticated = app()->environment(['local', 'testing'])
                 && config('indecs.staff_auth_driver') === 'local'
                 && Auth::attempt([
-                    'email' => $this->string('email')->toString(),
+                    $field => $identifier,
                     'password' => $this->string('password')->toString(),
                     'is_active' => true,
+                    'account_type' => 'staff',
                 ], $this->boolean('remember'));
         }
 

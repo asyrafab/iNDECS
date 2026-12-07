@@ -66,6 +66,23 @@ class LoginThrottleTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_local_staff_number_preserves_leading_zeros_and_shares_the_email_throttle(): void
+    {
+        $this->seed();
+        $user = User::query()->where('email', 'pegawai@indecs.test')->firstOrFail();
+        $user->forceFill(['staff_number' => '0900001'])->save();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->login('wrong-password', $attempt % 2 === 0 ? $user->email : '0900001')->assertRedirect();
+        }
+        $this->login('password', '0900001')->assertSessionHasErrors('staff_number');
+        $this->assertGuest();
+
+        $this->travel(61)->seconds();
+        $this->login('password', '0900001')->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
     private function login(string $password, string $email = 'pegawai@indecs.test')
     {
         return $this->post(route('login.store'), compact('email', 'password'));

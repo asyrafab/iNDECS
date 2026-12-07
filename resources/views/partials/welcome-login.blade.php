@@ -44,9 +44,9 @@
                 @csrf
                 <input type="hidden" name="_welcome_login" value="1">
                 <input type="hidden" name="_welcome_tab" value="staff">
-                <label class="field" for="welcome-staff-username"><span>{{ $localStaffLogin ? 'Nama pengguna (emel)' : 'Nombor kakitangan' }}</span>
+                <label class="field" for="welcome-staff-username"><span>{{ $localStaffLogin ? 'ID pengguna atau emel' : 'Nombor kakitangan' }}</span>
                     @if ($localStaffLogin)
-                        <input id="welcome-staff-username" type="email" name="email" value="{{ $loginTab === 'staff' ? old('email') : '' }}" autocomplete="username" maxlength="255" required>
+                        <input id="welcome-staff-username" type="text" name="email" value="{{ $loginTab === 'staff' ? (old('staff_number') ?? old('email')) : '' }}" autocomplete="username" maxlength="255" required>
                     @else
                         <input id="welcome-staff-username" type="text" name="staff_number" value="{{ $loginTab === 'staff' ? old('staff_number') : '' }}" autocomplete="username" inputmode="numeric" pattern="[0-9]{1,30}" maxlength="30" required>
                     @endif
