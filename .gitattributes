@@ -9,3 +9,12 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Documents and media are stored byte for byte.
+*.pdf binary
+*.xls binary
+*.xlsx binary
+*.docx binary
+*.mp4 binary
+*.webm binary
+*.webp binary

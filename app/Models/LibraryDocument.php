@@ -17,10 +17,13 @@ class LibraryDocument extends Model
     use HasUlids;
 
     public const CATEGORIES = [
+        'borang_permohonan' => 'Borang permohonan',
+        'senarai_semak' => 'Senarai semak',
         'garis_panduan' => 'Garis panduan',
         'piawaian' => 'Piawaian',
+        'carta_alir' => 'Carta alir',
+        'fi_bayaran' => 'Fi & bayaran',
         'undang_undang' => 'Undang-undang & peraturan',
-        'senarai_semak' => 'Senarai semak',
         'contoh' => 'Contoh / sampel',
         'lain' => 'Lain-lain',
     ];

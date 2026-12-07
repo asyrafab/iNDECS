@@ -27,11 +27,52 @@ final class LibraryController extends Controller
         $this->authorizeView($request);
         $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
         $department = $departments->firstWhere('id', $request->query('department')) ?? $departments->firstWhere('id', $request->user()->department_id) ?? $departments->first();
-        $documents = $department ? LibraryDocument::query()->where('department_id', $department->id)->with('applicationTypes')
-            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")->orderBy('category')->orderBy('title')->get() : collect();
+        $selectedCategory = is_string($request->query('category')) && array_key_exists($request->query('category'), LibraryDocument::CATEGORIES)
+            ? $request->query('category')
+            : null;
+        $categoryCounts = $department
+            ? LibraryDocument::query()
+                ->where('department_id', $department->id)
+                ->selectRaw('category, count(*) as total')
+                ->groupBy('category')
+                ->pluck('total', 'category')
+                ->map(fn ($v): int => (int) $v)
+                ->all()
+            : [];
+        $totalDepartmentCount = array_sum($categoryCounts);
+        $categoryTabs = array_filter(
+            LibraryDocument::CATEGORIES,
+            fn (string $key): bool => ($categoryCounts[$key] ?? 0) > 0 || $selectedCategory === $key,
+            ARRAY_FILTER_USE_KEY,
+        );
+        $allDocuments = $department ? LibraryDocument::query()
+            ->where('department_id', $department->id)
+            ->with('applicationTypes')
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderBy('category')
+            ->orderBy('title')
+            ->get() : collect();
+        $categoryOrder = array_keys(LibraryDocument::CATEGORIES);
+        $allGroupedDocuments = $allDocuments->groupBy('category')->sortBy(function ($items, string $cat) use ($categoryOrder): int {
+            $pos = array_search($cat, $categoryOrder, true);
 
-        return view('library.index', ['departments' => $departments, 'department' => $department, 'documents' => $documents,
-            'canManage' => $department && $request->user()->canManageLibrary($department->id)]);
+            return $pos === false ? 999 : $pos;
+        });
+        $documents = $selectedCategory !== null
+            ? $allDocuments->where('category', $selectedCategory)->values()
+            : $allDocuments;
+
+        return view('library.index', [
+            'departments' => $departments,
+            'department' => $department,
+            'selectedCategory' => $selectedCategory,
+            'categoryTabs' => $categoryTabs,
+            'categoryCounts' => $categoryCounts,
+            'totalDepartmentCount' => $totalDepartmentCount,
+            'documents' => $documents,
+            'allGroupedDocuments' => $allGroupedDocuments,
+            'canManage' => $department && $request->user()->canManageLibrary($department->id),
+        ]);
     }
 
     public function create(Request $request): View
