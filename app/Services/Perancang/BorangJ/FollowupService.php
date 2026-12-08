@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\Osc\ApplicationDecisionReceipt;
 use App\Models\User;
 use App\Services\Osc\OscPhase6AgencyClearancesService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -23,6 +24,8 @@ final class FollowupService
 
     /** Statuses where a committee decision is still awaited (same as PRC-008). */
     private const RECORDABLE = ['submitted', 'in_review', 'awaiting_feedback', 'awaiting_decision', 'returned_for_amendment'];
+
+    private const DECISIONS = ['lulus', 'tolak', 'tarik_balik', 'tambah_masa', 'tangguh', 'rujuk_spc', 'rujuk_jpn'];
 
     private const OPEN_MESSAGE = 'Tindakan susulan Borang J bagi PKM ini masih terbuka.';
 
@@ -66,7 +69,7 @@ final class FollowupService
                 'decision_id' => $receipt->decision_id, 'source' => 'nadi', 'source_meeting_number' => $receipt->meeting_number,
                 'source_meeting_on' => $meetingOn, 'agenda_number' => (string) $receipt->item_position, 'recorded_by' => $receipt->confirmed_by,
             ]);
-            $this->setApplication($application, $receipt->confirmed_by, 'Lulus bersyarat (NADI)'.(filled($receipt->meeting_number) ? ' · '.$receipt->meeting_number : ''));
+            $this->setApplication($application, $receipt->confirmed_by, ApplicationStatus::ReturnedForAmendment, ApplicationStage::CommitteeMeeting, 'borang_j_started', 'Lulus bersyarat (NADI)'.(filled($receipt->meeting_number) ? ' · '.$receipt->meeting_number : ''));
             $this->audit($application->id, $receipt->confirmed_by, ['followup_id' => $id, 'source' => 'nadi', 'decision_id' => $receipt->decision_id,
                 'source_meeting_on' => $meetingOn, 'deadline_on' => FollowupDeadline::from($meetingOn)]);
             FollowupState::refresh($id);
@@ -99,7 +102,7 @@ final class FollowupService
                 'decision_id' => null, 'source' => 'manual', 'source_meeting_number' => $data['source_meeting_number'] ?? null,
                 'source_meeting_on' => $data['source_meeting_on'], 'agenda_number' => $data['agenda_number'] ?? null, 'recorded_by' => $actor->id,
             ]);
-            $this->setApplication($application, $actor->id, 'Lulus bersyarat (direkod secara manual)'
+            $this->setApplication($application, $actor->id, ApplicationStatus::ReturnedForAmendment, ApplicationStage::CommitteeMeeting, 'borang_j_started', 'Lulus bersyarat (direkod secara manual)'
                 .(filled($data['source_meeting_number'] ?? null) ? ' · '.$data['source_meeting_number'] : ''));
             $this->audit($application->id, $actor->id, ['followup_id' => $id, 'source' => 'manual', 'source_meeting_on' => $data['source_meeting_on'],
                 'deadline_on' => FollowupDeadline::from($data['source_meeting_on'])]);
@@ -225,6 +228,85 @@ final class FollowupService
         });
     }
 
+    /**
+     * Records the OSC committee's decision on the open follow-up. iNDECS never decides: lulus, tolak and tarik_balik
+     * close it and move the application; the other decisions move the deadline or pause the overdue flag.
+     */
+    public function recordDecision(User $actor, Application $application, array $input): void
+    {
+        $data = Validator::make($input, [
+            'decision' => ['required', 'in:'.implode(',', self::DECISIONS)],
+            'decided_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today()],
+            'meeting_number' => ['nullable', 'string', 'max:60'],
+            'new_deadline_on' => ['nullable', 'required_if:decision,tambah_masa', 'date_format:Y-m-d', 'after:decided_on'],
+            'note' => ['nullable', 'string', 'max:10000'],
+        ], [], ['decision' => 'keputusan jawatankuasa', 'decided_on' => 'tarikh keputusan', 'meeting_number' => 'nombor mesyuarat',
+            'new_deadline_on' => 'tarikh akhir baharu', 'note' => 'catatan'])->validateWithBag('borangj');
+        $decision = $data['decision'];
+        $newDeadline = $decision === 'tambah_masa' ? $data['new_deadline_on'] : null;
+
+        DB::transaction(function () use ($actor, $application, $data, $decision, $newDeadline): void {
+            $followup = $this->lockOpen($application);
+            DB::table('perancang.pkm_condition_decisions')->insert(['followup_id' => $followup->id, 'decision' => $decision, 'decided_on' => $data['decided_on'],
+                'meeting_number' => $data['meeting_number'] ?? null, 'new_deadline_on' => $newDeadline,
+                'note' => filled($data['note'] ?? null) ? trim($data['note']) : null, 'recorded_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()]);
+
+            $closing = [
+                'lulus' => [ApplicationStatus::Approved, ApplicationStage::ApprovalIssued, 'borang_j_committee_approved', 'Diluluskan oleh jawatankuasa'],
+                'tolak' => [ApplicationStatus::Rejected, ApplicationStage::Decision, 'borang_j_committee_rejected', 'Ditolak oleh jawatankuasa'],
+                'tarik_balik' => [ApplicationStatus::Withdrawn, ApplicationStage::Decision, 'borang_j_committee_withdrawn', 'Ditarik balik oleh jawatankuasa'],
+            ][$decision] ?? null;
+            $after = ['followup_id' => $followup->id, 'decision' => $decision, 'decided_on' => $data['decided_on'],
+                'meeting_number' => $data['meeting_number'] ?? null, 'new_deadline_on' => $newDeadline];
+            if ($closing !== null) {
+                $this->close($followup->id, $actor, $decision);
+                $this->setApplication($application, $actor->id, $closing[0], $closing[1], $closing[2],
+                    $closing[3].(filled($data['meeting_number'] ?? null) ? ' · '.$data['meeting_number'] : ''));
+            } elseif ($decision === 'tambah_masa') {
+                DB::table('perancang.pkm_condition_followups')->where('id', $followup->id)
+                    ->update(['deadline_on' => $newDeadline, 'paused_until_meeting_id' => null, 'updated_at' => now()]);
+            } else {
+                $after['paused_until_meeting_id'] = $this->nextMeetingId($data['decided_on']);
+                DB::table('perancang.pkm_condition_followups')->where('id', $followup->id)
+                    ->update(['paused_until_meeting_id' => $after['paused_until_meeting_id'], 'updated_at' => now()]);
+            }
+
+            FollowupState::refresh($followup->id);
+            $this->auditEvent('borang_j_committee_decided', $application->id, $actor->id,
+                ['state' => $followup->state, 'deadline_on' => $followup->deadline_on, 'paused_until_meeting_id' => $followup->paused_until_meeting_id], $after);
+        });
+    }
+
+    /** The developer withdrew the application by letter: closes the follow-up and withdraws the application. */
+    public function recordDeveloperWithdrawal(User $actor, Application $application, array $input): void
+    {
+        $data = Validator::make($input, [
+            'letter_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$this->today()],
+            'letter_reference' => ['required', 'string', 'max:160'],
+        ], [], ['letter_on' => 'tarikh surat pemaju', 'letter_reference' => 'rujukan surat pemaju'])->validateWithBag('borangj');
+
+        DB::transaction(function () use ($actor, $application, $data): void {
+            $followup = $this->lockOpen($application);
+            $reference = trim($data['letter_reference']);
+            $this->close($followup->id, $actor, 'ditarik_pemaju');
+            $this->setApplication($application, $actor->id, ApplicationStatus::Withdrawn, ApplicationStage::Decision, 'borang_j_developer_withdrawn',
+                'Ditarik balik oleh pemaju: '.$reference);
+            $this->auditEvent('borang_j_developer_withdrawn', $application->id, $actor->id, ['state' => $followup->state],
+                ['followup_id' => $followup->id, 'letter_on' => $data['letter_on'], 'letter_reference' => $reference]);
+        });
+    }
+
+    /** Re-evaluates the flag of every open follow-up (hourly job). Returns how many were looked at. */
+    public function refreshAll(): int
+    {
+        $ids = DB::table('perancang.pkm_condition_followups')->whereIn('state', self::OPEN_STATES)->pluck('id');
+        foreach ($ids as $id) {
+            FollowupState::refresh((string) $id);
+        }
+
+        return $ids->count();
+    }
+
     /** Locks the application and returns its current follow-up, refusing when there is none or it is closed. Must run inside a transaction. */
     private function lockOpen(Application $application): object
     {
@@ -263,15 +345,34 @@ final class FollowupService
     }
 
     /** Status changes always write a stage history row (AGENTS.md). */
-    private function setApplication(Application $application, int $actorId, string $remarks): void
+    private function setApplication(Application $application, int $actorId, ApplicationStatus $status, ApplicationStage $stage, string $action, string $remarks): void
     {
         $locked = Application::query()->lockForUpdate()->findOrFail($application->id);
         $previousStage = $locked->current_stage;
         $previousStatus = $locked->current_status;
-        $locked->forceFill(['current_status' => ApplicationStatus::ReturnedForAmendment, 'current_stage' => ApplicationStage::CommitteeMeeting,
-            'row_version' => $locked->row_version + 1])->save();
-        $locked->stageHistory()->create(['previous_stage' => $previousStage, 'new_stage' => ApplicationStage::CommitteeMeeting, 'previous_status' => $previousStatus,
-            'new_status' => ApplicationStatus::ReturnedForAmendment, 'action' => 'borang_j_started', 'actor_id' => $actorId, 'remarks' => $remarks]);
+        $locked->forceFill(['current_status' => $status, 'current_stage' => $stage, 'row_version' => $locked->row_version + 1])->save();
+        $locked->stageHistory()->create(['previous_stage' => $previousStage, 'new_stage' => $stage, 'previous_status' => $previousStatus,
+            'new_status' => $status, 'action' => $action, 'actor_id' => $actorId, 'remarks' => $remarks]);
+    }
+
+    private function close(string $followupId, User $actor, string $reason): void
+    {
+        DB::table('perancang.pkm_condition_followups')->where('id', $followupId)->update(['state' => 'selesai', 'closed_reason' => $reason,
+            'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** The first meeting after the decision day (Asia/Kuala_Lumpur); OSC meeting statuses have no cancelled value, so any status counts. */
+    private function nextMeetingId(string $decidedOn): ?string
+    {
+        $after = Carbon::parse($decidedOn, 'Asia/Kuala_Lumpur')->endOfDay()->utc()->format('Y-m-d H:i:sP');
+        $id = DB::table('core.osc_meetings')->where('scheduled_at', '>', $after)->orderBy('scheduled_at')->value('id');
+
+        return $id === null ? null : (string) $id;
+    }
+
+    private function today(): string
+    {
+        return now('Asia/Kuala_Lumpur')->toDateString();
     }
 
     private function audit(string $applicationId, int $actorId, array $after): void
