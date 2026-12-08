@@ -4,37 +4,38 @@ namespace App\Http\Controllers\Perancang;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
-use App\Services\Perancang\PkmAmendmentFollowupService;
+use App\Services\Perancang\BorangJ\FollowupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Workshop PRC-008: record "Lulus dengan pindaan", compliance and the committee's decision. */
+/** The PRC-008 amendment form now starts a Borang J follow-up; compliance and committee decisions moved to Borang J. */
 class PkmAmendmentController extends Controller
 {
-    public function __construct(private readonly PkmAmendmentFollowupService $followups) {}
+    public function __construct(private readonly FollowupService $followups) {}
 
     public function store(Request $request, Application $application): RedirectResponse
     {
         $this->authorizeFor($request, $application);
-        $this->followups->record($request->user(), $application, $request->only(['decided_on', 'meeting_number', 'amendments']));
+        $this->followups->startManual($request->user(), $application, [
+            'source_meeting_on' => $request->input('decided_on'),
+            'source_meeting_number' => $request->input('meeting_number'),
+            'agenda_number' => null,
+            'decision_text' => $request->input('amendments'),
+        ]);
 
-        return back()->with('success', 'Keputusan lulus dengan pindaan direkodkan.')->withFragment('lulus-pindaan');
+        return back()->with('success', 'Tindakan susulan Borang J dimulakan.')->withFragment('lulus-pindaan');
     }
 
-    public function comply(Request $request, Application $application): RedirectResponse
+    /** Retired with PRC-008; removed together with the old section view. */
+    public function comply(Request $request, Application $application): never
     {
-        $this->authorizeFor($request, $application);
-        $this->followups->comply($request->user(), $application, $request->only(['complied_on', 'plan_reference']));
-
-        return back()->with('success', 'Pindaan dipatuhi direkodkan. Permohonan diluluskan.')->withFragment('lulus-pindaan');
+        abort(410);
     }
 
-    public function decide(Request $request, Application $application): RedirectResponse
+    /** Retired with PRC-008; removed together with the old section view. */
+    public function decide(Request $request, Application $application): never
     {
-        $this->authorizeFor($request, $application);
-        $this->followups->decide($request->user(), $application, $request->only(['decision', 'decided_on']));
-
-        return back()->with('success', 'Keputusan jawatankuasa direkodkan.')->withFragment('lulus-pindaan');
+        abort(410);
     }
 
     private function authorizeFor(Request $request, Application $application): void

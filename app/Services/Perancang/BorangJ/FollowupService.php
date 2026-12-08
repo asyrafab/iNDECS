@@ -112,6 +112,25 @@ final class FollowupService
         });
     }
 
+    /**
+     * PRC-008 cutover: a Borang J follow-up for an open PRC-008 row, without an actor and with a given deadline.
+     * Must run inside a transaction. The application status is left as it is.
+     */
+    public function startFromLegacy(object $legacy, string $deadlineOn): string
+    {
+        $application = Application::query()->findOrFail($legacy->application_id);
+        $id = $this->insert($application, trim((string) $legacy->amendments), [
+            'decision_id' => null, 'source' => 'manual', 'source_meeting_number' => $legacy->meeting_number,
+            'source_meeting_on' => $legacy->decided_on, 'agenda_number' => null, 'recorded_by' => null,
+            'legacy_followup_id' => $legacy->id, 'deadline_on' => $deadlineOn,
+        ]);
+        AuditLog::query()->create(['auditable_type' => Application::class, 'auditable_id' => $application->id, 'event' => 'borang_j_started',
+            'actor_id' => null, 'before_values' => [], 'after_values' => ['followup_id' => $id, 'source' => 'manual', 'legacy_followup_id' => $legacy->id,
+                'source_meeting_on' => $legacy->decided_on, 'deadline_on' => $deadlineOn], 'ip_address' => null]);
+
+        return $id;
+    }
+
     /** @return array<string, array{label: string, guidance: string}> */
     public function issueTypes(): array
     {
