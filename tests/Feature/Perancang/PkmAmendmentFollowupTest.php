@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\Support\PkmPayload;
 use Tests\TestCase;
 
-/** Workshop PRC-008 is retired: the amendment form starts a Borang J follow-up, and the old compliance and decision routes are gone (410). */
+/** Workshop PRC-008 is retired: the amendment form starts a Borang J follow-up, and compliance and decisions moved to Borang J. */
 class PkmAmendmentFollowupTest extends TestCase
 {
     use PkmPayload;
@@ -66,11 +66,5 @@ class PkmAmendmentFollowupTest extends TestCase
         $intake = User::factory()->create(['role' => 'intake_officer', 'department_id' => 'JPBD']);
 
         $this->actingAs($intake)->post(route('perancang.amendment.store', $this->application), ['decided_on' => '2026-11-26', 'amendments' => 'X'])->assertForbidden();
-    }
-
-    public function test_comply_and_decide_are_retired(): void
-    {
-        $this->actingAs($this->planner)->post(route('perancang.amendment.comply', $this->application), ['complied_on' => '2026-11-30', 'plan_reference' => 'PSA/1'])->assertStatus(410);
-        $this->actingAs($this->planner)->post(route('perancang.amendment.decide', $this->application), ['decision' => 'tolak', 'decided_on' => '2026-11-30'])->assertStatus(410);
     }
 }

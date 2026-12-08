@@ -31,6 +31,7 @@ use App\Http\Controllers\Osc\NadiEntryController;
 use App\Http\Controllers\Osc\NadiHallController;
 use App\Http\Controllers\Osc\NadiMinutesController;
 use App\Http\Controllers\Osc\OscApplicationController;
+use App\Http\Controllers\Perancang\BorangJController;
 use App\Http\Controllers\Perancang\ExternalPlanningRecordController;
 use App\Http\Controllers\Perancang\KmPortalController;
 use App\Http\Controllers\Perancang\KmValidityController;
@@ -134,10 +135,17 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/{application}/tempoh-km/perlanjutan', [KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
         Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [KmValidityController::class, 'destroyExtension'])
             ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
-        // Workshop PRC-008: Lulus dengan pindaan follow-up.
+        // Workshop PRC-008 (retired): the old form now starts a Borang J follow-up.
         Route::post('/{application}/lulus-pindaan', [PkmAmendmentController::class, 'store'])->whereUlid('application')->name('amendment.store');
-        Route::post('/{application}/lulus-pindaan/dipatuhi', [PkmAmendmentController::class, 'comply'])->whereUlid('application')->name('amendment.comply');
-        Route::post('/{application}/lulus-pindaan/keputusan', [PkmAmendmentController::class, 'decide'])->whereUlid('application')->name('amendment.decide');
+        // Borang J: condition follow-up on the PKM page.
+        Route::prefix('/{application}/borang-j')->whereUlid('application')->name('borang-j.')->group(function (): void {
+            Route::post('/', [BorangJController::class, 'start'])->name('start');
+            Route::post('/syarat', [BorangJController::class, 'items'])->name('items');
+            Route::post('/syarat/{item}', [BorangJController::class, 'mark'])->whereNumber('item')->name('mark');
+            Route::post('/penilaian', [BorangJController::class, 'assess'])->name('assess');
+            Route::post('/keputusan', [BorangJController::class, 'decide'])->name('decide');
+            Route::post('/tarik-balik-pemaju', [BorangJController::class, 'withdraw'])->name('withdraw');
+        });
         // Workshop PRC-003 Part 2: developer portal access and online extension requests.
         Route::post('/{application}/akses-portal', [KmPortalController::class, 'grant'])->whereUlid('application')->name('km.portal.grant');
         Route::delete('/{application}/akses-portal/{access}', [KmPortalController::class, 'revoke'])->whereUlid('application')->whereNumber('access')->name('km.portal.revoke');

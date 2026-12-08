@@ -8,7 +8,7 @@ use App\Services\Perancang\BorangJ\FollowupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** The PRC-008 amendment form now starts a Borang J follow-up; compliance and committee decisions moved to Borang J. */
+/** The PRC-008 amendment route now starts a Borang J follow-up; compliance and committee decisions are on BorangJController. */
 class PkmAmendmentController extends Controller
 {
     public function __construct(private readonly FollowupService $followups) {}
@@ -23,19 +23,7 @@ class PkmAmendmentController extends Controller
             'decision_text' => $request->input('amendments'),
         ]);
 
-        return back()->with('success', 'Tindakan susulan Borang J dimulakan.')->withFragment('lulus-pindaan');
-    }
-
-    /** Retired with PRC-008; removed together with the old section view. */
-    public function comply(Request $request, Application $application): never
-    {
-        abort(410);
-    }
-
-    /** Retired with PRC-008; removed together with the old section view. */
-    public function decide(Request $request, Application $application): never
-    {
-        abort(410);
+        return back()->with('success', 'Tindakan susulan Borang J dimulakan.')->withFragment('borang-j');
     }
 
     private function authorizeFor(Request $request, Application $application): void

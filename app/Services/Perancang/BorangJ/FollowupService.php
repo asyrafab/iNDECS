@@ -12,6 +12,7 @@ use App\Models\Osc\ApplicationDecisionReceipt;
 use App\Models\User;
 use App\Services\Osc\OscPhase6AgencyClearancesService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -22,8 +23,30 @@ final class FollowupService
 {
     public const OPEN_STATES = ['menunggu_maklumbalas', 'sedia_diperaku', 'disyorkan_tarik_balik', 'menunggu_keputusan'];
 
-    /** Statuses where a committee decision is still awaited (same as PRC-008). */
-    private const RECORDABLE = ['submitted', 'in_review', 'awaiting_feedback', 'awaiting_decision', 'returned_for_amendment'];
+    public const STATE_LABELS = [
+        'menunggu_maklumbalas' => 'Menunggu maklum balas',
+        'sedia_diperaku' => 'Sedia diperaku',
+        'disyorkan_tarik_balik' => 'Disyorkan tarik balik',
+        'menunggu_keputusan' => 'Menunggu keputusan JK OSC',
+        'selesai' => 'Selesai',
+    ];
+
+    public const ITEM_STATUS_LABELS = ['belum' => 'Belum dipatuhi', 'dipatuhi' => 'Dipatuhi', 'tidak_berkaitan' => 'Tidak berkaitan'];
+
+    public const RECOMMENDATION_LABELS = ['belum' => 'Belum disyorkan', 'lulus' => 'Lulus', 'tolak' => 'Tolak', 'tangguh' => 'Tangguh'];
+
+    public const DECISION_LABELS = [
+        'lulus' => 'Lulus', 'tolak' => 'Tolak', 'tarik_balik' => 'Tarik balik', 'tambah_masa' => 'Tambah masa',
+        'tangguh' => 'Tangguh', 'rujuk_spc' => 'Rujuk SPC', 'rujuk_jpn' => 'Rujuk JPN',
+    ];
+
+    public const CLOSED_REASON_LABELS = [
+        'lulus' => 'Diluluskan oleh jawatankuasa', 'tolak' => 'Ditolak oleh jawatankuasa',
+        'tarik_balik' => 'Ditarik balik oleh jawatankuasa', 'ditarik_pemaju' => 'Ditarik balik oleh pemaju',
+    ];
+
+    /** Statuses where a committee decision is still awaited (same as PRC-008); a follow-up can only start then. */
+    public const RECORDABLE = ['submitted', 'in_review', 'awaiting_feedback', 'awaiting_decision', 'returned_for_amendment'];
 
     private const DECISIONS = ['lulus', 'tolak', 'tarik_balik', 'tambah_masa', 'tangguh', 'rujuk_spc', 'rujuk_jpn'];
 
@@ -129,6 +152,21 @@ final class FollowupService
                 'source_meeting_on' => $legacy->decided_on, 'deadline_on' => $deadlineOn], 'ip_address' => null]);
 
         return $id;
+    }
+
+    /** @return Collection<int, object> the follow-up's items in order, each with its parties */
+    public function items(object $followup): Collection
+    {
+        $items = DB::table('perancang.pkm_condition_items')->where('followup_id', $followup->id)->orderBy('position')->get();
+        $parties = DB::table('perancang.pkm_condition_item_parties')->whereIn('item_id', $items->pluck('id'))->orderBy('id')->get()->groupBy('item_id');
+
+        return $items->each(fn ($item) => $item->parties = $parties->get($item->id, collect())->values());
+    }
+
+    /** @return Collection<int, object> committee decisions recorded on the follow-up, newest first */
+    public function decisions(object $followup): Collection
+    {
+        return DB::table('perancang.pkm_condition_decisions')->where('followup_id', $followup->id)->orderByDesc('decided_on')->orderByDesc('id')->get();
     }
 
     /** @return array<string, array{label: string, guidance: string}> */
