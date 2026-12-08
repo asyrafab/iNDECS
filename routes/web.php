@@ -37,7 +37,6 @@ use App\Http\Controllers\Perancang\KmPortalController;
 use App\Http\Controllers\Perancang\KmValidityController;
 use App\Http\Controllers\Perancang\PerancangOverviewController;
 use App\Http\Controllers\Perancang\PerancangSettingsController;
-use App\Http\Controllers\Perancang\PkmAmendmentController;
 use App\Http\Controllers\Perancang\PkmConditionController;
 use App\Http\Controllers\Perancang\PkmFeeController;
 use App\Http\Controllers\PkmApplicationController;
@@ -135,8 +134,6 @@ Route::middleware(['auth', 'perancang.access'])->group(function (): void {
         Route::post('/{application}/tempoh-km/perlanjutan', [KmValidityController::class, 'extend'])->whereUlid('application')->name('km.extend');
         Route::delete('/{application}/tempoh-km/perlanjutan/{extension}', [KmValidityController::class, 'destroyExtension'])
             ->whereUlid('application')->whereNumber('extension')->name('km.extension.destroy');
-        // Workshop PRC-008 (retired): the old form now starts a Borang J follow-up.
-        Route::post('/{application}/lulus-pindaan', [PkmAmendmentController::class, 'store'])->whereUlid('application')->name('amendment.store');
         // Borang J: condition follow-up on the PKM page.
         Route::prefix('/{application}/borang-j')->whereUlid('application')->name('borang-j.')->group(function (): void {
             Route::post('/', [BorangJController::class, 'start'])->name('start');

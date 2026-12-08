@@ -51,13 +51,28 @@ final class FollowupState
         });
     }
 
-    private static function paused(object $followup, string $todayOn): bool
+    /**
+     * After Tangguh / Rujuk SPC / Rujuk JPN the flag waits for the first OSC meeting after the decision day: paused while
+     * that meeting is not yet scheduled or has not yet passed (its day still counts).
+     */
+    public static function paused(object $followup, string $todayOn): bool
     {
-        if ($followup->paused_until_meeting_id === null) {
+        if ($followup->paused_after_on === null) {
             return false;
         }
-        $at = DB::table('core.osc_meetings')->where('id', $followup->paused_until_meeting_id)->value('scheduled_at');
+        $meeting = self::pauseMeeting($followup);
 
-        return $at !== null && Carbon::parse($at)->setTimezone('Asia/Kuala_Lumpur')->toDateString() >= $todayOn;
+        return $meeting === null || Carbon::parse($meeting->scheduled_at)->setTimezone('Asia/Kuala_Lumpur')->toDateString() >= $todayOn;
+    }
+
+    /** The first OSC meeting after the pausing decision's day (Asia/Kuala_Lumpur); OSC meeting statuses have no cancelled value, so any status counts. */
+    public static function pauseMeeting(object $followup): ?object
+    {
+        if ($followup->paused_after_on === null) {
+            return null;
+        }
+        $after = Carbon::parse(substr((string) $followup->paused_after_on, 0, 10), 'Asia/Kuala_Lumpur')->endOfDay()->utc()->format('Y-m-d H:i:sP');
+
+        return DB::table('core.osc_meetings')->where('scheduled_at', '>', $after)->orderBy('scheduled_at')->first(['id', 'number', 'scheduled_at']);
     }
 }

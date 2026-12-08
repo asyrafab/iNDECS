@@ -146,11 +146,11 @@ final class HallDecisionTest extends TestCase
     public function test_tangguh_pauses_flag_until_next_meeting(): void
     {
         $this->assertSame('disyorkan_tarik_balik', $this->followup()->state);
-        $meeting = $this->meeting('OSC 12/2026', '2026-12-15');
+        $this->meeting('OSC 12/2026', '2026-12-15');
 
         $this->decide(['decision' => 'tangguh']);
 
-        $this->assertSame($meeting->id, $this->followup()->paused_until_meeting_id);
+        $this->assertSame('2026-12-09', substr((string) $this->followup()->paused_after_on, 0, 10));
         $this->assertSame('menunggu_maklumbalas', $this->followup()->state);
 
         Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00+08:00'));
@@ -160,12 +160,57 @@ final class HallDecisionTest extends TestCase
         $this->assertSame('returned_for_amendment', $this->application->fresh()->current_status->value);
     }
 
-    public function test_tangguh_without_a_later_meeting_does_not_pause(): void
+    public function test_tangguh_without_a_later_meeting_stays_paused_until_one_passes(): void
     {
         $this->decide(['decision' => 'rujuk_spc']);
 
-        $this->assertNull($this->followup()->paused_until_meeting_id);
+        $this->assertSame('2026-12-09', substr((string) $this->followup()->paused_after_on, 0, 10));
+        $this->assertSame('menunggu_maklumbalas', $this->followup()->state);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-20 10:00:00+08:00'));
+        $this->service()->refreshAll();
+        $this->assertSame('menunggu_maklumbalas', $this->followup()->state);
+
+        $this->meeting('OSC 13/2026', '2026-12-23');
+        Carbon::setTestNow(Carbon::parse('2026-12-23 15:00:00+08:00'));
+        $this->service()->refreshAll();
+        $this->assertSame('menunggu_maklumbalas', $this->followup()->state);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-24 09:00:00+08:00'));
+        $this->artisan('pkm:borang-j')->assertSuccessful();
         $this->assertSame('disyorkan_tarik_balik', $this->followup()->state);
+    }
+
+    public function test_a_meeting_on_the_decision_day_does_not_end_the_pause(): void
+    {
+        $this->meeting('OSC 11/2026', '2026-12-09');
+
+        $this->decide(['decision' => 'rujuk_jpn']);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:00:00+08:00'));
+        $this->service()->refreshAll();
+        $this->assertSame('menunggu_maklumbalas', $this->followup()->state);
+    }
+
+    public function test_tambah_masa_and_closing_clear_the_pause(): void
+    {
+        $this->decide(['decision' => 'tangguh']);
+        $this->decide(['decision' => 'tambah_masa', 'new_deadline_on' => '2027-01-31']);
+        $this->assertNull($this->followup()->paused_after_on);
+
+        $this->decide(['decision' => 'tangguh']);
+        $this->decide(['decision' => 'lulus']);
+        $this->assertNull($this->followup()->paused_after_on);
+    }
+
+    public function test_decision_audit_records_the_resulting_state(): void
+    {
+        $this->decide(['decision' => 'tangguh']);
+
+        $audit = AuditLog::query()->where('event', 'borang_j_committee_decided')->sole();
+        $this->assertSame('disyorkan_tarik_balik', $audit->before_values['state']);
+        $this->assertSame('menunggu_maklumbalas', $audit->after_values['state']);
+        $this->assertSame('2026-12-09', $audit->after_values['paused_after_on']);
     }
 
     public function test_decision_needs_open_followup_and_valid_input(): void

@@ -83,7 +83,7 @@ final class BorangJController extends Controller
         return back()->with('success', $message)->withFragment('borang-j');
     }
 
-    /** Same check as PkmAmendmentController. */
+    /** PKM only; the officer must reach the application and hold the follow-up permission (perancang.km.amendment). */
     private function authorizeFor(Request $request, Application $application): void
     {
         abort_unless($application->application_type_id === 'PKM', 404);

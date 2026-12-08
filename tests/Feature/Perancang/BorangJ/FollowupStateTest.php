@@ -37,13 +37,13 @@ class FollowupStateTest extends TestCase
         parent::tearDown();
     }
 
-    private function followup(string $deadline, ?string $pausedMeeting = null, string $state = 'menunggu_maklumbalas'): string
+    private function followup(string $deadline, ?string $pausedAfter = null, string $state = 'menunggu_maklumbalas'): string
     {
         $id = (string) Str::ulid();
         DB::table('perancang.pkm_condition_followups')->insert([
             'id' => $id, 'application_id' => $this->application->id, 'source' => 'manual', 'source_meeting_on' => '2026-09-01',
             'decision_text' => 'Lulus bersyarat.', 'deadline_on' => $deadline, 'state' => $state,
-            'paused_until_meeting_id' => $pausedMeeting, 'created_at' => now(), 'updated_at' => now(),
+            'paused_after_on' => $pausedAfter, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         return $id;
@@ -59,7 +59,7 @@ class FollowupStateTest extends TestCase
     {
         $id = (string) Str::ulid();
         $at = Carbon::parse($date.' 09:30:00', 'Asia/Kuala_Lumpur');
-        DB::table('core.osc_meetings')->insert(['id' => $id, 'number' => 'T'.random_int(100, 999), 'scheduled_at' => $at, 'venue' => 'Bilik OSC',
+        DB::table('core.osc_meetings')->insert(['id' => $id, 'number' => 'T '.$date, 'scheduled_at' => $at, 'venue' => 'Bilik OSC',
             'proposal_cutoff_at' => $at->copy()->subDays(5), 'paper_cutoff_at' => $at->copy()->subDays(3),
             'created_by' => User::query()->firstOrFail()->id, 'created_at' => now(), 'updated_at' => now()]);
 
@@ -89,13 +89,24 @@ class FollowupStateTest extends TestCase
 
     public function test_paused_until_next_meeting_then_flag_returns(): void
     {
-        $id = $this->followup('2026-11-30', $this->meeting('2026-12-02'));
+        $this->meeting('2026-11-28');
+        $this->meeting('2026-12-02');
+        $id = $this->followup('2026-11-30', '2026-11-28');
         $this->item($id, 1, 'belum');
 
         $this->assertSame('menunggu_maklumbalas', FollowupState::refresh($id));
 
         Carbon::setTestNow('2026-12-03 09:00:00');
         $this->assertSame('disyorkan_tarik_balik', FollowupState::refresh($id));
+    }
+
+    public function test_paused_with_no_later_meeting_stays_paused(): void
+    {
+        $this->meeting('2026-11-20');
+        $id = $this->followup('2026-11-30', '2026-11-25');
+        $this->item($id, 1, 'belum');
+
+        $this->assertSame('menunggu_maklumbalas', FollowupState::refresh($id));
     }
 
     public function test_no_items_is_waiting(): void

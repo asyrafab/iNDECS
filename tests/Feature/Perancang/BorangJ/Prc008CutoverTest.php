@@ -12,10 +12,12 @@ use App\Models\Osc\Meeting;
 use App\Models\User;
 use App\Services\Osc\AgendaService;
 use App\Services\Osc\MeetingService;
+use App\Services\Perancang\BorangJ\FollowupService;
 use App\Services\Perancang\BorangJ\Prc008Cutover;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -85,7 +87,7 @@ final class Prc008CutoverTest extends TestCase
             'agenda_item_id' => $item->id, 'is_final' => false, 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    private function borangJ(): \Illuminate\Support\Collection
+    private function borangJ(): Collection
     {
         return DB::table('perancang.pkm_condition_followups')->where('application_id', $this->application->id)->get();
     }
@@ -138,6 +140,33 @@ final class Prc008CutoverTest extends TestCase
         app(Prc008Cutover::class)->run($this->today());
 
         $this->assertSame('disyorkan_tarik_balik', $this->borangJ()->sole()->state);
+    }
+
+    public function test_recommended_withdrawal_survives_the_next_refresh(): void
+    {
+        $this->meeting('Bil. 23/2026', '2026-12-17');
+        $this->meeting('Bil. 24/2027', '2027-01-07');
+        $this->legacy('2026-06-01', 'disyorkan_tolak');
+        $recent = $this->pkmWithLegacy('2026-11-26', 'disyorkan_tolak');
+
+        app(Prc008Cutover::class)->run($this->today());
+        app(FollowupService::class)->refreshAll();
+        $this->artisan('pkm:borang-j')->assertSuccessful();
+
+        $old = $this->borangJ()->sole();
+        $this->assertSame(['disyorkan_tarik_balik', '2026-09-24'], [$old->state, substr((string) $old->deadline_on, 0, 10)]);
+        $this->assertSame('disyorkan_tarik_balik', DB::table('perancang.pkm_condition_followups')->where('application_id', $recent->id)->value('state'));
+    }
+
+    private function pkmWithLegacy(string $decidedOn, string $state): Application
+    {
+        $this->actingAs($this->planner)->post(route('perancang.store'), $this->pkmPayload([], ['application_title' => 'Kediaman Taman Beta']))->assertSessionHasNoErrors();
+        $application = Application::query()->where('title', 'Kediaman Taman Beta')->sole();
+        DB::table('perancang.pkm_amendment_followups')->insert(['id' => (string) Str::ulid(), 'application_id' => $application->id, 'decided_on' => $decidedOn,
+            'meeting_number' => '22/2026', 'amendments' => 'Pinda pelan.', 'presenter_id' => $this->planner->id, 'recorded_by' => $this->planner->id,
+            'state' => $state, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $application;
     }
 
     public function test_converted_deadline_gets_grace_until_second_meeting(): void

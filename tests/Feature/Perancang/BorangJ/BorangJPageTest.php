@@ -7,10 +7,12 @@ namespace Tests\Feature\Perancang\BorangJ;
 use App\Models\Application;
 use App\Models\User;
 use App\Services\Perancang\BorangJ\FollowupService;
+use App\Services\Perancang\PkmAmendmentFollowupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\Support\PkmPayload;
 use Tests\TestCase;
 
@@ -160,6 +162,41 @@ final class BorangJPageTest extends TestCase
             ->assertSee('id="borang-j"', false)->assertSee('Kemukakan pelan saliran kepada JPS.')
             ->assertDontSee(route('perancang.borang-j.items', $this->application), false)
             ->assertDontSee(route('perancang.borang-j.decide', $this->application), false);
+    }
+
+    public function test_prc008_history_stays_readable(): void
+    {
+        $this->actingAs($this->planner)->get(route('perancang.show', $this->application))->assertOk()->assertDontSee('Sejarah PRC-008');
+
+        $meetingId = (string) Str::ulid();
+        $at = Carbon::parse('2026-10-15 09:30:00', 'Asia/Kuala_Lumpur');
+        DB::table('core.osc_meetings')->insert(['id' => $meetingId, 'number' => 'Bil. 19/2026', 'scheduled_at' => $at, 'venue' => 'Bilik OSC',
+            'proposal_cutoff_at' => $at->copy()->subDays(5), 'paper_cutoff_at' => $at->copy()->subDays(3),
+            'created_by' => $this->planner->id, 'created_at' => now(), 'updated_at' => now()]);
+        $legacyId = (string) Str::ulid();
+        DB::table('perancang.pkm_amendment_followups')->insert(['id' => $legacyId, 'application_id' => $this->application->id, 'decided_on' => '2026-09-24',
+            'meeting_number' => '18/2026', 'amendments' => 'Pinda anjakan bangunan mengikut ulasan JKR.', 'presenter_id' => $this->planner->id,
+            'recorded_by' => $this->planner->id, 'state' => 'diluluskan', 'closed_by' => $this->planner->id, 'closed_at' => Carbon::parse('2026-10-20 12:00:00+08:00'),
+            'created_at' => now(), 'updated_at' => now()]);
+        DB::table('perancang.pkm_amendment_rounds')->insert(['followup_id' => $legacyId, 'round' => 1, 'meeting_id' => $meetingId, 'is_final' => false,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->application->forceFill(['current_status' => 'approved', 'current_stage' => 'approval_issued'])->save();
+
+        $this->actingAs($this->planner)->get(route('perancang.show', $this->application))->assertOk()
+            ->assertSee('id="borang-j"', false)
+            ->assertSeeInOrder(['Sejarah PRC-008', 'Diluluskan oleh jawatankuasa', '24/09/2026', '18/2026', 'Pinda anjakan bangunan mengikut ulasan JKR.', '20/10/2026',
+                'Bil. 19/2026', '15/10/2026'])
+            ->assertDontSee(route('perancang.borang-j.start', $this->application), false);
+        $this->assertSame('Dipindahkan ke Borang J', PkmAmendmentFollowupService::STATES['dipindahkan']);
+    }
+
+    public function test_paused_followup_shows_it_waits_for_the_next_meeting(): void
+    {
+        $this->start($this->application, '2026-06-01');
+        app(FollowupService::class)->recordDecision($this->planner, $this->application, ['decision' => 'tangguh', 'decided_on' => '2026-12-09']);
+
+        $this->actingAs($this->planner)->get(route('perancang.show', $this->application))->assertOk()
+            ->assertSee('Syor tarik balik ditangguhkan sehingga mesyuarat JK OSC seterusnya (belum dijadualkan).');
     }
 
     public function test_dashboard_lists_recommended_withdrawal_first(): void

@@ -169,9 +169,56 @@ final class StartFollowupTest extends TestCase
         $application = $this->pkm();
         $service = app(FollowupService::class);
         $first = $service->startFromReceipt($this->receipt($application));
+        $second = $this->receipt($application);
 
-        $this->assertSame($first, $service->startFromReceipt($this->receipt($application)));
+        $this->assertSame($first, $service->startFromReceipt($second));
         $this->assertCount(1, $this->followups($application));
+        $audit = AuditLog::query()->where('event', 'borang_j_receipt_not_attached')->sole();
+        $this->assertSame(['decision_id' => $second->decision_id, 'followup_id' => $first], $audit->after_values);
+    }
+
+    public function test_receipt_for_a_decided_application_starts_followup_without_changing_status(): void
+    {
+        $application = $this->pkm();
+        $application->forceFill(['current_status' => 'approved', 'current_stage' => 'approval_issued'])->save();
+
+        $id = app(FollowupService::class)->startFromReceipt($this->receipt($application));
+
+        $this->assertNotNull($id);
+        $this->assertCount(1, $this->followups($application));
+        $fresh = $application->fresh();
+        $this->assertSame(['approved', 'approval_issued'], [$fresh->current_status->value, $fresh->current_stage->value]);
+        $this->assertFalse($fresh->stageHistory()->where('action', 'borang_j_started')->exists());
+        $audit = AuditLog::query()->where('event', 'borang_j_started')->sole();
+        $this->assertTrue($audit->after_values['status_unchanged']);
+    }
+
+    public function test_receipt_without_condition_text_gets_a_placeholder_item(): void
+    {
+        $application = $this->pkm();
+
+        $id = app(FollowupService::class)->startFromReceipt($this->receipt($application, 'approved_with_conditions', '  '));
+
+        $this->assertSame('Syarat tidak dinyatakan dalam keputusan.', DB::table('perancang.pkm_condition_items')->where('followup_id', $id)->value('text'));
+    }
+
+    public function test_manual_start_refused_while_prc008_followup_not_converted(): void
+    {
+        $application = $this->pkm();
+        $application->forceFill(['current_status' => 'in_review'])->save();
+        DB::table('perancang.pkm_amendment_followups')->insert(['id' => (string) Str::ulid(), 'application_id' => $application->id, 'decided_on' => '2026-08-20',
+            'amendments' => 'Pinda pelan.', 'presenter_id' => $this->planner->id, 'recorded_by' => $this->planner->id, 'state' => 'dalam_agenda',
+            'created_at' => now(), 'updated_at' => now()]);
+
+        try {
+            app(FollowupService::class)->startManual($this->planner, $application, ['source_meeting_on' => '2026-09-01', 'decision_text' => 'Syarat.']);
+            $this->fail('Expected a ValidationException.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('borangj', $exception->errorBag);
+            $this->assertSame('PKM ini masih mempunyai tindakan susulan PRC-008 yang belum dipindahkan ke Borang J. Jalankan pemindahan dahulu.',
+                $exception->errors()['decision_text'][0]);
+        }
+        $this->assertCount(0, $this->followups($application));
     }
 
     public function test_manual_start_creates_followup_with_item(): void

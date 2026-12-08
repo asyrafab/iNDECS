@@ -7,6 +7,7 @@
     $bjStatus = $application->current_status?->value;
     $bjCanStart = $bjCanManage && ! $bjOpen && in_array($bjStatus, \App\Services\Perancang\BorangJ\FollowupService::RECORDABLE, true);
     $bjErrors = $errors->getBag('borangj');
+    $bjLegacy = app(\App\Services\Perancang\PkmAmendmentFollowupService::class)->history($application);
     $bjToday = now('Asia/Kuala_Lumpur')->startOfDay();
     $bjIssueTypes = $borangJ->issueTypes();
     $bjAgencies = \App\Services\Osc\OscPhase6AgencyClearancesService::AGENCIES;
@@ -24,9 +25,9 @@
         $bjDecisions = $borangJ->decisions($bjFollowup);
         $bjDeadline = \Illuminate\Support\Carbon::parse($bjFollowup->deadline_on, 'Asia/Kuala_Lumpur')->startOfDay();
         $bjDaysLeft = (int) $bjToday->diffInDays($bjDeadline, false);
-        $bjPausedMeeting = $bjFollowup->paused_until_meeting_id
-            ? \Illuminate\Support\Facades\DB::table('core.osc_meetings')->where('id', $bjFollowup->paused_until_meeting_id)->first(['number', 'scheduled_at'])
-            : null;
+        // Paused after Tangguh / Rujuk SPC / Rujuk JPN until the first OSC meeting after that decision, scheduled or not.
+        $bjPaused = $bjOpen && \App\Services\Perancang\BorangJ\FollowupState::paused($bjFollowup, $bjToday->toDateString());
+        $bjPausedMeeting = $bjPaused ? \App\Services\Perancang\BorangJ\FollowupState::pauseMeeting($bjFollowup) : null;
         $bjSuggester = app(\App\Services\Perancang\BorangJ\PartySuggester::class);
         // Edit rows: current items (an item with no party gets the suggested ones), then two blank rows for new items.
         $bjEditRows = $bjItems->map(fn ($item) => ['label' => $item->label, 'text' => $item->text, 'suggested' => $item->parties->isEmpty(),
@@ -39,7 +40,7 @@
             'label' => $row['label'] ?? null, 'text' => $row['text'] ?? '', 'suggested' => $row['suggested'] ?? false, 'parties' => (array) ($row['parties'] ?? [])]);
     }
 @endphp
-@if ($bjFollowup || $bjCanStart)
+@if ($bjFollowup || $bjCanStart || $bjLegacy->isNotEmpty())
     <section class="content-card detail-card" id="borang-j">
         <div class="card-heading">
             <div><span class="eyebrow">Tindakan susulan syarat</span><h2>Borang J</h2></div>
@@ -61,7 +62,9 @@
                     @if ($bjOpen)
                         <small class="{{ $bjDaysLeft < 0 ? 'timer-overdue' : 'muted' }}">· {{ $bjDaysLeft > 0 ? $bjDaysLeft.' hari lagi' : ($bjDaysLeft === 0 ? 'hari ini' : 'lewat '.abs($bjDaysLeft).' hari') }}</small>
                     @endif
-                    @if ($bjPausedMeeting)<small class="muted block">Ditangguhkan sehingga mesyuarat {{ $bjPausedMeeting->number }} ({{ \Illuminate\Support\Carbon::parse($bjPausedMeeting->scheduled_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }})</small>@endif
+                    @if ($bjPaused)
+                        <small class="muted block">@if ($bjPausedMeeting)Syor tarik balik ditangguhkan sehingga mesyuarat {{ $bjPausedMeeting->number }} ({{ \Illuminate\Support\Carbon::parse($bjPausedMeeting->scheduled_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }}).@else Syor tarik balik ditangguhkan sehingga mesyuarat JK OSC seterusnya (belum dijadualkan).@endif</small>
+                    @endif
                 </dd></div>
                 <div class="detail-span-2"><dt>Keputusan jawatankuasa</dt><dd class="referral-comments">{{ $bjFollowup->decision_text }}</dd></div>
                 @if ($bjFollowup->state === 'selesai')
@@ -205,7 +208,7 @@
                                 <label class="field"><span>Tarikh akhir baharu (tambah masa)</span><input type="date" name="new_deadline_on" value="{{ old('new_deadline_on') }}"></label>
                             </div>
                             <label class="field"><span>Catatan</span><textarea name="note" rows="2" maxlength="10000">{{ old('note') }}</textarea></label>
-                            <p class="helper-text">Lulus, tolak dan tarik balik menutup tindakan susulan dan mengemas kini status permohonan. Tambah masa memerlukan tarikh akhir baharu; keputusan lain menangguhkan syor tarik balik sehingga mesyuarat seterusnya.</p>
+                            <p class="helper-text">Lulus, tolak dan tarik balik menutup tindakan susulan dan mengemas kini status permohonan. Tambah masa memerlukan tarikh akhir baharu. Tangguh, Rujuk SPC dan Rujuk JPN menangguhkan syor tarik balik sehingga mesyuarat JK OSC pertama selepas tarikh keputusan, walaupun mesyuarat itu belum dijadualkan.</p>
                             <button type="submit" class="button button-primary">Rekod keputusan</button>
                         </form>
                     </details>
@@ -238,6 +241,37 @@
                     <button type="submit" class="button button-secondary">Mulakan tindakan susulan</button>
                 </form>
             </details>
+        @endif
+        @if ($bjLegacy->isNotEmpty())
+            <div class="subsection-block">
+                <h3>Sejarah PRC-008</h3>
+                <p class="helper-text">Tindakan susulan "Lulus dengan pindaan" sebelum Borang J. Untuk rujukan sahaja.</p>
+                @foreach ($bjLegacy as $legacy)
+                    <dl class="detail-grid">
+                        <div><dt>Status</dt><dd>{{ \App\Services\Perancang\PkmAmendmentFollowupService::STATES[$legacy->state] ?? $legacy->state }}</dd></div>
+                        <div><dt>Diputuskan</dt><dd>{{ \Illuminate\Support\Carbon::parse($legacy->decided_on)->format('d/m/Y') }}{{ $legacy->meeting_number ? ' · Bil. '.$legacy->meeting_number : '' }}</dd></div>
+                        <div class="detail-span-2"><dt>Pindaan yang diperlukan</dt><dd class="referral-comments">{{ $legacy->amendments }}</dd></div>
+                        <div><dt>Ditutup</dt><dd>{{ $legacy->closed_at ? \Illuminate\Support\Carbon::parse($legacy->closed_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') : '—' }}</dd></div>
+                    </dl>
+                    @if ($legacy->rounds->isNotEmpty())
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Pusingan</th><th>Mesyuarat OSC</th><th>Tarikh</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach ($legacy->rounds as $round)
+                                        <tr>
+                                            <td>{{ $round->round }}</td>
+                                            <td>{{ $round->meeting_number ?: '—' }}</td>
+                                            <td>{{ $round->scheduled_at ? \Illuminate\Support\Carbon::parse($round->scheduled_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') : '—' }}</td>
+                                            <td>{{ $round->is_final ? 'Mesyuarat akhir' : '' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
         @endif
     </section>
 @endif

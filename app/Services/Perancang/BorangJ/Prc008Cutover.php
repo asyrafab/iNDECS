@@ -53,12 +53,13 @@ final class Prc008Cutover
             return null;
         }
 
-        $deadline = max(FollowupDeadline::from($legacy->decided_on), $this->graceDate($today));
+        // A recommended rejection keeps no grace: its deadline is the original 115 days, so the resolver itself yields
+        // disyorkan_tarik_balik and every later refresh keeps it. When those 115 days have not run out yet, yesterday stands in.
+        $deadline = $legacy->state === 'disyorkan_tolak'
+            ? min(FollowupDeadline::from($legacy->decided_on), $today->setTimezone('Asia/Kuala_Lumpur')->subDay()->toDateString())
+            : max(FollowupDeadline::from($legacy->decided_on), $this->graceDate($today));
         $followupId = $this->followups->startFromLegacy($legacy, $deadline);
-        $state = FollowupState::refresh($followupId);
-        if ($legacy->state === 'disyorkan_tolak' && $state !== 'disyorkan_tarik_balik') {
-            DB::table('perancang.pkm_condition_followups')->where('id', $followupId)->update(['state' => 'disyorkan_tarik_balik', 'updated_at' => now()]);
-        }
+        FollowupState::refresh($followupId);
         $returned = $this->returnDraftItems($id);
         DB::table('perancang.pkm_amendment_followups')->where('id', $id)->update(['state' => 'dipindahkan', 'manual_reason' => 'Dipindahkan ke Borang J',
             'closed_at' => now(), 'closed_by' => null, 'updated_at' => now()]);
