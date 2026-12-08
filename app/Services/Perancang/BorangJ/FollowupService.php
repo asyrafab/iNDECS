@@ -10,6 +10,7 @@ use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\Osc\ApplicationDecisionReceipt;
 use App\Models\User;
+use App\Services\Osc\OscPhase6AgencyClearancesService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -106,6 +107,143 @@ final class FollowupService
 
             return $id;
         });
+    }
+
+    /** @return array<string, array{label: string, guidance: string}> */
+    public function issueTypes(): array
+    {
+        return config('perancang_c1_issue_types', []);
+    }
+
+    /** Replaces the condition items of the open follow-up. Items keep their status only when the text at that position is unchanged. */
+    public function replaceItems(User $actor, Application $application, array $items): void
+    {
+        $agencies = array_keys(OscPhase6AgencyClearancesService::AGENCIES);
+        $departments = DB::table('core.departments')->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $validator = Validator::make(['items' => $items], [
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.label' => ['nullable', 'string', 'max:30'],
+            'items.*.text' => ['required', 'string', 'max:5000'],
+            'items.*.parties' => ['nullable', 'array'],
+            'items.*.parties.*.party_type' => ['required', 'in:department,agency,pemaju'],
+            'items.*.parties.*.party_code' => ['required', 'string', 'max:20'],
+        ], [], ['items' => 'syarat', 'items.*.text' => 'teks syarat', 'items.*.label' => 'label syarat',
+            'items.*.parties.*.party_code' => 'pihak bertanggungjawab', 'items.*.parties.*.party_type' => 'jenis pihak']);
+        $validator->after(function ($validator) use ($items, $agencies, $departments): void {
+            foreach ($items as $i => $item) {
+                foreach ((array) ($item['parties'] ?? []) as $j => $party) {
+                    $type = $party['party_type'] ?? null;
+                    $code = (string) ($party['party_code'] ?? '');
+                    $known = match ($type) {
+                        'agency' => in_array($code, $agencies, true),
+                        'department' => in_array($code, $departments, true),
+                        'pemaju' => $code === 'PEMAJU',
+                        default => true, // the party_type rule reports it
+                    };
+                    if (! $known) {
+                        $validator->errors()->add("items.$i.parties.$j.party_code", 'Pihak bertanggungjawab tidak sah.');
+                    }
+                }
+            }
+        });
+        $validator->validateWithBag('borangj');
+        $items = array_values($items);
+
+        DB::transaction(function () use ($actor, $application, $items): void {
+            $followup = $this->lockOpen($application);
+            $existing = DB::table('perancang.pkm_condition_items')->where('followup_id', $followup->id)->orderBy('position')->get()->keyBy('position');
+            $before = $existing->map(fn ($row) => ['text' => $row->text, 'status' => $row->status])->values()->all();
+
+            foreach ($items as $index => $item) {
+                $position = $index + 1;
+                $text = trim((string) $item['text']);
+                $label = filled($item['label'] ?? null) ? trim((string) $item['label']) : null;
+                $row = $existing->get($position);
+                if ($row === null) {
+                    $itemId = DB::table('perancang.pkm_condition_items')->insertGetId(['followup_id' => $followup->id, 'position' => $position, 'label' => $label,
+                        'text' => $text, 'status' => 'belum', 'created_at' => now(), 'updated_at' => now()]);
+                } else {
+                    $itemId = $row->id;
+                    $changed = trim((string) $row->text) !== $text;
+                    DB::table('perancang.pkm_condition_items')->where('id', $itemId)->update(['label' => $label, 'text' => $text, 'updated_at' => now()]
+                        + ($changed ? ['status' => 'belum', 'marked_by' => null, 'marked_at' => null] : []));
+                }
+                DB::table('perancang.pkm_condition_item_parties')->where('item_id', $itemId)->delete();
+                foreach ((array) ($item['parties'] ?? []) as $party) {
+                    DB::table('perancang.pkm_condition_item_parties')->insertOrIgnore(['item_id' => $itemId, 'party_type' => $party['party_type'], 'party_code' => $party['party_code']]);
+                }
+            }
+            $surplus = $existing->filter(fn ($row, $position) => $position > count($items))->pluck('id');
+            if ($surplus->isNotEmpty()) {
+                DB::table('perancang.pkm_condition_item_parties')->whereIn('item_id', $surplus)->delete();
+                DB::table('perancang.pkm_condition_items')->whereIn('id', $surplus)->delete();
+            }
+
+            FollowupState::refresh($followup->id);
+            $after = DB::table('perancang.pkm_condition_items')->where('followup_id', $followup->id)->orderBy('position')->get(['text', 'status'])
+                ->map(fn ($row) => ['text' => $row->text, 'status' => $row->status])->all();
+            $this->auditEvent('borang_j_items_replaced', $application->id, $actor->id, ['items' => $before], ['followup_id' => $followup->id, 'items' => $after]);
+        });
+    }
+
+    public function markItem(User $actor, Application $application, int $itemId, string $status): void
+    {
+        if (! in_array($status, ['belum', 'dipatuhi', 'tidak_berkaitan'], true)) {
+            $this->fail('status', 'Status syarat tidak sah.');
+        }
+
+        DB::transaction(function () use ($actor, $application, $itemId, $status): void {
+            $followup = $this->lockOpen($application);
+            $item = DB::table('perancang.pkm_condition_items')->where('id', $itemId)->where('followup_id', $followup->id)->lockForUpdate()->first();
+            if ($item === null) {
+                $this->fail('item', 'Syarat ini bukan sebahagian daripada tindakan susulan Borang J semasa.');
+            }
+            DB::table('perancang.pkm_condition_items')->where('id', $itemId)->update(['status' => $status, 'marked_by' => $actor->id, 'marked_at' => now(), 'updated_at' => now()]);
+            FollowupState::refresh($followup->id);
+            $this->auditEvent('borang_j_item_marked', $application->id, $actor->id, ['item_id' => $itemId, 'status' => $item->status],
+                ['followup_id' => $followup->id, 'item_id' => $itemId, 'status' => $status]);
+        });
+    }
+
+    /** Perancang's note, recommendation and issue category. */
+    public function updateAssessment(User $actor, Application $application, array $input): void
+    {
+        $data = Validator::make($input, [
+            'perancang_note' => ['nullable', 'string', 'max:10000'],
+            'recommendation' => ['required', 'in:belum,lulus,tolak,tangguh'],
+            'issue_type' => ['nullable', 'string', 'in:'.implode(',', array_keys($this->issueTypes()))],
+        ], [], ['perancang_note' => 'catatan Perancang', 'recommendation' => 'syor', 'issue_type' => 'kategori isu'])->validateWithBag('borangj');
+
+        DB::transaction(function () use ($actor, $application, $data): void {
+            $followup = $this->lockOpen($application);
+            $values = ['perancang_note' => filled($data['perancang_note'] ?? null) ? trim($data['perancang_note']) : null,
+                'recommendation' => $data['recommendation'], 'issue_type' => $data['issue_type'] ?? null];
+            DB::table('perancang.pkm_condition_followups')->where('id', $followup->id)->update($values + ['updated_at' => now()]);
+            $this->auditEvent('borang_j_assessed', $application->id, $actor->id,
+                ['perancang_note' => $followup->perancang_note, 'recommendation' => $followup->recommendation, 'issue_type' => $followup->issue_type],
+                $values + ['followup_id' => $followup->id]);
+        });
+    }
+
+    /** Locks the application and returns its current follow-up, refusing when there is none or it is closed. Must run inside a transaction. */
+    private function lockOpen(Application $application): object
+    {
+        Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
+        $followup = $this->current($application);
+        if ($followup === null) {
+            $this->fail('followup', 'Tiada tindakan susulan Borang J bagi PKM ini.');
+        }
+        if ($followup->state === 'selesai') {
+            $this->fail('followup', 'Tindakan susulan Borang J ini telah selesai dan tidak boleh diubah.');
+        }
+
+        return $followup;
+    }
+
+    private function auditEvent(string $event, string $applicationId, int $actorId, array $before, array $after): void
+    {
+        AuditLog::query()->create(['auditable_type' => Application::class, 'auditable_id' => $applicationId, 'event' => $event,
+            'actor_id' => $actorId, 'before_values' => $before, 'after_values' => $after, 'ip_address' => request()?->ip()]);
     }
 
     /** Must run inside a transaction: a follow-up row, its one item and the suggested parties. */
