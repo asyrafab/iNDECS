@@ -52,10 +52,10 @@
     <div class="panel-stack">
         @if ($perancang['amendments']->isNotEmpty())
             <section class="content-card">
-                <div class="card-heading"><div><span class="eyebrow">Tindakan susulan mesyuarat</span><h2>Lulus dengan pindaan</h2></div></div>
+                <div class="card-heading"><div><span class="eyebrow">Tindakan susulan mesyuarat</span><h2>Syarat Borang J</h2></div></div>
                 <ul class="km-expiring">
                     @foreach ($perancang['amendments'] as $row)
-                        <li><a class="reference-link" href="{{ route('perancang.show', $row->application_id) }}#lulus-pindaan">{{ $row->base_file_reference ?: $row->application_reference }}</a><span>{{ \App\Services\Perancang\PkmAmendmentFollowupService::STATES[$row->state] ?? $row->state }} · {{ $row->current_round }}/{{ $row->max_rounds }}</span></li>
+                        <li><a class="reference-link" href="{{ route('perancang.show', $row->application_id) }}#borang-j">{{ $row->base_file_reference ?: $row->application_reference }}</a><span>{{ \App\Services\Perancang\BorangJ\FollowupService::STATE_LABELS[$row->state] ?? $row->state }} · {{ \Illuminate\Support\Carbon::parse($row->deadline_on)->format('d/m/Y') }}</span></li>
                     @endforeach
                 </ul>
             </section>

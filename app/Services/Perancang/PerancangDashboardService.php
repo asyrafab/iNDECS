@@ -10,6 +10,7 @@ use App\Models\Application;
 use App\Models\DepartmentReferral;
 use App\Models\Osc\Meeting;
 use App\Models\User;
+use App\Services\Perancang\BorangJ\FollowupService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -42,18 +43,18 @@ final class PerancangDashboardService
         return ['categories' => $this->categories($user), 'stages' => $this->stages($user), 'meetings' => $this->latestMeetings(5),
             // Workshop PRC-003: KMs ending within 90 days.
             'expiring' => app(KmValidityService::class)->list($user, 'akan_tamat', 8, 'km_page'),
-            // Workshop PRC-008: approvals with amendments still in follow-up.
+            // Borang J: conditional approvals still in follow-up (replaced PRC-008).
             'amendments' => $this->amendments($user)];
     }
 
-    /** @return Collection<int, object> open "Lulus dengan pindaan" follow-ups in the user's scope */
+    /** @return Collection<int, object> open Borang J follow-ups in the user's scope: recommended withdrawals, then ready to certify, then by deadline */
     public function amendments(User $user): Collection
     {
-        return DB::table('perancang.pkm_amendment_followups as f')
+        return DB::table('perancang.pkm_condition_followups as f')
             ->joinSub($this->pkm($user)->select('core.applications.id', 'core.applications.base_file_reference', 'core.applications.application_reference'), 'a', 'a.id', '=', 'f.application_id')
-            ->whereIn('f.state', PkmAmendmentFollowupService::OPEN)
-            ->orderByRaw("CASE f.state WHEN 'disyorkan_tolak' THEN 0 WHEN 'perlu_manual' THEN 1 ELSE 2 END")->orderBy('f.decided_on')
-            ->limit(10)->get(['f.application_id', 'f.state', 'f.current_round', 'f.max_rounds', 'a.base_file_reference', 'a.application_reference']);
+            ->whereIn('f.state', FollowupService::OPEN_STATES)
+            ->orderByRaw("CASE f.state WHEN 'disyorkan_tarik_balik' THEN 0 WHEN 'sedia_diperaku' THEN 1 ELSE 2 END")->orderBy('f.deadline_on')->orderBy('f.id')
+            ->limit(10)->get(['f.application_id', 'f.state', 'f.deadline_on', 'a.base_file_reference', 'a.application_reference']);
     }
 
     public function categories(User $user): Collection

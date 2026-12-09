@@ -77,7 +77,7 @@
 @include('partials.application-site-siblings')
 @include('referrals.partials.record-panel', ['application' => $application])
 @include('pkm.partials.osc-decisions')
-@include('perancang.amendment.section')
+@include('perancang.borang-j.section')
 @include('perancang.km.partials.pkm-section')
 <section class="content-card detail-card" id="ringkasan">
                 <div class="card-heading">

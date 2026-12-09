@@ -10,6 +10,7 @@ use App\Models\Osc\AgendaItem;
 use App\Models\Osc\AgendaVersion;
 use App\Models\Osc\ApplicationDecisionReceipt;
 use App\Models\Osc\Meeting;
+use App\Services\Perancang\BorangJ\FollowupService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -181,6 +182,7 @@ final class NadiDecisionWriteBack
                 'event' => 'osc_nadi_decision_acknowledged',
                 'after_values' => ['decision_id' => $source->id, 'agenda_item_id' => $item->id, 'confirmed_by' => $source->confirmed_by],
             ]);
+            app(FollowupService::class)->startFromReceipt($receipt);
         }
 
         $this->finish($delivery, 'acknowledged', acknowledgedAt: $receipt->acknowledged_at);

@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\BangunanApplication;
 use App\Models\PkmApplication;
 use App\Models\User;
+use App\Services\Perancang\BorangJ\FollowupService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,6 +76,9 @@ final class KmValidityService
 
         DB::transaction(function () use ($actor, $application, $data): void {
             $pkm = $this->lockPkm($application);
+            if (DB::table('perancang.pkm_condition_followups')->where('application_id', $application->id)->whereIn('state', FollowupService::OPEN_STATES)->exists()) {
+                $this->fail('km_issued_on', 'Borang C1 tidak boleh direkodkan selagi tindakan susulan Borang J belum diputuskan oleh Jawatankuasa OSC.');
+            }
             if ($pkm->km_permanent_at !== null || DB::table('perancang.km_extensions')->where('application_id', $application->id)->exists()) {
                 $this->fail('km_issued_on', 'Tarikh KM dikeluarkan tidak boleh diubah selepas perlanjutan direkodkan atau KM menjadi kekal.');
             }

@@ -277,8 +277,10 @@ final class NadiHallTest extends TestCase
         $this->assertSame($this->chair->id, $receipt->confirmed_by);
         $this->assertDatabaseCount('core.osc_application_decision_receipts', 1);
         $this->assertSame(1, AuditLog::query()->where('event', 'osc_nadi_decision_acknowledged')->count());
-        $this->assertSame($application->current_stage, $application->fresh()->current_stage);
-        $this->assertSame($application->current_status, $application->fresh()->current_status);
+        // A conditional decision starts the Borang J follow-up, which returns the PKM for compliance.
+        $this->assertSame('committee_meeting', $application->fresh()->current_stage->value);
+        $this->assertSame('returned_for_amendment', $application->fresh()->current_status->value);
+        $this->assertDatabaseCount('perancang.pkm_condition_followups', 1);
 
         $this->getJson(route('nadi.decision.deliveries', $this->meeting))->assertForbidden();
         $outsider = User::factory()->create(['role' => 'building_officer', 'department_id' => 'JBANG']);
