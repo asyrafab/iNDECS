@@ -54,7 +54,7 @@ then `Set-ExecutionPolicy -Scope Process Bypass` and `Get-ChildItem *.ps1 | Unbl
 | 4 | `iNDECS` / `indecs` and `iNDECS_st` / `indecs_st` created with PostGIS |
 | 5 | Shares `indecs-files` and `indecs-files-st` and their accounts created |
 | 6 | Task `iNDECS backup` registered (01:00, SYSTEM); first run succeeded. `BackupCopyTo` is empty: backups stay on gis3 until IT provides a second-copy share |
-| 7 | Development database (dump of 9 December 2026, 465 MB) loaded into `iNDECS`: 13 schemas, 322 tables, 3,427,548 rows (spatial_ref_sys excluded), 96 migrations, SRIDs 990001 and 990002, all tables owned by `indecs`. Row count checked against development. gis3 runs PostGIS 3.7.0; development is still on 3.6.2 |
+| 7 | Development database (dump of 9 December 2026, 465 MB) loaded into `iNDECS`: 13 schemas, 322 tables, 3,427,548 rows (spatial_ref_sys excluded), 96 migrations, SRIDs 990001 and 990002, all tables owned by `indecs`. Row count checked against development. gis3 runs PostGIS 3.7.0; development is still on 3.6.2. Attachments copied to `D:\indecs-files\production`: 7,452 files (9.4 GB) from `storage/app` and `output/`, plus 17,813 linked MJKP files (11.4 GB) from `O:\Projects\mjkp\web` into `mjkp-legacy`; counts and sizes match the source |
 
 ### Loading development data (script 7)
 
@@ -214,6 +214,7 @@ In `.env` on each application server, then run `php artisan config:cache`:
 | `DB_USERNAME` | `indecs` | `indecs_st` |
 | `DB_PASSWORD` | production password | staging password |
 | `DB_TIMEZONE` | `UTC` | `UTC` |
+| `MJKP_LEGACY_WEB_ROOT` | `/mnt/indecs-files/mjkp-legacy` | `/mnt/indecs-files/mjkp-legacy`, once the staging share has a copy |
 
 Development uses port 5434; both servers use 5432.
 
@@ -232,6 +233,11 @@ These iNDECS folders move to the share:
 | `storage/app/private` | `local`: uploaded PDFs and images | `private/` |
 | `storage/app/public` | `public` | `public/` |
 | `output/` | `osc_minutes`, `osc_papers`, `jkppp_landskap`, `bantahan_hearings`, `surat_agensi` | `output/` |
+| `O:\Projects\mjkp\web` on development (`\\10.10.1.20\Data`) | `mjkp_legacy`: legacy MJKP plans, photos and documents (`mjkp://` paths), read only | `mjkp-legacy/` |
+
+`mjkp_legacy` is not linked with a symlink: point `MJKP_LEGACY_WEB_ROOT` at it in `.env` (section 5). Only the files
+that `core.application_documents` links to were copied (9 December 2026: 18,386 documents pointing at 17,813
+distinct files in `plan`, `gambar` and `doc`, 11.4 GB, each checked by size against the source), not the whole MJKP folder. If more MJKP records are imported later, copy their files the same way.
 
 ### 6.1 Share on gis3
 
